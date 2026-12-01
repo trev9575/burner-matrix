@@ -468,7 +468,7 @@ function dataCheck() {
   add('Burners', 'error', 'Step-down transformer warning on, but no power option above 120 V', list.filter(b => b.stepDown && !(b.power || []).some(p => /208|240|480/.test(p))).map(nm), 'Turn the warning off for these burners, or add the higher voltage they take.');
   add('Burners', 'warn', 'Standard power isn’t one of its power options', list.filter(b => b.powerStd && !(b.power || []).includes(b.powerStd)).map(b => `${nm(b)} (${b.powerStd})`), 'Pick the standard from its power options in the Burners tab.');
   add('Burners', 'info', 'Oil burner with no fuel rating (B20 etc.)', list.filter(b => b.fuel === 'oil' && !b.biofuel).map(nm), 'Add its biofuel / renewable rating, so the “Biofuel rated” filter can find it.');
-  add('Burners', 'info', 'Approvals not entered (UL Listed, UL Recognized, Mass Code)', list.filter(b => !Array.isArray(b.approvals)).map(nm), 'Tick its approvals in the Burners tab, or “None of these”. Until then it shows whatever approvals a rep filters on.');
+  add('Burners', 'warn', 'Approvals not entered (UL Listed, UL Recognized, Mass Code)', list.filter(b => !Array.isArray(b.approvals)).map(nm), 'Tick its approvals in the Burners tab, or “None of these”. Until then it’s hidden whenever a rep ticks an approval (UL Listed is ticked by default).');
   add('Burners', 'info', 'No notes for reps', list.filter(b => !String(b.notes || '').trim()).map(nm), 'A line on when to pick this burner helps reps who don’t know the line well.');
   // ----- more spec guide checks -----
   const byKey = new Map(list.map(b => [keyOf(b), b]));

@@ -498,7 +498,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <fieldset><legend>Brand</legend><div class="seg" id="f-brand"></div></fieldset>
     <fieldset><legend>Firing mode</legend><div class="seg" id="f-mode"></div></fieldset>
     <fieldset class="f-power"><legend>Power available</legend><div id="f-volt" class="chips"></div><div class="hzrow" id="hzw" hidden><span class="hzarr" aria-hidden="true"></span><label class="chk hzsub" title="The 120 V / 208-240 V single-phase supply on site is 50 Hz"><input type="checkbox" id="hz50"> 50 Hz</label><span class="hzt">supply frequency</span></div><p class="hint">Tick every supply on site. Unpowered burners (A55/A60) always show.</p></fieldset>
-    <fieldset><legend>Approvals</legend><div id="f-appr" class="chips"></div><p class="hint">Burners must have every ticked approval. Burners whose approvals haven’t been entered yet still show.</p></fieldset>
+    <fieldset><legend>Approvals</legend><div id="f-appr" class="chips"></div></fieldset>
     <fieldset><legend>Application</legend>
       <select id="app"><option value="">Any application</option></select></fieldset>
     <fieldset><legend>Footprint limit (chassis face)</legend>
@@ -830,7 +830,7 @@ const pass=(x,st)=>{const S=st||curS();
   if(S.brand!=='all'&&x.b!==S.brand)return false;
   if(S.volt.length&&!x.v.includes('none')&&!S.volt.some(v=>x.v.includes(v)))return false;
   if(S.hz50&&!x.hz50&&!x.v.includes('none'))return false;
-  if(x.ap&&S.appr.some(k=>!x.ap.includes(APPR[k])))return false; // approvals not entered yet: always shown
+  if(S.appr.length&&!(x.ap&&S.appr.every(k=>x.ap.includes(APPR[k]))))return false; // must have every ticked approval; not entered yet = hidden
   // UL variants (same model, different voltages per UL class): the ticked UL class and a ticked voltage must come in the same variant
   if(x.vars){const ul=S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':null,c=ul?x.vars.filter(v=>v.ul===ul):x.vars;
     if(!c.length)return false;if(S.volt.length&&!c.some(v=>S.volt.some(s=>v.v.includes(s))))return false}

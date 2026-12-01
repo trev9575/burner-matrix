@@ -223,8 +223,8 @@ ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it i
 other way round, here and in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
 it sits under the voltages and needs 120 VAC or 208-240 VAC 1P ticked. On the matrix, *50 Hz power* appears under the voltages
 once 120 VAC or 208-240 VAC 1P is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
-ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered yet always
-shows (Data check lists them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
+ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered is hidden
+whenever an approval is ticked (Data check warns about them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
 
 **Step-down transformer warning.** Tick *Step-down transformer warning* on a burner in Admin → Burners. When a rep
 clicks *Create RFQ* for that burner with only voltages above 120 V ticked in the Power filter (and 120 VAC not ticked),
