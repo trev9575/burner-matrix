@@ -774,7 +774,7 @@ const PW={'12 VDC':'12dc','24 VDC':'24dc','120 VAC':'120','208-240 VAC 1P':'240'
 const MW={'on/off':'onoff','low-high-low':'hilo','modulating':'mod'};
 const AW={'residential':'res','light commercial':'lc','commercial/industrial':'ci','pressure washers/road equipment':'mob','oil-to-gas conversion':'conv','ovens/process':'proc'};
 // readable burners.json entry -> internal record
-const toRec=o=>({fl:o.flameLength??null,fw:o.flameWidth??null,td:o.turndown??(o.modes.length===1&&o.modes[0]==='on/off'?1:null),tdx:o.turndown==null,op:o.overfire??null,parts:o.parts||null,svc:o.service||null,img:o.image||null,std:o.powerStd?PW[o.powerStd]:null,n:o.name,b:o.brand,f:o.fuel,lo:o.min,hi:o.max,v:o.power.map(x=>PW[x]),vt:o.powerText,m:o.modes.map(x=>MW[x]),dim:Array.isArray(o.dims)?o.dims:o.dims==='spec sheet'?'spec':null,tube:o.airTube,a:o.applications.map(x=>AW[x]),bio:o.biofuel,lp:o.propane,disc:!!o.discontinued,sd:o.stepDown===true,hz50:o.hz50===true,ap:Array.isArray(o.approvals)?o.approvals:null,tubes:Array.isArray(o.airTubes)?o.airTubes:[],tubeStd:o.airTubeStd||'',note:o.notes,u:o.link,raw:o});
+const toRec=o=>({fl:o.flameLength??null,fw:o.flameWidth??null,td:o.turndown??(o.modes.length===1&&o.modes[0]==='on/off'?1:null),tdx:o.turndown==null,op:o.overfire??null,parts:o.parts||null,svc:o.service||null,img:o.image||null,std:o.powerStd?PW[o.powerStd]:null,n:o.name,b:o.brand,f:o.fuel,lo:o.min,hi:o.max,v:o.power.map(x=>PW[x]),vt:o.powerText,m:o.modes.map(x=>MW[x]),dim:Array.isArray(o.dims)?o.dims:o.dims==='spec sheet'?'spec':null,tube:o.airTube,a:o.applications.map(x=>AW[x]),bio:o.biofuel,lp:o.propane,disc:!!o.discontinued,sd:o.stepDown===true,hz50:o.hz50===true,ap:Array.isArray(o.approvals)?o.approvals:null,vars:Array.isArray(o.variants)?o.variants.map(v=>({ul:v.ul,v:v.power.map(p=>PW[p])})):null,tubes:Array.isArray(o.airTubes)?o.airTubes:[],tubeStd:o.airTubeStd||'',note:o.notes,u:o.link,raw:o});
 let D=[],RAW=[],PREV=[];
 const APPS={res:'Residential heating',lc:'Light commercial',ci:'Commercial / industrial',mob:'Pressure washers / road equipment',conv:'Oil-to-gas conversion',proc:'Ovens & process heat'};
 const VOLTS={'12dc':'12 VDC','24dc':'24 VDC','120':'120 VAC','240':'208-240 VAC 1P','3p240':'208-240 VAC 3P','3p480':'480 VAC 3P'};
@@ -831,6 +831,9 @@ const pass=(x,st)=>{const S=st||curS();
   if(S.volt.length&&!x.v.includes('none')&&!S.volt.some(v=>x.v.includes(v)))return false;
   if(S.hz50&&!x.hz50&&!x.v.includes('none'))return false;
   if(x.ap&&S.appr.some(k=>!x.ap.includes(APPR[k])))return false; // approvals not entered yet: always shown
+  // UL variants (same model, different voltages per UL class): the ticked UL class and a ticked voltage must come in the same variant
+  if(x.vars){const ul=S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':null,c=ul?x.vars.filter(v=>v.ul===ul):x.vars;
+    if(!c.length)return false;if(S.volt.length&&!c.some(v=>S.volt.some(s=>v.v.includes(s))))return false}
   if(S.mode!=='any'&&!x.m.includes(S.mode))return false;
   if(S.app&&!x.a.includes(S.app))return false;
   if(S.bio&&!(x.bio&&/B\d|R\d/i.test(x.bio)))return false;
@@ -883,7 +886,7 @@ function facets(){const ALL=D.concat(PREV);if(!ALL.length)return;const ok=p=>ALL
     $(el).querySelectorAll('button').forEach(b=>{const v=b.dataset.v,na=v!==skip&&S[key]!==v&&!ok({[key]:v});b.disabled=na;b.title=na?NA:''});
   // power is "any of the ticked supplies": a supply is unavailable when no burner that fits the other filters runs on it
   // 120 VAC is never grayed: it tells us the site has 120 V, which also decides whether the step-down transformer warning shows
-  $('f-volt').querySelectorAll('input[data-v]').forEach(i=>{const v=i.dataset.v,na=v!=='120'&&!S.volt.includes(v)&&!ALL.some(x=>x.v.includes(v)&&pass(x,{...S,volt:[]}));
+  $('f-volt').querySelectorAll('input[data-v]').forEach(i=>{const v=i.dataset.v,na=v!=='120'&&!S.volt.includes(v)&&!ALL.some(x=>x.v.includes(v)&&pass(x,{...S,volt:[v]})); // volt:[v] so a UL variant on another voltage doesn't count
     i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''});
   {const i=$('hz50'),na=!S.hz50&&!ok({hz50:true});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''}
   // UL Listed and UL Recognized swap (a burner is one or the other), so each is judged as if it replaced the other

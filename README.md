@@ -203,6 +203,13 @@ option that would leave no burners together with what's already chosen (includin
 grayed out and can't be picked. 120 VAC is always selectable, since it records that the site has 120 V (which
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
+**UL variants.** When one model is sold UL Listed, UL Recognized and/or non-UL on different voltages, tick *Sold in UL
+variants* under Approvals in Admin → Burners and, for each UL class it comes in, tick that class and its voltages (picked
+from the burner's Power available). The burner's UL Listed / UL Recognized boxes then follow the variants (so it can be
+both). The matrix still shows one burner; with a UL box ticked, a voltage only counts if that UL class's variant comes on
+it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant is 208-240 VAC). Stored as `variants`:
+`[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
+
 **Firing ranges (good / better / best).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
 from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
 *Best* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the

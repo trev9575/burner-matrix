@@ -5,9 +5,10 @@
   const MODES = ['on/off', 'low-high-low', 'modulating'];
   const APPS = ['residential', 'light commercial', 'commercial/industrial', 'pressure washers/road equipment', 'oil-to-gas conversion', 'ovens/process'];
   const APPROVALS = ['UL Listed', 'UL Recognized', 'Mass Code Approved'];
+  const UL_CLASSES = ['UL Listed', 'UL Recognized', 'Non-UL'];
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'powerText', 'modes', 'dims', 'airTube', 'applications', 'notes', 'link'];
-  const OPTIONAL = ['powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals'];
+  const OPTIONAL = ['powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants'];
   const PARTS = ['best', 'good', 'bad'];
   const SERVICE = ['easy', 'medium', 'hard'];
 
@@ -62,7 +63,17 @@
     // approvals left out = not entered yet; an empty list = has none of them
     if ('approvals' in b && !(Array.isArray(b.approvals) && b.approvals.every(x => APPROVALS.includes(x)) && new Set(b.approvals).size === b.approvals.length))
       e.push(`approvals: a list of any of ${APPROVALS.join(', ')} (an empty list means none), or leave it out if not known`);
-    if (Array.isArray(b.approvals) && b.approvals.includes('UL Listed') && b.approvals.includes('UL Recognized')) e.push('approvals: a burner is either UL Listed or UL Recognized, not both');
+    // variants: the same model sold UL Listed, UL Recognized and/or non-UL, each on its own voltages (admin only; the matrix shows one burner)
+    if ('variants' in b) {
+      const v = b.variants, okV = Array.isArray(v) && v.length > 0 && v.length <= UL_CLASSES.length && v.every(x => x && UL_CLASSES.includes(x.ul) && Array.isArray(x.power) && x.power.length > 0 && new Set(x.power).size === x.power.length)
+        && new Set(v.map(x => x.ul)).size === v.length;
+      if (!okV) e.push(`variants: one entry per UL class (${UL_CLASSES.join(', ')}), each with at least one voltage, or leave it out`);
+      else {
+        if (v.some(x => x.power.some(p => p === 'no power' || !(Array.isArray(b.power) && b.power.includes(p))))) e.push('variants: each variant’s voltages must be ones ticked under Power available');
+        const ul = v.map(x => x.ul).filter(x => x !== 'Non-UL').sort().join('|'), ap = (Array.isArray(b.approvals) ? b.approvals : []).filter(x => x !== 'Mass Code Approved').sort().join('|');
+        if (ul !== ap) e.push('approvals: with variants, UL Listed / UL Recognized must match the variants');
+      }
+    } else if (Array.isArray(b.approvals) && b.approvals.includes('UL Listed') && b.approvals.includes('UL Recognized')) e.push('approvals: a burner is either UL Listed or UL Recognized, not both (use variants if it comes both ways)');
     if ('discontinued' in b && b.discontinued !== true) e.push('discontinued: use true, or remove the field');
     return e;
   }
@@ -81,6 +92,6 @@
     return out;
   }
 
-  const S = { POWER, MODES, APPS, APPROVALS, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
+  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

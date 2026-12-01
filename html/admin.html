@@ -75,6 +75,7 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .rgc>summary b{font-size:15px}.rgc>summary .u{flex:1}.rgc .in{padding:0 12px 12px;display:grid;gap:10px}.rgc .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .rgt{width:100%;border-collapse:collapse;font-size:13.5px}.rgt td{padding:4px 6px;border-top:1px solid var(--rule)}.rgt tr.ov td:first-child b{color:var(--ink)}.rgt tr:not(.on) td{color:var(--mute)}.rgt select{min-height:32px;padding:2px 6px;width:auto}
 .tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-best{background:#2f7d32}
+.vars{display:grid;gap:6px;margin-top:6px}.varr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;background:#f7f7f4;border-radius:4px;padding:6px 10px}.varr>.chk:first-child{min-width:150px;font-weight:700}.varr .vv{display:flex;flex-wrap:wrap;gap:2px 12px}.varr .vv .chk{font-size:13px;min-height:28px}.varr.off .vv{opacity:.4;pointer-events:none}
 .dimf{flex:1;min-width:0;display:grid;gap:3px}.dimf input{width:100%}.dimf span{font-size:12px;font-weight:600;color:var(--mute)}
 .xfil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.xfil .xbq{flex:1 1 220px;max-width:320px;margin:0}
 .xfil label{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--mute)}.xfil select{min-width:170px}.xfil label input{width:150px}
@@ -189,6 +190,8 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           <label class="chk" style="align-items:flex-start"><input type="checkbox" name="stepDown" style="margin-top:3px"><span><b>Step-down transformer warning</b><br><span class="u">When a rep starts an RFQ for this burner with only voltages above 120 V selected (and not 120 VAC), warn that a step-down transformer is needed if 120 VAC isn't available at the site, which adds cost.</span></span></label>
           <fieldset><legend>Approvals <span class="u">reps can filter on these; leave all unticked if you don't know yet</span></legend>
             <div class="row" id="f-appr"></div>
+            <label class="chk" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:6px"><input type="checkbox" name="varOn"> <span><b>Sold in UL variants</b> <span class="u">the same model comes UL Listed, UL Recognized and/or non-UL, on different voltages. Only shown here; the matrix shows one burner and uses these for its UL + voltage filters.</span></span></label>
+            <div id="vars" class="vars" hidden></div>
           </fieldset>
           <fieldset><legend>Chassis dimensions</legend>
             <div class="row">
@@ -521,6 +524,18 @@ const hzUI=()=>{const ok=hzOK();E.hz50.disabled=!ok;$('hzw').style.opacity=ok?''
 // a burner is UL Listed or UL Recognized, never both: ticking one unticks the other
 const ulUI=e=>{const b=n=>f.querySelector(`[name=approvals][value="${n}"]`),l=b('UL Listed'),r=b('UL Recognized');
   if(e&&e.target.checked){if(e.target===l)r.checked=false;if(e.target===r)l.checked=false}};
+// UL variants: one row per UL class, each with the burner's own voltages to pick from. With variants on, UL Listed / UL Recognized
+// above follow the variants (and "None of these" doesn't apply), so those boxes are locked.
+function varState(){const st={};$('vars').querySelectorAll('.varr').forEach(r=>{st[r.dataset.ul]={on:r.querySelector('[name=varUl]').checked,p:[...r.querySelectorAll('[name=varV]:checked')].map(c=>c.value)}});return st}
+function varsUI(st){const on=E.varOn.checked;$('vars').hidden=!on;st=st||varState();
+  const pw=[...f.querySelectorAll('[name=power]:checked')].map(c=>c.value).filter(v=>v!=='no power');
+  $('vars').innerHTML=pw.length?S.UL_CLASSES.map(u=>{const x=st[u]||{on:false,p:[]};return`<div class="varr${x.on?'':' off'}" data-ul="${u}"><label class="chk"><input type="checkbox" name="varUl" ${x.on?'checked':''}> ${u}</label>
+    <div class="vv">${pw.map(v=>`<label class="chk"><input type="checkbox" name="varV" value="${v}" ${x.p.includes(v)?'checked':''}> ${v}</label>`).join('')}</div></div>`}).join('')
+    :'<div class="u">Tick the voltages under Power available first.</div>';
+  for(const n of['UL Listed','UL Recognized']){const c=f.querySelector(`[name=approvals][value="${n}"]`);c.disabled=on;c.parentNode.style.opacity=on?'.45':'';c.parentNode.title=on?'Set by the UL variants below':''}
+  E.apNone.disabled=on;E.apNone.parentNode.style.opacity=on?'.45':'';if(on)varSync()}
+// keep the locked UL boxes showing what the variants say
+function varSync(){const st=varState();for(const n of['UL Listed','UL Recognized'])f.querySelector(`[name=approvals][value="${n}"]`).checked=!!(st[n]&&st[n].on);E.apNone.checked=false}
 const units=()=>{const g=E.fuel.value==='gas';document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH');$('lpw').hidden=!g};
 const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'none'};
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
@@ -535,9 +550,10 @@ function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true
   const pub=Array.isArray(o.dims);E.dimmode.value=pub?'published':(o.dims||'not published');
   E.dh.value=pub?o.dims[0]:'';E.dw.value=pub?o.dims[1]:'';E.dd.value=pub?o.dims[2]:'';
   $('ft').textContent=b&&!isCopy?`${o.brand} ${o.name}`:'New burner';$('del').hidden=!cur.key;$('dup').hidden=!cur.key;$('cancel').textContent=cur.key?'Discard changes':'Cancel';
-  hzUI();ulUI();units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
+  const vs={};(o.variants||[]).forEach(v=>vs[v.ul]={on:true,p:v.power});E.varOn.checked=Array.isArray(o.variants);
+  hzUI();ulUI();varsUI(vs);units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
 f.addEventListener('input',e=>{dirty=true;$('dirty').hidden=false;if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI();if(e.target===E.image)pic()});
-f.addEventListener('change',e=>{if(e.target.name==='power')hzUI();if(e.target.name==='approvals')ulUI(e);if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
+f.addEventListener('change',e=>{if(e.target.name==='power'){hzUI();varsUI()}if(e.target.name==='varOn')varsUI();if(e.target.name==='varUl'){e.target.closest('.varr').classList.toggle('off',!e.target.checked);varSync()}if(e.target.name==='approvals')ulUI(e);if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
 function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Number(E[k].value),o={};
   o.name=t('name');o.brand=E.brandSel.value===NEWB?t('brandNew'):E.brandSel.value;o.fuel=E.fuel.value;o.min=n('min');o.max=n('max');
   o.power=[...f.querySelectorAll('[name=power]:checked')].map(x=>x.value);if(E.powerStd.value)o.powerStd=E.powerStd.value;o.powerText=t('powerText');
@@ -549,11 +565,13 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   const td=t('turndown');if(td){const m=/^(\d+(?:\.\d+)?)\s*(?::\s*1)?$/.exec(td);o.turndown=m?Number(m[1]):td}
   if(E.stepDown.checked)o.stepDown=true;if(E.hz50.checked&&hzOK())o.hz50=true;
   const ap=[...f.querySelectorAll('[name=approvals]:checked')].map(x=>x.value);if(ap.length||E.apNone.checked)o.approvals=ap; // none ticked = not entered yet
+  if(E.varOn.checked){const st=varState();o.variants=S.UL_CLASSES.filter(u=>st[u]&&st[u].on).map(u=>({ul:u,power:o.power.filter(p=>st[u].p.includes(p))}));
+    o.approvals=[...o.variants.map(v=>v.ul).filter(u=>u!=='Non-UL'),...(ap.includes('Mass Code Approved')?['Mass Code Approved']:[])]} // variants decide UL; approvals are known
   const at=[...f.querySelectorAll('[name=tubeOpt]:checked')].map(x=>x.value).sort(tubeSort);if(at.length){o.airTubes=at;if(E.airTubeStd.value&&at.includes(E.airTubeStd.value))o.airTubeStd=E.airTubeStd.value}
   if(E.parts.value)o.parts=E.parts.value;if(E.service.value)o.service=E.service.value;
   o.notes=t('notes');o.link=t('link');if(t('image'))o.image=t('image');
   for(const k of Object.keys(o))if(o[k]===undefined||o[k]==='')delete o[k];return o}
-const LBL={name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals'};
+const LBL={name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants'};
 const nice=m=>{let k=m.match(/^Missing "(\w+)"$/);if(k)return`${LBL[k[1]]||k[1]}: required`;k=m.match(/^(\w+):(.*)$/);return k&&LBL[k[1]]?LBL[k[1]]+':'+k[2]:m};
 const showMsg=(el,kind,html)=>{el.className='msg '+kind;el.innerHTML=html;el.hidden=false};
 f.onsubmit=async e=>{e.preventDefault();const b=read();const errs=S.check(b);
