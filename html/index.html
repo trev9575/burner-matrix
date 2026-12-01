@@ -187,6 +187,7 @@ input[type=number],select{font:500 16px Montserrat,Helvetica,Arial,sans-serif;he
 .bar.oil{background:var(--oil)}.bar.gas{background:var(--gas)}
 .bar.off{opacity:.25}
 .bar.edgebar{outline:2px dashed #d9480f;outline-offset:2px}
+.lgrp+.lgrp{margin-top:18px}.lgrp h3{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:baseline}.lgrp h3 small{font-weight:500;color:var(--mute);font-size:12.5px}
 .grid{position:absolute;top:0;bottom:0;width:1px;background:var(--rule)}
 .req{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--line);z-index:2;pointer-events:none}
 .empty{padding:28px 8px;color:var(--mute)}
@@ -530,19 +531,18 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
 
   <section aria-label="Firing range chart">
     <div class="ladder">
-      <div class="lhead"><h2 id="lt">Firing range, input MBH (log scale)</h2>
+      <div class="lhead"><h2 id="lt">Firing range (log scale)</h2>
         <div class="key"><span><i style="background:var(--oil)"></i>Oil</span><span><i style="background:var(--gas)"></i>Gas</span><span><i style="background:var(--line);width:4px"></i>Required input</span></div></div>
-      <div class="axis"><div></div><div class="track" id="ax"></div></div>
       <div class="ladwrap" id="lad"></div>
     </div>
-    <p class="note">Oil converted at 1 GPH ≈ 140 MBH input. "Sweet spot" means the required input sits in the middle 70% of the burner's range on a log scale. "Near MAX / Near MIN" (orange) means it sits in the outer 15% of the range, so check the air tube combination or consider the next size.</p>
+    <p class="note">Oil charts are in GPH, gas in MBH (1 GPH ≈ 140 MBH input). A burner that runs on both AC and DC shows in both oil charts. "Sweet spot" means the required input sits in the middle 70% of the burner's range on a log scale. "Near MAX / Near MIN" (orange) means it sits in the outer 15% of the range, so check the air tube combination or consider the next size.</p>
   </section>
 </div>
 
 <section class="band" style="padding-top:0"><div class="mx">
   <h2 style="margin-bottom:12px">Decision matrix</h2>
   <div class="scroll"><table class="stack" id="tbl">
-    <thead><tr><th>Burner</th><th>Fuel</th><th>Firing rate</th><th>Power</th><th>Approvals</th><th>Mode</th><th>Flame L×W (in)</th><th>Turndown</th><th>Overfire (in. WC)</th><th>Parts</th><th>Service</th><th>H × W × D (in)</th><th>Best for</th><th>Notes</th></tr></thead>
+    <thead><tr><th>Burner</th><th>Fuel</th><th>Firing rate</th><th>Power</th><th>Approvals</th><th>Mode</th><th>Flame L×W (in)</th><th>Turndown</th><th>Overfire (in. WC)</th><th>Parts</th><th>Service</th><th>L × W × H (in)</th><th>Best for</th><th>Notes</th></tr></thead>
     <tbody id="tb"></tbody>
   </table></div>
 </div></section>
@@ -774,9 +774,21 @@ const VOLTS={'12dc':'12 VDC','24dc':'24 VDC','120':'120 VAC','240':'208-240 VAC 
 const MODES={onoff:'On/Off',hilo:'Lo-Hi-Lo',mod:'Modulating'};
 const APPR={ul:'UL Listed',ulr:'UL Recognized',mass:'Mass Code Approved'};
 const G=140;
+// chassis size is stored height, width, length; it is always shown length × width × height
+const dimLWH=x=>[x.dim[2],x.dim[1],x.dim[0]].map(n=>+n.toFixed(2)).join(' × ');
 const mb=x=>x.f==='oil'?[x.lo*G,x.hi*G]:[x.lo,x.hi];
 const L0=Math.log10(15),L1=Math.log10(15000);
 const pos=v=>(Math.log10(v)-L0)/(L1-L0)*100;
+// chart groups. A burner on both AC and DC is in both oil charts, unless the Power filter rules out one of them.
+// Unpowered burners (A55/A60) go with the AC gas chart.
+const DCV=['12dc','24dc'],LGRP=[{k:'dcoil',f:'oil',dc:true,t:'DC oil (12 / 24 VDC)'},{k:'acoil',f:'oil',dc:false,t:'AC oil'},{k:'dcgas',f:'gas',dc:true,t:'DC gas (12 / 24 VDC)'},{k:'acgas',f:'gas',dc:false,t:'AC gas'}];
+function inGrp(x,g,any){if(x.f!==g.f)return false;const dc=x.v.some(v=>DCV.includes(v)),ac=x.v.some(v=>!DCV.includes(v))||!x.v.length;
+  if(!(g.dc?dc:ac))return false;if(any||!S.volt.length||x.v.includes('none'))return true;return S.volt.some(v=>x.v.includes(v)&&DCV.includes(v)===g.dc)}
+// log scale from the group's smallest to largest burner (all burners, so it doesn't jump while filtering), rounded out to 1-2-5 steps
+function grpScale(xs,f){const U=v=>f==='oil'?v/G:v,lo=Math.min(...xs.map(x=>U(mb(x)[0]))),hi=Math.max(...xs.map(x=>U(mb(x)[1])));
+  const st=[];for(let e=-2;e<6;e++)for(const m of[1,2,5])st.push(m*10**e);
+  const a=[...st].reverse().find(t=>t<=lo*1.001)||st[0],b=st.find(t=>t>=hi*.999)||st[st.length-1];
+  return{l0:Math.log10(a),l1:Math.log10(b),ticks:st.filter(t=>t>=a*.999&&t<=b*1.001).map(t=>+t.toPrecision(3))}}
 const $=id=>document.getElementById(id);
 const VOLTS0={'12dc':1,'24dc':1,'120':1,'240':1,'3p240':1,'3p480':1};
 const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',fl:'',fw:'',td:'',op:'',unks:true,hz50:false,appr:['ul']};
@@ -824,12 +836,16 @@ function render(){
   $('count').innerHTML=`${list.length}<small>of ${ALL.length} burners match</small>`;
   $('rate').placeholder=S.unit==='mbh'?'e.g. 175':'e.g. 1.25';
   $('conv').textContent=r==null?'Leave blank to see every rating.':S.unit==='gph'?`≈ ${Math.round(r).toLocaleString()} MBH input`:`≈ ${(r/G).toFixed(2)} GPH oil equivalent`;
-  const ticks=[20,50,100,200,500,1000,2000,5000,10000];
-  const gl=ticks.map(t=>`<div class="grid" style="left:${pos(t)}%"></div>`).join('');
-  $('ax').innerHTML=ticks.map(t=>`<span style="left:${pos(t)}%">${t>=1000?t/1000+'k':t}</span>`).join('');
-  const req=r!=null?`<div class="req" style="left:${pos(Math.min(Math.max(r,15),15000))}%"></div>`:'';
-  $('lad').innerHTML=list.length?list.map(x=>{const[a,b]=mb(x);const fz=fit(x,r);return`<div class="lr" data-n="${esc(x.n)}" title="${esc(x.b+' '+x.n)}: ${fmt(x)}"><div class="nm">${esc(x.n)}<small>${x.prev?'Preview':esc(x.b)}</small></div><div class="track">${gl}${req}<div class="bar ${x.f}${x.disc?' off':''}${fz==='edge'?' edgebar':''}" style="left:${pos(a)}%;width:${Math.max(pos(b)-pos(a),.8)}%"></div></div></div>`}).join(''):'<div class="empty">No burner meets every filter. Loosen the footprint or power limits, or check the firing rate unit.</div>';
-  $('tb').innerHTML=list.map(x=>{const fz=fit(x,r);const d=Array.isArray(x.dim)?x.dim.map(n=>+n.toFixed(2)).join(' × '):x.dim==='spec'?'See spec sheet':'Not published';
+  // one chart per group (DC oil, AC oil, gas); each has its own scale (oil in GPH, gas in MBH) so small burners aren't squeezed
+  $('lad').innerHTML=list.length?LGRP.map(g=>{const rows=list.filter(x=>inGrp(x,g));if(!rows.length)return '';
+    const sc=grpScale(ALL.filter(x=>inGrp(x,g,true)),g.f),P=v=>(Math.log10(v)-sc.l0)/(sc.l1-sc.l0)*100,U=v=>g.f==='oil'?v/G:v;
+    const gl=sc.ticks.map(t=>`<div class="grid" style="left:${P(t)}%"></div>`).join('');
+    const rv=r!=null?Math.min(Math.max(U(r),10**sc.l0),10**sc.l1):null,req=rv!=null?`<div class="req" style="left:${P(rv)}%"></div>`:'';
+    return`<div class="lgrp"><h3>${g.t}<small>${g.f==='oil'?'GPH':'input MBH'} · ${rows.length} burner${rows.length>1?'s':''}</small></h3>
+      <div class="axis"><div></div><div class="track">${sc.ticks.map(t=>`<span style="left:${P(t)}%">${t>=1000?t/1000+'k':t}</span>`).join('')}</div></div>
+      ${rows.map(x=>{const a=U(mb(x)[0]),b=U(mb(x)[1]),fz=fit(x,r);return`<div class="lr" data-n="${esc(x.n)}" title="${esc(x.b+' '+x.n)}: ${fmt(x)}"><div class="nm">${esc(x.n)}<small>${x.prev?'Preview':esc(x.b)}</small></div><div class="track">${gl}${req}<div class="bar ${x.f}${x.disc?' off':''}${fz==='edge'?' edgebar':''}" style="left:${P(a)}%;width:${Math.max(P(b)-P(a),.8)}%"></div></div></div>`}).join('')}</div>`}).join('')
+    :'<div class="empty">No burner meets every filter. Loosen the footprint or power limits, or check the firing rate unit.</div>';
+  $('tb').innerHTML=list.map(x=>{const fz=fit(x,r);const d=Array.isArray(x.dim)?dimLWH(x):x.dim==='spec'?'See spec sheet':'Not published';
     return`<tr id="r-${x.n.replace(/\W/g,'')}" class="${fz==='edge'?'edge':''}"><td><b class="nm-${x.f}"><a class="bn" href="${esc(x.u)}"${x.img?` data-img="${esc(x.img)}"`:''} target="_blank" rel="noopener">${esc(x.n)}</a></b><br><span class="note">${esc(x.b)}${x.disc?' · discontinued':''}${x.prev?' · <b class=pv>preview, not saved</b>':''}</span><br><button type="button" class="rfqb" data-k="${esc((x.b+'|'+x.n).toLowerCase())}">Create RFQ</button> <button type="button" class="rfqb shb" data-share="${esc((x.b+'|'+x.n).toLowerCase())}" title="Text or email this burner's specs, or download a spec sheet">Share</button></td><td><span class="fuel ${x.f}">${x.f==='oil'?'Oil':'Gas'}</span>${x.bio?`<br><span class="tag">${esc(x.bio)}</span>`:''}${x.lp?`<br><span class="tag">LP: ${esc(x.lp)}</span>`:''}</td><td class="n">${fmt(x)}${sub(x)?`<br><span class="note">${sub(x)}</span>`:''}${fz==='ok'?`<br><span class="fit ok">Sweet spot</span>`:fz==='edge'?`<br><span class="fit edge">${where(x,r)==='max'?`Near MAX · ${pctOf(x,r)}% of max`:`Near MIN · ${Math.round((r/mb(x)[0]-1)*100)}% above min`}</span>`:''}</td><td><div class="pws">${['12dc','24dc','120','240','3p240','3p480','none'].filter(k=>x.v.includes(k)).map(k=>`<span class="pw ${PCH[k][1]}">${PCH[k][0]}${x.std===k&&x.v.length>1?' <i>Std</i>':''}</span>`).join('')}</div>${x.hz50?'<div class="note" style="margin-top:3px">Also 50 Hz</div>':''}</td><td>${x.ap?x.ap.length?x.ap.map(a=>`<span class="tag">${esc(a)}</span>`).join(''):'<span class="note">None</span>':NS}</td><td>${x.m.map(m=>`<span class="tag">${MODES[m]}</span>`).join('')}</td><td class="n">${x.fl!=null||x.fw!=null?`${x.fl!=null?n2(x.fl):'?'} × ${x.fw!=null?n2(x.fw):'?'}`:NS}</td><td class="n">${x.td!=null?(x.td===1&&x.tdx?'':n2(x.td)+':1'):NS}</td><td class="n">${x.op!=null?'up to '+n2(x.op):NS}</td><td>${x.parts?`<span class="rate p-${x.parts}">${CAP(x.parts)}</span>`:'<span class="note" style="white-space:nowrap">Not set</span>'}</td><td>${x.svc?`<span class="rate s-${x.svc}">${CAP(x.svc)}</span>`:'<span class="note" style="white-space:nowrap">Not set</span>'}</td><td class="n">${d}</td><td>${x.a.map(a=>`<span class="tag">${APPS[a]}</span>`).join('')}</td><td>${esc(x.note)}</td></tr>`}).join('');
   const TH=[...document.querySelectorAll('#tbl thead th')].map(t=>t.dataset.t||t.textContent);$('tb').querySelectorAll('tr').forEach(tr=>[...tr.cells].forEach((c,i)=>c.dataset.l=TH[i]));
   facets();
@@ -846,7 +862,9 @@ function facets(){const ALL=D.concat(PREV);if(!ALL.length)return;const ok=p=>ALL
   $('f-volt').querySelectorAll('input[data-v]').forEach(i=>{const v=i.dataset.v,na=v!=='120'&&!S.volt.includes(v)&&!ALL.some(x=>x.v.includes(v)&&pass(x,{...S,volt:[]}));
     i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''});
   {const i=$('hz50'),na=!S.hz50&&!ok({hz50:true});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''}
-  $('f-appr').querySelectorAll('input').forEach(i=>{const k=i.dataset.a,na=!S.appr.includes(k)&&!ok({appr:[...S.appr,k]});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''});
+  // a burner is UL Listed or UL Recognized, never both, so ticking one grays out the other
+  $('f-appr').querySelectorAll('input').forEach(i=>{const k=i.dataset.a,ex=!S.appr.includes(k)&&S.appr.includes({ul:'ulr',ulr:'ul'}[k]),na=ex||!S.appr.includes(k)&&!ok({appr:[...S.appr,k]});
+    i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=ex?'A burner is either UL Listed or UL Recognized, not both':na?NA:''});
   for(const key of['app','td'])[...$(key).options].forEach(o=>{const na=!!o.value&&S[key]!==o.value&&!ok({[key]:o.value});o.disabled=na;o.title=na?NA:''});
   for(const key of['bio']){const i=$(key),na=!S[key]&&!ok({[key]:true});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''}}
 function sync(){
@@ -1084,7 +1102,7 @@ const GLOSS={
   power:['Power available','The electrical supply at the burner location. Tick <b>every</b> supply the site has. 120 VAC is the normal single-phase supply; 208–240 VAC and 480 VAC 3-phase are common in commercial and industrial buildings. 12/24 VDC is for mobile equipment such as pressure washers.'],
   std:['Std','The supply the burner ships with as standard. Other listed supplies are options, which may cost more or take longer.'],
   footprint:['Footprint limit','The largest burner chassis that fits in front of the appliance: how much <b>height</b> and <b>width</b> there is around the burner opening (doors, floor, pipes and walls included). Measure on site in inches.'],
-  dims:['H × W × D','The burner chassis size in inches: height × width × depth, not counting the air tube. Use it to check the burner fits the space in front of the appliance.'],
+  dims:['L × W × H','The burner chassis size in inches: length × width × height, not counting the air tube. Use it to check the burner fits the space in front of the appliance.'],
   flame:['Flame size','How long and how wide the flame is. It must fit inside the appliance’s combustion chamber without touching the back wall or sides; a flame that hits the walls causes soot, noise and damage. Compare with the chamber size from the appliance maker.'],
   turndown:['Turndown','How far a Lo-Hi-Lo or modulating burner can turn itself down. <b>4:1</b> means the lowest rate is a quarter of the highest (a 4 GPH burner can run at 1 GPH). Higher turndown means fewer on/off cycles and better efficiency at light loads. On/off burners are 1:1.'],
   overfire:['Overfire pressure','The pressure inside the combustion chamber while the burner is firing, in inches of water column (in. WC). Most residential appliances run slightly negative (around −0.02 in. WC). Pressure-fired boilers run positive, often +0.5 in. WC or more, and need a burner whose fan can push against that. The appliance maker lists it.'],
@@ -1109,7 +1127,7 @@ function infoRFQ(){const ids={'q-rate':'rate','q-of':'overfire','q-ch':'chamber'
 function infoMatrix(){addInfo(document.querySelector('label[for="rate"]'),'rate');
   const lt={'Firing mode':'mode','Power available':'power','Footprint limit (chassis face)':'footprint','Flame must fit (in)':'flame','Modulation turndown':'turndown','Overfire pressure needed':'overfire'};
   document.querySelectorAll('.rail legend').forEach(l=>addInfo(l,lt[l.textContent.trim()]));addInfo($('bio').parentNode,'bio');
-  const ht={'Firing rate':'fit','Power':'power','Mode':'mode','Flame L×W (in)':'flame','Turndown':'turndown','Overfire (in. WC)':'overfire','Parts':'parts','Service':'service','H × W × D (in)':'dims'};
+  const ht={'Firing rate':'fit','Power':'power','Mode':'mode','Flame L×W (in)':'flame','Turndown':'turndown','Overfire (in. WC)':'overfire','Parts':'parts','Service':'service','L × W × H (in)':'dims'};
   document.querySelectorAll('#tbl thead th').forEach(th=>{const t=th.textContent.trim();if(ht[t]){th.dataset.t=t;addInfo(th,ht[t])}})}
 let INFOB=null;
 function infoClose(){const p=$('infop');p.hidden=true;if(INFOB){INFOB.setAttribute('aria-expanded','false');INFOB=null}}
@@ -1137,7 +1155,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   const pOpts=pKeys.map(k=>vlabel(k)+(x.std===k&&pKeys.length>1?' (std)':''));
   const pDefault=siteKeys.length?pOpts[pKeys.indexOf(siteKeys[0])]:(pOpts.find(o=>o.endsWith('(std)'))||pOpts[0]);
   const mOpts=x.m.map(m=>MODEW[m]);
-  const dims=Array.isArray(x.dim)?x.dim.map(n=>+n.toFixed(2)).join(' × ')+' in (H × W × D)':x.dim==='spec'?'See spec sheet':'Not published';
+  const dims=Array.isArray(x.dim)?dimLWH(x)+' in (L × W × H)':x.dim==='spec'?'See spec sheet':'Not published';
   const fk=RFQ.fit,fitTxt=fk?`<span class="sh-fit ${fk==='max'||fk==='min'?'edge':fk==='ok'?'ok':'out'}">${{ok:'Sweet spot',max:'Near MAX',min:'Near MIN',out:'Outside range'}[fk]||''}</span>`:'';
   const logos=[...document.querySelectorAll('.brand img')].map(i=>`<img src="${i.currentSrc||i.src}" alt="${esc(i.alt)}">`).join('');
   $('sheet').innerHTML=`
@@ -1325,7 +1343,7 @@ $('tb').addEventListener('click',async e=>{const sh=e.target.closest('[data-shar
   const b=e.target.closest('.rfqb');if(!b)return;const x=D.concat(PREV).find(o=>(o.b+'|'+o.n).toLowerCase()===b.dataset.k);if(!x)return;
   const xfmr=stepDownNote(x);if(xfmr&&!await stepDownOK(x))return;b.disabled=true;newRFQ(x,xfmr?{xfmr}:{}).catch(err=>toast(err.message)).finally(()=>b.disabled=false)});
 /* ---------- share a burner (text, email, or a one-page spec sheet) ---------- */
-function burnerFacts(x){const[a,b]=mb(x),dims=Array.isArray(x.dim)?x.dim.map(n=>+n.toFixed(2)).join(' × ')+' in (H × W × D)':'';
+function burnerFacts(x){const[a,b]=mb(x),dims=Array.isArray(x.dim)?dimLWH(x)+' in (L × W × H)':'';
   const pk=['12dc','24dc','120','240','3p240','3p480','none'].filter(k=>x.v.includes(k));
   return[['Fuel',(x.f==='oil'?'Oil':'Gas')+(x.lp?` (LP: ${x.lp})`:'')],['Firing range',`${fmt(x)}${x.f==='oil'?` (${Math.round(a).toLocaleString()}–${Math.round(b).toLocaleString()} MBH)`:''}`],
     ['Power',pk.map(k=>vlabel(k)+(x.std===k&&pk.length>1?' (std)':'')).join(', ')+(x.hz50?' (50 Hz available)':'')],x.ap&&x.ap.length?['Approvals',x.ap.join(', ')]:null,['Firing modes',x.m.map(m=>MODEW[m]).join(', ')],

@@ -190,7 +190,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
               <label class="chk"><input type="radio" name="dimmode" value="spec sheet"> On spec sheet only</label>
               <label class="chk"><input type="radio" name="dimmode" value="not published"> Not published</label>
             </div>
-            <div class="row" id="dims" style="max-width:420px;margin-top:6px;flex-wrap:nowrap"><input type="number" name="dh" step="any" min="0" placeholder="Height" aria-label="Height"><input type="number" name="dw" step="any" min="0" placeholder="Width" aria-label="Width"><input type="number" name="dd" step="any" min="0" placeholder="Depth" aria-label="Depth"></div>
+            <div class="row" id="dims" style="max-width:420px;margin-top:6px;flex-wrap:nowrap"><input type="number" name="dd" step="any" min="0" placeholder="Length" aria-label="Length"><input type="number" name="dw" step="any" min="0" placeholder="Width" aria-label="Width"><input type="number" name="dh" step="any" min="0" placeholder="Height" aria-label="Height"></div>
           </fieldset>
           <div class="grid">
             <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Fuel ratings <span class="u">optional, pick any</span></span>
@@ -467,6 +467,9 @@ $('f-apps').innerHTML=S.APPS.map(t=>`<label class="chk"><input type="checkbox" n
 E.powerStd.innerHTML+=S.POWER.map(t=>`<option value="${t}">${t}</option>`).join('');
 const HZP=['120 VAC','208-240 VAC 1P'],hzOK=()=>[...f.querySelectorAll('[name=power]:checked')].some(c=>HZP.includes(c.value));
 const hzUI=()=>{const ok=hzOK();E.hz50.disabled=!ok;$('hzw').style.opacity=ok?'':'.45';$('hzw').title=ok?'':'Tick 120 VAC or 208-240 VAC 1P first'};
+// a burner is UL Listed or UL Recognized, never both: ticking one grays out the other
+const ulUI=()=>{const b=n=>f.querySelector(`[name=approvals][value="${n}"]`),l=b('UL Listed'),r=b('UL Recognized');
+  l.disabled=r.checked;r.disabled=l.checked;for(const c of[l,r]){c.parentNode.style.opacity=c.disabled?'.45':'';c.parentNode.title=c.disabled?'A burner is either UL Listed or UL Recognized, not both':''}};
 const units=()=>{const g=E.fuel.value==='gas';document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH');$('lpw').hidden=!g};
 const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'none'};
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
@@ -481,9 +484,9 @@ function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true
   const pub=Array.isArray(o.dims);E.dimmode.value=pub?'published':(o.dims||'not published');
   E.dh.value=pub?o.dims[0]:'';E.dw.value=pub?o.dims[1]:'';E.dd.value=pub?o.dims[2]:'';
   $('ft').textContent=b&&!isCopy?`${o.brand} ${o.name}`:'New burner';$('del').hidden=!cur.key;$('dup').hidden=!cur.key;$('cancel').textContent=cur.key?'Discard changes':'Cancel';
-  hzUI();units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
+  hzUI();ulUI();units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
 f.addEventListener('input',e=>{dirty=true;$('dirty').hidden=false;if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI();if(e.target===E.image)pic()});
-f.addEventListener('change',e=>{if(e.target.name==='power')hzUI();if(e.target.name==='apNone'&&e.target.checked)f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
+f.addEventListener('change',e=>{if(e.target.name==='power')hzUI();if(e.target.name==='approvals')ulUI();if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
 function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Number(E[k].value),o={};
   o.name=t('name');o.brand=E.brandSel.value===NEWB?t('brandNew'):E.brandSel.value;o.fuel=E.fuel.value;o.min=n('min');o.max=n('max');
   o.power=[...f.querySelectorAll('[name=power]:checked')].map(x=>x.value);if(E.powerStd.value)o.powerStd=E.powerStd.value;o.powerText=t('powerText');

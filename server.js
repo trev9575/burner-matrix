@@ -426,7 +426,7 @@ function dataCheck() {
   const add = (area, level, title, items, fix) => { if (items.length) out.push({ area, level, title, count: items.length, items: items.slice(0, 200), fix }); };
   const nm = b => `${b.brand} ${b.name}`;
   add('Burners', 'warn', 'No photo', list.filter(b => !b.image).map(nm), 'Add a photo in the Burners tab.');
-  add('Burners', 'warn', 'No dimensions', list.filter(b => !Array.isArray(b.dims)).map(b => nm(b) + (typeof b.dims === 'string' && b.dims ? ` (${b.dims})` : '')), 'Add H × W × D in the Burners tab, so the "Fits in" filters can use it.');
+  add('Burners', 'warn', 'No dimensions', list.filter(b => !Array.isArray(b.dims)).map(b => nm(b) + (typeof b.dims === 'string' && b.dims ? ` (${b.dims})` : '')), 'Add L × W × H in the Burners tab, so the "Fits in" filters can use it.');
   add('Burners', 'info', 'No air tube lengths for the RFQ dropdown', list.filter(b => b.fuel === 'oil' && !(Array.isArray(b.airTubes) && b.airTubes.length)).map(nm), 'Add the available lengths in the Burners tab.');
   add('Burners', 'info', 'No flame size', list.filter(b => b.flameLength == null && b.flameWidth == null).map(nm), 'Add flame length and width, so the "Flame must fit" filter can use it.');
   add('Burners', 'warn', 'No product page link', list.filter(b => !b.link).map(nm), 'Add the product page in the Burners tab.');

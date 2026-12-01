@@ -2,7 +2,9 @@
 
 Internal field-sales tool for choosing Beckett and Wayne (incl. Comet) oil and gas burners.
 Filter by fuel, required firing rate (GPH or MBH), power available (with a 50 Hz option), approvals (UL Listed,
-UL Recognized, Mass Code Approved), firing mode, application and footprint; the chart shows every matching burner's firing range against the job.
+UL Recognized, Mass Code Approved), firing mode, application and footprint; three charts (DC oil, AC oil and AC gas;
+oil in GPH, gas in MBH, each on its own log scale) show every matching burner's firing range against the job. A burner
+that runs on both AC and DC appears in both oil charts unless the Power filter rules one out.
 
 - **Public page:** `http://YOUR-SERVER:8088/`, no sign-in.
 - **Admin:** `http://YOUR-SERVER:8088/admin`, sign-in required. Add, edit, duplicate and delete burners,
@@ -202,7 +204,8 @@ grayed out and can't be picked. 120 VAC is always selectable, since it records t
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
 **50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
-(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
+(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*; UL Listed and UL Recognized can't both be ticked,
+here or in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
 it sits under the voltages and needs 120 VAC or 208-240 VAC 1P ticked. On the matrix, *50 Hz power* appears under the voltages
 once 120 VAC or 208-240 VAC 1P is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
 ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered yet always
@@ -267,7 +270,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `powerStd` | Optional. Which `power` value is standard; shown as a **Std** tag |
 | `powerText` | Reference notes on the electrical options (not shown in the table) |
 | `modes` | Any of `"on/off"`, `"low-high-low"`, `"modulating"` |
-| `dims` | `[height, width, depth]` in inches, or `"spec sheet"`, or `"not published"` |
+| `dims` | `[height, width, length]` in inches (stored in that order; shown everywhere as L × W × H), or `"spec sheet"`, or `"not published"` |
 | `airTube` | Air tube lengths or insertion |
 | `applications` | Any of `"residential"`, `"light commercial"`, `"commercial/industrial"`, `"pressure washers/road equipment"`, `"oil-to-gas conversion"`, `"ovens/process"` |
 | `notes` | Short selling note |

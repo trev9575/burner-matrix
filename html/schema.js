@@ -37,7 +37,7 @@
     if ('modes' in b && !subset(b.modes, MODES)) e.push(`modes: pick one or more of ${MODES.join(', ')}`);
     if ('dims' in b) {
       const okArr = Array.isArray(b.dims) && b.dims.length === 3 && b.dims.every(num);
-      if (!okArr && !DIMS_TEXT.includes(b.dims)) e.push('dims: [height, width, depth] in inches, or "spec sheet" / "not published"');
+      if (!okArr && !DIMS_TEXT.includes(b.dims)) e.push('dims: [height, width, length] in inches (shown as L × W × H), or "spec sheet" / "not published"');
     }
     if ('airTube' in b && !str(b.airTube)) e.push('airTube: enter air tube lengths or insertion (or "See spec sheet")');
     if ('applications' in b && !subset(b.applications, APPS)) e.push(`applications: pick one or more of ${APPS.join(', ')}`);
@@ -62,6 +62,7 @@
     // approvals left out = not entered yet; an empty list = has none of them
     if ('approvals' in b && !(Array.isArray(b.approvals) && b.approvals.every(x => APPROVALS.includes(x)) && new Set(b.approvals).size === b.approvals.length))
       e.push(`approvals: a list of any of ${APPROVALS.join(', ')} (an empty list means none), or leave it out if not known`);
+    if (Array.isArray(b.approvals) && b.approvals.includes('UL Listed') && b.approvals.includes('UL Recognized')) e.push('approvals: a burner is either UL Listed or UL Recognized, not both');
     if ('discontinued' in b && b.discontinued !== true) e.push('discontinued: use true, or remove the field');
     return e;
   }
