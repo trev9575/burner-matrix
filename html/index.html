@@ -886,9 +886,9 @@ function facets(){const ALL=D.concat(PREV);if(!ALL.length)return;const ok=p=>ALL
   $('f-volt').querySelectorAll('input[data-v]').forEach(i=>{const v=i.dataset.v,na=v!=='120'&&!S.volt.includes(v)&&!ALL.some(x=>x.v.includes(v)&&pass(x,{...S,volt:[]}));
     i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''});
   {const i=$('hz50'),na=!S.hz50&&!ok({hz50:true});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''}
-  // a burner is UL Listed or UL Recognized, never both, so ticking one grays out the other
-  $('f-appr').querySelectorAll('input').forEach(i=>{const k=i.dataset.a,ex=!S.appr.includes(k)&&S.appr.includes({ul:'ulr',ulr:'ul'}[k]),na=ex||!S.appr.includes(k)&&!ok({appr:[...S.appr,k]});
-    i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=ex?'A burner is either UL Listed or UL Recognized, not both':na?NA:''});
+  // UL Listed and UL Recognized swap (a burner is one or the other), so each is judged as if it replaced the other
+  $('f-appr').querySelectorAll('input').forEach(i=>{const k=i.dataset.a,ot={ul:'ulr',ulr:'ul'}[k],na=!S.appr.includes(k)&&!ok({appr:[...S.appr.filter(x=>x!==ot),k]});
+    i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:ot?'UL Listed and UL Recognized: pick one or the other':''});
   for(const key of['app','td'])[...$(key).options].forEach(o=>{const na=!!o.value&&S[key]!==o.value&&!ok({[key]:o.value});o.disabled=na;o.title=na?NA:''});
   for(const key of['bio']){const i=$(key),na=!S[key]&&!ok({[key]:true});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''}}
 function sync(){
@@ -908,7 +908,9 @@ const HZV=['120','240'];
 function hzUI(){const on=S.volt.some(v=>HZV.includes(v));if(!on)S.hz50=false;$('hzw').hidden=!on;$('hz50').checked=S.hz50}
 $('f-volt').onchange=e=>{const v=e.target.dataset.v;S.volt=e.target.checked?[...S.volt,v]:S.volt.filter(x=>x!==v);hzUI();save();render()};
 $('hz50').onchange=e=>{S.hz50=e.target.checked;save();render()};
-$('f-appr').onchange=e=>{const k=e.target.dataset.a;if(!k)return;S.appr=e.target.checked?[...S.appr,k]:S.appr.filter(x=>x!==k);save();render()};
+$('f-appr').onchange=e=>{const k=e.target.dataset.a;if(!k)return;const ot={ul:'ulr',ulr:'ul'}[k];
+  S.appr=e.target.checked?[...S.appr.filter(x=>x!==ot),k]:S.appr.filter(x=>x!==k); // ticking one UL box unticks the other
+  if(ot){const o=$('f-appr').querySelector(`input[data-a=${ot}]`);if(o)o.checked=S.appr.includes(ot)}save();render()};
 for(const k of['rate','maxh','maxw','fl','fw','op'])$(k).oninput=e=>{S[k]=e.target.value;save();render()};
 for(const k of['unit','app','td'])$(k).onchange=e=>{S[k]=e.target.value;save();render()};
 for(const k of['unk','bio','unks'])$(k).onchange=e=>{S[k]=e.target.checked;save();render()};

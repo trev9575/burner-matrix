@@ -212,8 +212,8 @@ table with the range's name (with a required rate entered, only ranges that cont
 ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it in its ranges.
 
 **50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
-(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*; UL Listed and UL Recognized can't both be ticked,
-here or in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
+(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*; ticking UL Listed unticks UL Recognized and the
+other way round, here and in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
 it sits under the voltages and needs 120 VAC or 208-240 VAC 1P ticked. On the matrix, *50 Hz power* appears under the voltages
 once 120 VAC or 208-240 VAC 1P is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
 ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered yet always
