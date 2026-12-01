@@ -4,7 +4,7 @@
   const POWER = ['12 VDC', '24 VDC', '120 VAC', '208-240 VAC 1P', '208-240 VAC 3P', '480 VAC 3P', 'no power'];
   const MODES = ['on/off', 'low-high-low', 'modulating'];
   const APPS = ['residential', 'light commercial', 'commercial/industrial', 'pressure washers/road equipment', 'oil-to-gas conversion', 'ovens/process'];
-  const APPROVALS = ['UL Listed', 'UL Recognized', 'Mass Code Approved', 'CSA'];
+  const APPROVALS = ['UL Listed', 'UL Recognized', 'CSA', 'Mass Code Approved'];
   const UL_CLASSES = ['UL Listed', 'UL Recognized', 'Non-UL'];
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'powerText', 'modes', 'dims', 'airTube', 'applications', 'notes', 'link'];

@@ -2,7 +2,7 @@
 
 Internal field-sales tool for choosing Beckett and Wayne (incl. Comet) oil and gas burners.
 Filter by fuel, required firing rate (GPH or MBH), power available (with a 50 Hz option), approvals (UL Listed,
-UL Recognized, Mass Code Approved, CSA), firing mode, application and footprint; three charts (DC oil, AC oil and AC gas;
+UL Recognized, CSA, Mass Code Approved), firing mode, application and footprint; three charts (DC oil, AC oil and AC gas;
 oil in GPH, gas in MBH, each on its own log scale) show every matching burner's firing range against the job. A burner
 that runs on both AC and DC appears in both oil charts unless the Power filter rules one out.
 
@@ -219,7 +219,7 @@ table with the range's name (with a required rate entered, only ranges that cont
 ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it in its ranges.
 
 **50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
-(*UL Listed*, *UL Recognized*, *Mass Code Approved*, *CSA*, or *None of these*; ticking UL Listed unticks UL Recognized and the
+(*UL Listed*, *UL Recognized*, *CSA*, *Mass Code Approved*, or *None of these*; ticking UL Listed unticks UL Recognized and the
 other way round, here and in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
 it sits under the voltages and needs 120 VAC or 208-240 VAC 1P ticked. On the matrix, *50 Hz power* appears under the voltages
 once 120 VAC or 208-240 VAC 1P is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
@@ -300,7 +300,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |
 | `hz50` | Optional. `true` = its 120 VAC / 208-240 VAC 1P supply is also available at 50 Hz (admin checkbox *also 50 Hz*; needs one of those voltages) |
-| `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"Mass Code Approved"`, `"CSA"`; `[]` = none of them; left out = not entered yet |
+| `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"CSA"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |
 | `biofuel` | Optional. Fuel ratings, comma-separated, picked in admin from `#2`, `B20`, `B100`, `R100` (e.g. `"B20, B100, R100"`; every oil burner has B20) |
 | `propane` | Optional. e.g. `"Conversion kit"` |
 

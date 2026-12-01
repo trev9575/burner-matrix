@@ -774,12 +774,12 @@ const PW={'12 VDC':'12dc','24 VDC':'24dc','120 VAC':'120','208-240 VAC 1P':'240'
 const MW={'on/off':'onoff','low-high-low':'hilo','modulating':'mod'};
 const AW={'residential':'res','light commercial':'lc','commercial/industrial':'ci','pressure washers/road equipment':'mob','oil-to-gas conversion':'conv','ovens/process':'proc'};
 // readable burners.json entry -> internal record
-const toRec=o=>({fl:o.flameLength??null,fw:o.flameWidth??null,td:o.turndown??(o.modes.length===1&&o.modes[0]==='on/off'?1:null),tdx:o.turndown==null,op:o.overfire??null,parts:o.parts||null,svc:o.service||null,img:o.image||null,std:o.powerStd?PW[o.powerStd]:null,n:o.name,b:o.brand,f:o.fuel,lo:o.min,hi:o.max,v:o.power.map(x=>PW[x]),vt:o.powerText,m:o.modes.map(x=>MW[x]),dim:Array.isArray(o.dims)?o.dims:o.dims==='spec sheet'?'spec':null,tube:o.airTube,a:o.applications.map(x=>AW[x]),bio:o.biofuel,lp:o.propane,disc:!!o.discontinued,sd:o.stepDown===true,hz50:o.hz50===true,ap:Array.isArray(o.approvals)?o.approvals:null,vars:Array.isArray(o.variants)?o.variants.map(v=>({ul:v.ul,v:v.power.map(p=>PW[p])})):null,tubes:Array.isArray(o.airTubes)?o.airTubes:[],tubeStd:o.airTubeStd||'',note:o.notes,u:o.link,raw:o});
+const toRec=o=>({fl:o.flameLength??null,fw:o.flameWidth??null,td:o.turndown??(o.modes.length===1&&o.modes[0]==='on/off'?1:null),tdx:o.turndown==null,op:o.overfire??null,parts:o.parts||null,svc:o.service||null,img:o.image||null,std:o.powerStd?PW[o.powerStd]:null,n:o.name,b:o.brand,f:o.fuel,lo:o.min,hi:o.max,v:o.power.map(x=>PW[x]),vt:o.powerText,m:o.modes.map(x=>MW[x]),dim:Array.isArray(o.dims)?o.dims:o.dims==='spec sheet'?'spec':null,tube:o.airTube,a:o.applications.map(x=>AW[x]),bio:o.biofuel,lp:o.propane,disc:!!o.discontinued,sd:o.stepDown===true,hz50:o.hz50===true,ap:Array.isArray(o.approvals)?[...o.approvals].sort((a,b)=>BurnerSchema.APPROVALS.indexOf(a)-BurnerSchema.APPROVALS.indexOf(b)):null,vars:Array.isArray(o.variants)?o.variants.map(v=>({ul:v.ul,v:v.power.map(p=>PW[p])})):null,tubes:Array.isArray(o.airTubes)?o.airTubes:[],tubeStd:o.airTubeStd||'',note:o.notes,u:o.link,raw:o});
 let D=[],RAW=[],PREV=[];
 const APPS={res:'Residential heating',lc:'Light commercial',ci:'Commercial / industrial',mob:'Pressure washers / road equipment',conv:'Oil-to-gas conversion',proc:'Ovens & process heat'};
 const VOLTS={'12dc':'12 VDC','24dc':'24 VDC','120':'120 VAC','240':'208-240 VAC 1P','3p240':'208-240 VAC 3P','3p480':'480 VAC 3P'};
 const MODES={onoff:'On/Off',hilo:'Lo-Hi-Lo',mod:'Modulating'};
-const APPR={ul:'UL Listed',ulr:'UL Recognized',mass:'Mass Code Approved',csa:'CSA'};
+const APPR={ul:'UL Listed',ulr:'UL Recognized',csa:'CSA',mass:'Mass Code Approved'};
 const G=140;
 // chassis size is stored height, width, length; it is always shown length × width × height
 const dimLWH=x=>[x.dim[2],x.dim[1],x.dim[0]].map(n=>+n.toFixed(2)).join(' × ');
