@@ -4,9 +4,10 @@
   const POWER = ['12 VDC', '24 VDC', '120 VAC', '208-240 VAC 1P', '208-240 VAC 3P', '480 VAC 3P', 'no power'];
   const MODES = ['on/off', 'low-high-low', 'modulating'];
   const APPS = ['residential', 'light commercial', 'commercial/industrial', 'pressure washers/road equipment', 'oil-to-gas conversion', 'ovens/process'];
+  const APPROVALS = ['UL Listed', 'UL Recognized', 'Mass Code Approved'];
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'powerText', 'modes', 'dims', 'airTube', 'applications', 'notes', 'link'];
-  const OPTIONAL = ['powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd'];
+  const OPTIONAL = ['powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals'];
   const PARTS = ['best', 'good', 'bad'];
   const SERVICE = ['easy', 'medium', 'hard'];
 
@@ -56,6 +57,10 @@
       e.push('airTubes: a list of the air tube lengths you can order (e.g. ["6", "9", "13"]), each listed once, or leave it out');
     if ('airTubeStd' in b && !(Array.isArray(b.airTubes) && b.airTubes.includes(b.airTubeStd))) e.push('airTubeStd: must be one of the available air tube lengths (or leave it out)');
     if ('stepDown' in b && b.stepDown !== true) e.push('stepDown: use true, or remove the field');
+    if ('hz50' in b && b.hz50 !== true) e.push('hz50: use true (available for 50 Hz power), or remove the field');
+    // approvals left out = not entered yet; an empty list = has none of them
+    if ('approvals' in b && !(Array.isArray(b.approvals) && b.approvals.every(x => APPROVALS.includes(x)) && new Set(b.approvals).size === b.approvals.length))
+      e.push(`approvals: a list of any of ${APPROVALS.join(', ')} (an empty list means none), or leave it out if not known`);
     if ('discontinued' in b && b.discontinued !== true) e.push('discontinued: use true, or remove the field');
     return e;
   }
@@ -74,6 +79,6 @@
     return out;
   }
 
-  const S = { POWER, MODES, APPS, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
+  const S = { POWER, MODES, APPS, APPROVALS, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

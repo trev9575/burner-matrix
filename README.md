@@ -1,8 +1,8 @@
 # Burner Selection Matrix
 
 Internal field-sales tool for choosing Beckett and Wayne (incl. Comet) oil and gas burners.
-Filter by fuel, required firing rate (GPH or MBH), power available, firing mode, application
-and footprint; the chart shows every matching burner's firing range against the job.
+Filter by fuel, required firing rate (GPH or MBH), power available (including 50 Hz), approvals (UL Listed,
+UL Recognized, Mass Code Approved), firing mode, application and footprint; the chart shows every matching burner's firing range against the job.
 
 - **Public page:** `http://YOUR-SERVER:8088/`, no sign-in.
 - **Admin:** `http://YOUR-SERVER:8088/admin`, sign-in required. Add, edit, duplicate and delete burners,
@@ -201,6 +201,12 @@ option that would leave no burners together with what's already chosen (includin
 grayed out and can't be picked. 120 VAC is always selectable, since it records that the site has 120 V (which
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
+**50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
+(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*). On the matrix, *50 Hz* sits with the voltages and
+shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
+ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered yet always
+shows (Data check lists them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
+
 **Step-down transformer warning.** Tick *Step-down transformer warning* on a burner in Admin → Burners. When a rep
 clicks *Create RFQ* for that burner with only voltages above 120 V ticked in the Power filter (and 120 VAC not ticked),
 a popup says a step-down transformer is required if 120 VAC isn't available at the site, which adds cost; they can go
@@ -274,6 +280,8 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `airTubes` | Optional. Air tube lengths you can order, in inches (decimals OK), e.g. `["6", "7.5", "9"]`. Picked in admin from a dropdown of every length used on any burner, or added there. The RFQ's Air Tube Length becomes a dropdown of these plus “Other (see notes)” |
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |
+| `hz50` | Optional. `true` = available for 50 Hz power (admin checkbox *50 Hz available*) |
+| `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |
 | `biofuel` | Optional. Fuel ratings, comma-separated, picked in admin from `#2`, `B20`, `B100`, `R100` (e.g. `"B20, B100, R100"`; every oil burner has B20) |
 | `propane` | Optional. e.g. `"Conversion kit"` |
 
