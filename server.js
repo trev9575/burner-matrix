@@ -38,6 +38,7 @@ const F = {
   settings: path.join(DATA, 'settings.json'),
   customers: path.join(DATA, 'customers.json'),
   xref: path.join(DATA, 'xref.json'),
+  ranges: path.join(DATA, 'ranges.json'),
   xmiss: path.join(DATA, 'xref-misses.json'),
   quotes: path.join(DATA, 'quotes'),
   vapid: path.join(DATA, '.vapid.json'),
@@ -317,6 +318,28 @@ const allRfqs = () => {
   return out;
 };
 // cross-reference: another maker's (or an old) burner model -> the Beckett/Wayne burner(s) to replace it with
+// firing-rate ranges (e.g. "Gas up to 200 MBH"), in display order; each lists its burners with an optional good / better / best rating
+const TIERS = ['good', 'better', 'best'];
+const getRanges = () => { const l = readJSON(F.ranges, []); return Array.isArray(l) ? l.filter(r => r && r.id && r.name && Array.isArray(r.burners)) : []; };
+function cleanRanges(list) {
+  if (!Array.isArray(list) || list.length > 100) return { error: 'Send the list of ranges' };
+  const out = [], seen = new Set();
+  for (const r of list) {
+    const name = String(r && r.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
+    if (!name) return { error: 'Every range needs a name' };
+    if (!['oil', 'gas'].includes(r.fuel)) return { error: `${name}: pick oil or gas` };
+    const min = r.min === '' || r.min == null ? 0 : Number(r.min), max = r.max === '' || r.max == null ? null : Number(r.max);
+    if (!(min >= 0) || (max != null && !(max > min))) return { error: `${name}: the top of the range must be above the bottom` };
+    const id = /^[a-z0-9]{6,16}$/.test(r.id) && !seen.has(r.id) ? r.id : crypto.randomBytes(6).toString('hex'); seen.add(id);
+    const bs = [], bk = new Set();
+    for (const b of Array.isArray(r.burners) ? r.burners.slice(0, 200) : []) {
+      const k = String(b && b.k || '').toLowerCase().slice(0, 120); if (!k || bk.has(k)) continue; bk.add(k);
+      bs.push({ k, tier: TIERS.includes(b.tier) ? b.tier : '' });
+    }
+    out.push({ id, name, fuel: r.fuel, min, max, burners: bs });
+  }
+  return { list: out };
+}
 const getXref = () => { const l = readJSON(F.xref, []); return Array.isArray(l) ? l.filter(x => x && x.id && x.brand && x.model && Array.isArray(x.to)) : []; };
 const cleanXref = b => {
   const str = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -432,6 +455,7 @@ function dataCheck() {
   add('Burners', 'warn', 'No product page link', list.filter(b => !b.link).map(nm), 'Add the product page in the Burners tab.');
   const xs = getXref();
   add('Cross-reference', 'error', 'Points at a burner that’s no longer in the matrix', xs.filter(x => x.to.some(k => !keys.has(k))).map(x => `${x.brand} ${x.model} → ${x.to.filter(k => !keys.has(k)).join(', ')}`), 'Edit the entry in the Cross-reference tab.');
+  add('Firing ranges', 'warn', 'Lists a burner that’s no longer in the matrix', getRanges().flatMap(r => r.burners.filter(x => !keys.has(x.k)).map(x => `${r.name} → ${x.k}`)), 'Open the range in the Firing ranges tab and save it, which drops the missing burner.');
   add('Cross-reference', 'warn', 'No replacement picked (and not marked “no current replacement”)', xs.filter(x => !x.to.length && !x.none).map(x => `${x.brand} ${x.model}`), 'Pick a replacement or tick “No current replacement”.');
   for (const set of SPECS.sets()) {
     const t = Specs.title(set), miss = new Map();
@@ -929,6 +953,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/burners' && m === 'GET') return send(res, 200, getBurners());
   if (p === '/api/xref' && m === 'GET') return send(res, 200, getXref());
+  if (p === '/api/ranges' && m === 'GET') return send(res, 200, getRanges());
   if (p === '/api/specs/search' && m === 'GET') { // appliance spec lookup for everyone
     const q = String(url.searchParams.get('q') || '').slice(0, 100), hits = SPECS.search(q, 120);
     return send(res, 200, { guides: SPECS.sets().map(Specs.title), suggest: hits.length ? [] : SPECS.suggest(q), hits: hits.map(({ set, row }) => { const r = set.roles, v = row.v;
@@ -966,6 +991,10 @@ async function api(req, res, url) {
     return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || n })), rows: list.slice(0, 300).map(a => ({ ...a, byFull: names.get(a.by) || a.by })) });
   }
   if (p === '/api/data-check' && m === 'GET') return send(res, 200, dataCheck());
+  if (p === '/api/ranges' && m === 'PUT') { // replace the whole list (order matters: it's the order on the chart)
+    const b = (await readBody(req, 512 * 1024)) || {}, out = cleanRanges(b.ranges); if (out.error) return send(res, 422, { error: out.error });
+    writeJSON(F.ranges, out.list, true); act(`Saved firing ranges (${out.list.map(r => r.name).join(', ') || 'none'})`); return send(res, 200, out.list);
+  }
   if (p === '/api/xref/misses' && m === 'GET') { // still-unmatched searches, most asked first
     const xs = getXref(), names = new Map(users.map(u => [u.name, u.full || u.name]));
     return send(res, 200, Object.entries(getMisses()).filter(([, e]) => !e.dismissed && !xrefMatches(e.q, xs))
@@ -1013,6 +1042,9 @@ async function api(req, res, url) {
       const xs = getXref(), ok = String(original).toLowerCase(), nk = keyOf(burner); let ch = false;
       for (const x of xs) if (x.to.includes(ok)) { x.to = [...new Set(x.to.map(k => k === ok ? nk : k))]; ch = true; }
       if (ch) writeJSON(F.xref, xs, true);
+      const rs = getRanges(); let rc = false; // and firing ranges
+      for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
+      if (rc) writeJSON(F.ranges, rs, true);
     }
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });

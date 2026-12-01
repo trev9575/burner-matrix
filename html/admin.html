@@ -71,6 +71,10 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:-1px}
 .acw{position:relative;display:block}.acl{position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid #b9b9b2;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:240px;overflow:auto;font-weight:500}
 .acl div{padding:9px 12px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}.acl div small{color:var(--mute);font-size:12px}.acl div[aria-selected=true],.acl div:hover{background:#fde3e5}
+.rgc{border:1px solid var(--rule);border-radius:4px;background:#fff}.rgc>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;cursor:pointer;list-style:none}.rgc>summary::-webkit-details-marker{display:none}
+.rgc>summary b{font-size:15px}.rgc>summary .u{flex:1}.rgc .in{padding:0 12px 12px;display:grid;gap:10px}.rgc .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.rgt{width:100%;border-collapse:collapse;font-size:13.5px}.rgt td{padding:4px 6px;border-top:1px solid var(--rule)}.rgt tr.ov td:first-child b{color:var(--ink)}.rgt tr:not(.on) td{color:var(--mute)}.rgt select{min-height:32px;padding:2px 6px;width:auto}
+.tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#8a6d3b}.tier.t-better{background:#2563a8}.tier.t-best{background:#2f7d32}
 .xfil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.xfil .xbq{flex:1 1 220px;max-width:320px;margin:0}
 .xfil label{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--mute)}.xfil select{min-width:170px}.xfil label input{width:150px}
 .xsegw{display:grid;gap:3px}.xsegw>span{font-size:12.5px;font-weight:700;color:var(--mute)}.xseg{display:flex;gap:4px}
@@ -136,6 +140,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
   <nav class="tabs" role="tablist">
     <button role="tab" data-t="burners" aria-selected="true">Burners</button>
     <button role="tab" data-t="xref" aria-selected="false">Cross-reference</button>
+    <button role="tab" data-t="ranges" aria-selected="false">Firing ranges</button>
     <button role="tab" data-t="history" aria-selected="false">History &amp; undo</button>
     <button role="tab" data-t="activity" aria-selected="false">Activity</button>
     <button role="tab" data-t="check" aria-selected="false">Data check</button>
@@ -266,6 +271,15 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           <div class="row" style="margin-top:8px"><button class="btn" type="button" id="ximpgo">Import</button></div>
           <div id="ximpmsg" class="msg" hidden></div>
         </details>
+      </div>
+    </section>
+
+    <section id="t-ranges" hidden>
+      <div class="panel" style="display:grid;gap:14px">
+        <div class="row" style="justify-content:space-between"><h2>Firing ranges</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="rgadd">+ Add a range</button><button class="btn pri" type="button" id="rgsave">Save ranges</button></span></div>
+        <p class="u" style="margin:0">Group burners by the firing rate they're sold for, e.g. <b>Gas up to 200 MBH</b>, and rate each one <b>Good</b>, <b>Better</b> or <b>Best</b> for that range. On the matrix page each range is its own section of the chart (with the range shaded), and the rating shows next to the burner's name in the chart and the table. A burner can be in more than one range. Oil ranges are in GPH, gas in MBH. Ranges show in this order.</p>
+        <div id="rgmsg" class="msg" hidden></div>
+        <div id="rglist" style="display:grid;gap:12px"></div>
       </div>
     </section>
 
@@ -410,8 +424,44 @@ function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/')
 
 /* ---------- tabs ---------- */
 function tab(t){if(t!=='burners'&&!leaveOk())return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['burners','xref','history','activity','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='history')loadHistory();if(t==='activity')loadAct();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
+  ['burners','xref','ranges','history','activity','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadHistory();if(t==='activity')loadAct();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+
+/* ---------- firing ranges ---------- */
+let RG=[],RGO=new Set();
+const rgDirty=on=>{$('rgsave').textContent=on?'Save ranges (unsaved changes)':'Save ranges'};
+const RGUNIT=f=>f==='oil'?'GPH':'MBH',RGT={'':'In range',good:'Good',better:'Better',best:'Best'};
+async function loadRanges(){if($('rgsave').textContent!=='Save ranges')return rgDraw();try{RG=await call('GET','/api/ranges');if(!list.length)await loadBurners()}catch(err){return showMsg($('rgmsg'),'err',esc(err.message))}$('rgmsg').hidden=true;rgDraw()}
+function rgDraw(dirty){if(dirty)rgDirty(true);
+  $('rglist').innerHTML=RG.length?RG.map((r,i)=>{const bs=list.filter(b=>b.fuel===r.fuel).sort((a,b)=>a.min-b.min),U=v=>r.fuel==='oil'?v:v,on=new Map(r.burners.map(x=>[x.k,x.tier]));
+    const lo=Number(r.min)||0,hi=r.max===''||r.max==null?Infinity:Number(r.max),ov=b=>b.min<=hi&&b.max>=lo;
+    const sum=r.burners.filter(x=>list.some(b=>keyOf(b)===x.k)).length;
+    return`<details class="rgc" data-i="${i}"${RGO.has(r.id||'n'+i)?' open':''}><summary><b>${esc(r.name||'New range')}</b><span class="u">${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${sum} burner${sum===1?'':'s'}</span>
+      <span class="row" style="gap:6px"><button class="btn" type="button" data-a="up" ${i?'':'disabled'} title="Move up">↑</button><button class="btn" type="button" data-a="down" ${i<RG.length-1?'':'disabled'} title="Move down">↓</button><button class="btn dan" type="button" data-a="del">Remove</button></span></summary>
+      <div class="in"><div class="grid">
+        <label class="f">Name<input type="text" data-f="name" value="${esc(r.name)}" maxlength="60" placeholder="e.g. Gas up to 200 MBH"></label>
+        <label class="f">Fuel<select data-f="fuel"><option value="oil"${r.fuel==='oil'?' selected':''}>Oil (GPH)</option><option value="gas"${r.fuel==='gas'?' selected':''}>Gas (MBH)</option></select></label>
+        <label class="f">From <span class="u">${RGUNIT(r.fuel)}</span><input type="number" data-f="min" min="0" step="any" value="${r.min??''}" placeholder="0"></label>
+        <label class="f">To <span class="u">${RGUNIT(r.fuel)}, blank = no top</span><input type="number" data-f="max" min="0" step="any" value="${r.max??''}"></label></div>
+        <div class="row" style="justify-content:space-between"><span class="u">Bold burners overlap this range. Pick a rating to put a burner in it.</span><button class="btn" type="button" data-a="fill">Add every overlapping burner</button></div>
+        <table class="rgt"><tbody>${bs.map(b=>{const k=keyOf(b),t=on.has(k)?on.get(k):null;return`<tr class="${ov(b)?'ov':''}${t!=null?' on':''}"><td><b>${esc(b.brand)} ${esc(b.name)}</b></td><td>${b.fuel==='oil'?`${b.min}–${b.max} GPH`:`${b.min.toLocaleString()}–${b.max.toLocaleString()} MBH`}</td>
+          <td style="text-align:right"><select data-k="${esc(k)}" aria-label="${esc(b.brand+' '+b.name)} in this range"><option value="-"${t==null?' selected':''}>Not in this range</option>${Object.entries(RGT).map(([v,l])=>`<option value="${v}"${t===v?' selected':''}>${l}</option>`).join('')}</select></td></tr>`}).join('')}</tbody></table></div></details>`}).join('')
+    :'<div class="u" style="padding:8px 2px">No firing ranges yet. Add one, e.g. <b>Gas up to 200 MBH</b>.</div>'}
+const rgTxt=r=>{const a=Number(r.min)||0,b=r.max===''||r.max==null?null:Number(r.max),u=RGUNIT(r.fuel);return b==null?`${a}+ ${u}`:a>0?`${a}–${b} ${u}`:`up to ${b} ${u}`};
+$('rgadd').onclick=()=>{const id='n'+Date.now();RG.push({id,name:'',fuel:'gas',min:0,max:null,burners:[]});RGO.add(id);rgDraw(true);const c=$('rglist').lastElementChild;c.querySelector('[data-f=name]').focus()};
+$('rglist').addEventListener('toggle',e=>{const d=e.target.closest('.rgc');if(!d)return;const r=RG[d.dataset.i],id=r.id||'n'+d.dataset.i;if(d.open)RGO.add(id);else RGO.delete(id)},true);
+$('rglist').addEventListener('change',e=>{const d=e.target.closest('.rgc');if(!d)return;const r=RG[d.dataset.i],el=e.target;
+  if(el.dataset.f){const v=el.value;if(el.dataset.f==='fuel'){if(v!==r.fuel){r.fuel=v;r.burners=[]}}else if(el.dataset.f==='min')r.min=v===''?0:Number(v);else if(el.dataset.f==='max')r.max=v===''?null:Number(v);else r.name=v.trim();rgDraw(true);return}
+  if(el.dataset.k){rgDirty(true);const k=el.dataset.k;r.burners=r.burners.filter(x=>x.k!==k);if(el.value!=='-')r.burners.push({k,tier:el.value});
+    const tr=el.closest('tr');tr.classList.toggle('on',el.value!=='-');d.querySelector('summary .u').textContent=`${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${r.burners.filter(x=>list.some(b=>keyOf(b)===x.k)).length} burners`}});
+$('rglist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.preventDefault();const i=+b.closest('.rgc').dataset.i,r=RG[i];
+  if(b.dataset.a==='up'&&i>0)[RG[i-1],RG[i]]=[RG[i],RG[i-1]];else if(b.dataset.a==='down'&&i<RG.length-1)[RG[i+1],RG[i]]=[RG[i],RG[i+1]];
+  else if(b.dataset.a==='del'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click again to remove';setTimeout(()=>{delete b.dataset.armed;b.textContent='Remove'},3000);return}RG.splice(i,1)}
+  else if(b.dataset.a==='fill'){const lo=Number(r.min)||0,hi=r.max==null?Infinity:Number(r.max);for(const x of list)if(x.fuel===r.fuel&&x.min<=hi&&x.max>=lo&&!r.burners.some(o=>o.k===keyOf(x)))r.burners.push({k:keyOf(x),tier:''})}
+  rgDraw(true)});
+$('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
+  try{RG=await call('PUT','/api/ranges',{ranges:RG.map(r=>({...r,id:/^n\d+$/.test(r.id)?'':r.id}))});RGO.clear();rgDirty(false);rgDraw();showMsg($('rgmsg'),'ok','Saved. The matrix page shows the ranges now.')}
+  catch(err){showMsg($('rgmsg'),'err',esc(err.message))}finally{b.disabled=false}};
 
 /* ---------- burner list ---------- */
 async function loadBurners(){list=await call('GET','/api/burners');brandOpts();renderList()}

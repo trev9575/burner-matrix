@@ -203,6 +203,14 @@ option that would leave no burners together with what's already chosen (includin
 grayed out and can't be picked. 120 VAC is always selectable, since it records that the site has 120 V (which
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
+**Firing ranges (good / better / best).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
+from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
+*Best* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
+order listed. On the matrix, each chart is split into a section per range (the range is shaded across the scale), best
+first, then *Not in a range*; the rating shows as a tag before the burner's name in the chart, and under its name in the
+table with the range's name (with a required rate entered, only ranges that contain it). A burner can be in several
+ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it in its ranges.
+
 **50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
 (*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*; UL Listed and UL Recognized can't both be ticked,
 here or in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
