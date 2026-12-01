@@ -202,9 +202,9 @@ grayed out and can't be picked. 120 VAC is always selectable, since it records t
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
 **50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
-(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*). 50 Hz is an option of the 120 V / 240 V supply, so in admin
-it sits under the voltages and needs 120 VAC or 208-240 VAC ticked. On the matrix, *50 Hz power* appears under the voltages
-once 120 VAC or 208-240 VAC is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
+(*UL Listed*, *UL Recognized*, *Mass Code Approved*, or *None of these*). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
+it sits under the voltages and needs 120 VAC or 208-240 VAC 1P ticked. On the matrix, *50 Hz power* appears under the voltages
+once 120 VAC or 208-240 VAC 1P is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
 ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered yet always
 shows (Data check lists them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
 
@@ -281,7 +281,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `airTubes` | Optional. Air tube lengths you can order, in inches (decimals OK), e.g. `["6", "7.5", "9"]`. Picked in admin from a dropdown of every length used on any burner, or added there. The RFQ's Air Tube Length becomes a dropdown of these plus “Other (see notes)” |
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |
-| `hz50` | Optional. `true` = its 120 VAC / 208-240 VAC supply is also available at 50 Hz (admin checkbox *also 50 Hz*; needs one of those voltages) |
+| `hz50` | Optional. `true` = its 120 VAC / 208-240 VAC 1P supply is also available at 50 Hz (admin checkbox *also 50 Hz*; needs one of those voltages) |
 | `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |
 | `biofuel` | Optional. Fuel ratings, comma-separated, picked in admin from `#2`, `B20`, `B100`, `R100` (e.g. `"B20, B100, R100"`; every oil burner has B20) |
 | `propane` | Optional. e.g. `"Conversion kit"` |

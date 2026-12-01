@@ -164,7 +164,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           </div>
           <div class="box">
             <fieldset><legend>Power available</legend><div id="f-power"></div>
-              <label class="chk" id="hzw" style="margin:2px 0 0 26px;font-size:13px"><input type="checkbox" name="hz50"> also 50 Hz <span class="u">(120 V / 240 V)</span></label></fieldset>
+              <label class="chk" id="hzw" style="margin:2px 0 0 26px;font-size:13px"><input type="checkbox" name="hz50"> also 50 Hz <span class="u">(120 V / 240 V 1P)</span></label></fieldset>
             <fieldset><legend>Firing modes</legend><div id="f-modes"></div></fieldset>
             <fieldset><legend>Applications</legend><div id="f-apps"></div></fieldset>
           </div>
@@ -465,8 +465,8 @@ $('f-power').innerHTML=S.POWER.map(t=>`<label class="chk"><input type="checkbox"
 $('f-modes').innerHTML=S.MODES.map(t=>`<label class="chk"><input type="checkbox" name="modes" value="${t}"> ${t}</label>`).join('');
 $('f-apps').innerHTML=S.APPS.map(t=>`<label class="chk"><input type="checkbox" name="applications" value="${t}"> ${t}</label>`).join('');
 E.powerStd.innerHTML+=S.POWER.map(t=>`<option value="${t}">${t}</option>`).join('');
-const HZP=['120 VAC','208-240 VAC 1P','208-240 VAC 3P'],hzOK=()=>[...f.querySelectorAll('[name=power]:checked')].some(c=>HZP.includes(c.value));
-const hzUI=()=>{const ok=hzOK();E.hz50.disabled=!ok;$('hzw').style.opacity=ok?'':'.45';$('hzw').title=ok?'':'Tick 120 VAC or 208-240 VAC first'};
+const HZP=['120 VAC','208-240 VAC 1P'],hzOK=()=>[...f.querySelectorAll('[name=power]:checked')].some(c=>HZP.includes(c.value));
+const hzUI=()=>{const ok=hzOK();E.hz50.disabled=!ok;$('hzw').style.opacity=ok?'':'.45';$('hzw').title=ok?'':'Tick 120 VAC or 208-240 VAC 1P first'};
 const units=()=>{const g=E.fuel.value==='gas';document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH');$('lpw').hidden=!g};
 const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'none'};
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};

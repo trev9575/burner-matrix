@@ -58,7 +58,7 @@
     if ('airTubeStd' in b && !(Array.isArray(b.airTubes) && b.airTubes.includes(b.airTubeStd))) e.push('airTubeStd: must be one of the available air tube lengths (or leave it out)');
     if ('stepDown' in b && b.stepDown !== true) e.push('stepDown: use true, or remove the field');
     if ('hz50' in b && b.hz50 !== true) e.push('hz50: use true (available for 50 Hz power), or remove the field');
-    if (b.hz50 === true && !(Array.isArray(b.power) && b.power.some(x => ['120 VAC', '208-240 VAC 1P', '208-240 VAC 3P'].includes(x)))) e.push('hz50: 50 Hz is an option of the 120 VAC or 208-240 VAC supply; tick one of those');
+    if (b.hz50 === true && !(Array.isArray(b.power) && b.power.some(x => ['120 VAC', '208-240 VAC 1P'].includes(x)))) e.push('hz50: 50 Hz is an option of the 120 VAC or 208-240 VAC 1P supply; tick one of those');
     // approvals left out = not entered yet; an empty list = has none of them
     if ('approvals' in b && !(Array.isArray(b.approvals) && b.approvals.every(x => APPROVALS.includes(x)) && new Set(b.approvals).size === b.approvals.length))
       e.push(`approvals: a list of any of ${APPROVALS.join(', ')} (an empty list means none), or leave it out if not known`);

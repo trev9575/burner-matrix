@@ -219,7 +219,7 @@ tbody tr:nth-child(even) td{background:#f7f7f4}
 .pw.ac3{background:#f1ecf8;border-color:#6b3fa0;color:#55307f}
 .pw.dc{background:#eef6ee;border-color:#2f7d32;color:#246327}
 .pw.np{background:#f2f2ef;border-color:#8a8a84;color:#55554f}
-.hzsub{margin:8px 0 0 4px;font-size:13px;font-weight:600}.hzsub .hint{font-weight:400;margin:0}
+.hzrow{display:flex;align-items:center;gap:8px;margin:6px 0 0 14px}.hzarr{width:12px;height:16px;border-left:2px solid var(--rule);border-bottom:2px solid var(--rule);border-bottom-left-radius:4px;margin-top:-14px;flex:none}.hzsub{min-height:32px;padding:0 10px 0 8px;border-radius:3px;background:var(--btn);color:var(--ink);font-size:13px;font-weight:600;gap:6px}.hzsub:has(input:checked){background:var(--red);color:#fff}.hzt{font-size:12px;color:var(--mute)}
 .pw i{font-style:normal;font-size:11px;font-weight:700;background:currentColor;border-radius:2px;padding:0 4px;margin-left:4px;vertical-align:1px}
 .pw i{color:inherit}
 .pw.ac1 i{background:#1d4f86;color:#fff}.pw.ac3 i{background:#55307f;color:#fff}.pw.dc i{background:#246327;color:#fff}
@@ -489,7 +489,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <fieldset><legend>Fuel</legend><div class="seg" id="f-fuel"></div></fieldset>
     <fieldset><legend>Brand</legend><div class="seg" id="f-brand"></div></fieldset>
     <fieldset><legend>Firing mode</legend><div class="seg" id="f-mode"></div></fieldset>
-    <fieldset class="f-power"><legend>Power available</legend><div id="f-volt" class="chips"></div><label class="chk hzsub" id="hzw" hidden><input type="checkbox" id="hz50"> 50 Hz power <span class="hint">(the 120 V / 240 V supply is 50 Hz)</span></label><p class="hint">Tick every supply on site. Unpowered burners (A55/A60) always show.</p></fieldset>
+    <fieldset class="f-power"><legend>Power available</legend><div id="f-volt" class="chips"></div><div class="hzrow" id="hzw" hidden><span class="hzarr" aria-hidden="true"></span><label class="chk hzsub" title="The 120 V / 208-240 V single-phase supply on site is 50 Hz"><input type="checkbox" id="hz50"> 50 Hz</label><span class="hzt">supply frequency</span></div><p class="hint">Tick every supply on site. Unpowered burners (A55/A60) always show.</p></fieldset>
     <fieldset><legend>Approvals</legend><div id="f-appr" class="chips"></div><p class="hint">Burners must have every ticked approval. Burners whose approvals haven’t been entered yet still show.</p></fieldset>
     <fieldset><legend>Application</legend>
       <select id="app"><option value="">Any application</option></select></fieldset>
@@ -857,8 +857,8 @@ function sync(){
   save();render();
 }
 $('app').innerHTML+=Object.entries(APPS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
-// 50 Hz is an option of the 120 V / 240 V supply, so it only shows once one of those is ticked
-const HZV=['120','240','3p240'];
+// 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so it only shows once one of those is ticked
+const HZV=['120','240'];
 function hzUI(){const on=S.volt.some(v=>HZV.includes(v));if(!on)S.hz50=false;$('hzw').hidden=!on;$('hz50').checked=S.hz50}
 $('f-volt').onchange=e=>{const v=e.target.dataset.v;S.volt=e.target.checked?[...S.volt,v]:S.volt.filter(x=>x!==v);hzUI();save();render()};
 $('hz50').onchange=e=>{S.hz50=e.target.checked;save();render()};
