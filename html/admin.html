@@ -75,6 +75,7 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .rgc>summary b{font-size:15px}.rgc>summary .u{flex:1}.rgc .in{padding:0 12px 12px;display:grid;gap:10px}.rgc .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .rgt{width:100%;border-collapse:collapse;font-size:13.5px}.rgt td{padding:4px 6px;border-top:1px solid var(--rule)}.rgt tr.ov td:first-child b{color:var(--ink)}.rgt tr:not(.on) td{color:var(--mute)}.rgt select{min-height:32px;padding:2px 6px;width:auto}
 .tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#8a6d3b}.tier.t-better{background:#2563a8}.tier.t-best{background:#2f7d32}
+.dimf{flex:1;min-width:0;display:grid;gap:3px}.dimf input{width:100%}.dimf span{font-size:12px;font-weight:600;color:var(--mute)}
 .xfil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.xfil .xbq{flex:1 1 220px;max-width:320px;margin:0}
 .xfil label{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--mute)}.xfil select{min-width:170px}.xfil label input{width:150px}
 .xsegw{display:grid;gap:3px}.xsegw>span{font-size:12.5px;font-weight:700;color:var(--mute)}.xseg{display:flex;gap:4px}
@@ -195,7 +196,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
               <label class="chk"><input type="radio" name="dimmode" value="spec sheet"> On spec sheet only</label>
               <label class="chk"><input type="radio" name="dimmode" value="not published"> Not published</label>
             </div>
-            <div class="row" id="dims" style="max-width:420px;margin-top:6px;flex-wrap:nowrap"><input type="number" name="dd" step="any" min="0" placeholder="Length" aria-label="Length"><input type="number" name="dw" step="any" min="0" placeholder="Width" aria-label="Width"><input type="number" name="dh" step="any" min="0" placeholder="Height" aria-label="Height"></div>
+            <div class="row" id="dims" style="max-width:420px;margin-top:6px;flex-wrap:nowrap"><label class="dimf"><input type="number" name="dd" step="any" min="0" placeholder="Length"><span>Length (in)</span></label><label class="dimf"><input type="number" name="dw" step="any" min="0" placeholder="Width"><span>Width (in)</span></label><label class="dimf"><input type="number" name="dh" step="any" min="0" placeholder="Height"><span>Height (in)</span></label></div>
           </fieldset>
           <div class="grid">
             <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Fuel ratings <span class="u">optional, pick any</span></span>
