@@ -4,7 +4,7 @@
   const POWER = ['12 VDC', '24 VDC', '120 VAC', '208-240 VAC 1P', '208-240 VAC 3P', '480 VAC 3P', 'no power'];
   const MODES = ['on/off', 'low-high-low', 'modulating'];
   const APPS = ['residential', 'light commercial', 'commercial/industrial', 'pressure washers/road equipment', 'oil-to-gas conversion', 'ovens/process'];
-  const APPROVALS = ['UL Listed', 'UL Recognized', 'Mass Code Approved'];
+  const APPROVALS = ['UL Listed', 'UL Recognized', 'Mass Code Approved', 'CSA'];
   const UL_CLASSES = ['UL Listed', 'UL Recognized', 'Non-UL'];
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'powerText', 'modes', 'dims', 'airTube', 'applications', 'notes', 'link'];
@@ -70,7 +70,7 @@
       if (!okV) e.push(`variants: one entry per UL class (${UL_CLASSES.join(', ')}), each with at least one voltage, or leave it out`);
       else {
         if (v.some(x => x.power.some(p => p === 'no power' || !(Array.isArray(b.power) && b.power.includes(p))))) e.push('variants: each variant’s voltages must be ones ticked under Power available');
-        const ul = v.map(x => x.ul).filter(x => x !== 'Non-UL').sort().join('|'), ap = (Array.isArray(b.approvals) ? b.approvals : []).filter(x => x !== 'Mass Code Approved').sort().join('|');
+        const ul = v.map(x => x.ul).filter(x => x !== 'Non-UL').sort().join('|'), ap = (Array.isArray(b.approvals) ? b.approvals : []).filter(x => x === 'UL Listed' || x === 'UL Recognized').sort().join('|');
         if (ul !== ap) e.push('approvals: with variants, UL Listed / UL Recognized must match the variants');
       }
     } else if (Array.isArray(b.approvals) && b.approvals.includes('UL Listed') && b.approvals.includes('UL Recognized')) e.push('approvals: a burner is either UL Listed or UL Recognized, not both (use variants if it comes both ways)');

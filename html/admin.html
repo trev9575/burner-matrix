@@ -566,7 +566,7 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   if(E.stepDown.checked)o.stepDown=true;if(E.hz50.checked&&hzOK())o.hz50=true;
   const ap=[...f.querySelectorAll('[name=approvals]:checked')].map(x=>x.value);if(ap.length||E.apNone.checked)o.approvals=ap; // none ticked = not entered yet
   if(E.varOn.checked){const st=varState();o.variants=S.UL_CLASSES.filter(u=>st[u]&&st[u].on).map(u=>({ul:u,power:o.power.filter(p=>st[u].p.includes(p))}));
-    o.approvals=[...o.variants.map(v=>v.ul).filter(u=>u!=='Non-UL'),...(ap.includes('Mass Code Approved')?['Mass Code Approved']:[])]} // variants decide UL; approvals are known
+    o.approvals=[...o.variants.map(v=>v.ul).filter(u=>u!=='Non-UL'),...ap.filter(a=>!/^UL /.test(a))]} // variants decide UL; approvals are known
   const at=[...f.querySelectorAll('[name=tubeOpt]:checked')].map(x=>x.value).sort(tubeSort);if(at.length){o.airTubes=at;if(E.airTubeStd.value&&at.includes(E.airTubeStd.value))o.airTubeStd=E.airTubeStd.value}
   if(E.parts.value)o.parts=E.parts.value;if(E.service.value)o.service=E.service.value;
   o.notes=t('notes');o.link=t('link');if(t('image'))o.image=t('image');
