@@ -67,7 +67,8 @@ h2{font-size:22px}
 .rail{background:var(--panel);border-radius:4px;padding:18px 20px 14px;box-shadow:0 1px 2px rgba(0,0,0,.08);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 28px;align-items:start}
 .rail fieldset{margin:0}
 .rail .f-power{grid-column:span 2}
-.rail .ch3 input{min-width:0;flex:1}
+.rail .ch3 input{min-width:0;flex:1;font-size:14px;padding-left:10px;padding-right:6px;-moz-appearance:textfield;appearance:textfield}
+.rail .ch3 input::-webkit-outer-spin-button,.rail .ch3 input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0} /* no spinner arrows: room for Length / Width / Height */
 .rail .f-fr{grid-column:span 2;display:flex;gap:14px 28px;align-items:flex-start}.rail .f-fr>fieldset{flex:none}.rail .f-fr>.f-rate{flex:1;max-width:360px;min-width:0} /* fuel and the rate side by side */
 .infob{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border-radius:50%;border:1.5px solid #8c8c86;background:#fff;color:#55554f;font:700 11.5px Montserrat,sans-serif;line-height:1;cursor:pointer;vertical-align:1px;flex:none}
 .infob::before{content:'?'}.infob:hover,.infob[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:#fff}

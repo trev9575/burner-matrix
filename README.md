@@ -221,7 +221,9 @@ columns grouped (Basics, Power, Firing modes, Applications, Approvals, Combustio
 filter by name or fuel. Edit any cell, or tick rows and use *Set … to … / Apply to selected* to set one column on all of
 them. Changed cells turn yellow and rows with a problem red (hover ⚠). *Save changes* saves them together as one History
 entry (undoable); it refuses a burner someone else saved after you opened the table. Name, brand, air tubes, photo and UL
-variants stay in the single-burner editor.
+variants stay in the single-burner editor. *Export to Excel* saves every column for the burners listed (unsaved edits
+included) as an .xlsx: yes/no fields are Excel in-cell checkboxes (Microsoft 365; older Excel and LibreOffice show
+TRUE / FALSE), Fuel, Std supply, Parts and Service are dropdowns, numbers are numbers, and the burner names stay frozen.
 
 **UL variants.** When one model is sold UL Listed, UL Recognized and/or non-UL on different voltages, tick *Sold in UL
 variants* under Approvals in Admin → Burners and, for each UL class it comes in, tick that class and its voltages (picked

@@ -1116,6 +1116,18 @@ async function api(req, res, url) {
     if (!it) return send(res, 404, { error: 'No such manual' });
     act(`${it.include ? 'Kept' : 'Stopped keeping'} the ${it.brand} manual “${it.title}”`); return send(res, 200, it);
   }
+  if (p === '/api/burners/export.xlsx' && m === 'POST') { // the bulk-edit table as an Excel file, built from what the table shows
+    const b = (await readBody(req, 4 * 1024 * 1024)) || {};
+    const T = ['text', 'number', 'bool', 'list'], str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    if (!Array.isArray(b.cols) || !b.cols.length || b.cols.length > 300 || !Array.isArray(b.rows) || b.rows.length > 2000) return send(res, 400, { error: 'Nothing to export' });
+    const cols = b.cols.map(c => ({ header: str(c && c.header, 80), group: str(c && c.group, 40), type: T.includes(c && c.type) ? c.type : 'text', width: Math.min(60, Math.max(6, +(c && c.width) || 0)) || undefined,
+      options: Array.isArray(c && c.options) ? c.options.slice(0, 40).map(o => str(o, 60)) : undefined }));
+    const rows = b.rows.map(r => cols.map((c, i) => { const v = Array.isArray(r) ? r[i] : null;
+      return c.type === 'bool' ? (v === true || v === false ? v : null) : c.type === 'number' ? (typeof v === 'number' && isFinite(v) ? v : null) : (v == null ? '' : str(v, 2000)); }));
+    const d = new Date().toISOString().slice(0, 10);
+    return send(res, 200, XLSX.buildGrid({ sheet: 'Burners', title: 'Burner matrix ' + d, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      { 'Content-Disposition': `attachment; filename="Burners ${d}.xlsx"`, 'Cache-Control': 'no-store' });
+  }
   if (p === '/api/burners/bulk' && m === 'POST') { // bulk edit: body {changes:[{base, burner}]}; name and brand can't change here
     const { changes } = (await readBody(req, 2 * 1024 * 1024)) || {};
     if (!Array.isArray(changes) || !changes.length || changes.length > 500) return send(res, 400, { error: 'Nothing to save' });
