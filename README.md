@@ -161,7 +161,10 @@ post's HubSpot download buttons are followed to the PDF) and everything under *P
 Downloads* page (iHeat enclosures are listed but not kept by default). It checks once a week (and a few minutes after start
 if the last check is older than that), or click *Check for new manuals*. A manual is downloaded again only when it changed
 (ETag / Wayne's `?v=` version / the Beckett post's edit date); one that disappears from a site is kept and marked. Untick
-*Keep* to stop keeping one. Files are in `manuals/` in the data folder (hard-linked into backups), the list in
+*Keep* to stop keeping one. HubSpot's download buttons are followed like a browser (and, if they only redirect a real
+browser, with the container's headless Chromium). *Matrix burners* lists every burner with its manual, matched by model
+name (CG10-24 ≠ CG10; CF2300A ~ CF2300; a manual naming several models covers each); pick one by hand or *No manual* where
+needed, and Data check warns about burners with none. Files are in `manuals/` in the data folder (hard-linked into backups), the list in
 `manuals.json`. Set `MANUALS_AUTO=off` to turn off the weekly check.
 
 **History and data check (Admin).** *History* lists who changed what (burners, firing ranges, cross-references, spec guides,

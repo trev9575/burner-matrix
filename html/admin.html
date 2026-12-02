@@ -424,6 +424,9 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="xfil"><input type="text" id="manq" class="xbq" placeholder="Search manuals" aria-label="Search manuals" autocomplete="off">
           <label>Brand<select id="manbrand"><option value="">Both</option><option>Beckett</option><option>Wayne</option></select></label></div>
         <div class="scroll"><table><thead><tr><th style="width:60px">Keep</th><th>Manual</th><th style="width:90px">Brand</th><th style="width:150px">Last changed</th><th style="width:80px">Size</th><th style="width:90px"></th></tr></thead><tbody id="manlist"></tbody></table></div>
+        <h3 style="margin:8px 0 0">Matrix burners <span class="u" id="covsum" style="font-weight:400"></span></h3>
+        <p class="u" style="margin:0">Every burner in the matrix should have a manual. They’re matched by model name; pick one by hand where the match is wrong or missing, or choose <b>No manual</b> if there really isn’t one.</p>
+        <div class="scroll"><table><thead><tr><th style="width:200px">Burner</th><th>Manual</th><th style="width:260px">Set</th></tr></thead><tbody id="covlist"></tbody></table></div>
       </div>
     </section>
 
@@ -610,11 +613,21 @@ function manDraw(){const r=MAN.running,l=MAN.lastRun,adm=me&&me.role==='admin';
     <td>${esc(x.title)}${x.removedAt?' <span class="u">· no longer on the website</span>':''}${x.error?`<br><span class="u" style="color:var(--red)">${esc(x.error)}</span>`:''}${x.include&&!x.file&&!x.error?'<br><span class="u">Downloads at the next check</span>':''}</td>
     <td>${esc(x.brand)}</td><td>${x.updatedAt?esc(new Date(x.updatedAt).toLocaleDateString()):'—'}</td><td>${x.size?kb(x.size):'—'}</td>
     <td>${x.file?`<a class="btn" href="/api/manuals/file?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Open</a>`:''}</td></tr>`).join('')
-    ||`<tr><td colspan="6" class="u">${MAN.items.length?'Nothing matches.':'No manuals yet.'}</td></tr>`}
+    ||`<tr><td colspan="6" class="u">${MAN.items.length?'Nothing matches.':'No manuals yet.'}</td></tr>`;covDraw()}
 $('mancheck').onclick=async()=>{try{await call('POST','/api/manuals/check',{});$('manmsg').hidden=true}catch(err){showMsg($('manmsg'),'err',esc(err.message))}loadManuals()};
 $('manlist').onchange=async e=>{const c=e.target.closest('input[data-id]');if(!c)return;
-  try{await call('POST','/api/manuals/include',{id:c.dataset.id,include:c.checked});const it=MAN.items.find(x=>x.id===c.dataset.id);if(it)it.include=c.checked;manDraw()}catch(err){c.checked=!c.checked;showMsg($('manmsg'),'err',esc(err.message))}};
+  try{await call('POST','/api/manuals/include',{id:c.dataset.id,include:c.checked});loadManuals()}catch(err){c.checked=!c.checked;showMsg($('manmsg'),'err',esc(err.message))}};
 $('manq').oninput=manDraw;$('manbrand').onchange=manDraw;
+function covDraw(){const C=MAN.coverage||[],ti=id=>MAN.items.find(x=>x.id===id),missing=C.filter(c=>!c.manuals.length&&c.set!=='none');
+  $('covsum').textContent=C.length?`· ${C.length-missing.length} of ${C.length} have a manual`+(missing.length?`, ${missing.length} missing`:''):'';
+  const rows=[...C].sort((a,b)=>(a.manuals.length||a.set==='none'?1:0)-(b.manuals.length||b.set==='none'?1:0)||(a.brand+a.name).localeCompare(b.brand+b.name));
+  $('covlist').innerHTML=rows.map(c=>{const ms=c.manuals.map(ti).filter(Boolean),opts=MAN.items.filter(x=>x.brand===c.brand&&x.include&&!x.removedAt).sort((a,b)=>a.title.localeCompare(b.title));
+    return`<tr><td><b>${esc(c.name)}</b> <span class="u">${esc(c.brand)}</span></td>
+    <td>${c.set==='none'?'<span class="u">No manual (set by hand)</span>':ms.length?ms.map(m=>m.file?`<a href="/api/manuals/file?id=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a>`:esc(m.title)).join('<br>'):'<span style="color:var(--red);font-weight:700">No manual found</span>'}</td>
+    <td><select data-k="${esc(c.k)}" aria-label="Manual for ${esc(c.name)}" style="width:100%"><option value=""${c.set==='auto'?' selected':''}>Automatic${c.set==='auto'?` (${c.manuals.length} found)`:''}</option><option value="none"${c.set==='none'?' selected':''}>No manual</option>
+      ${opts.map(m=>`<option value="${esc(m.id)}"${c.set==='manual'&&c.manuals[0]===m.id?' selected':''}>${esc(m.title.slice(0,90))}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="3" class="u">Check for manuals first.</td></tr>'}
+$('covlist').onchange=async e=>{const sel=e.target.closest('select[data-k]');if(!sel)return;
+  try{const c=await call('POST','/api/manuals/link',{k:sel.dataset.k,id:sel.value});MAN.coverage=MAN.coverage.map(x=>x.k===c.k?c:x);covDraw()}catch(err){showMsg($('manmsg'),'err',esc(err.message));loadManuals()}};
 
 /* ---------- burner list ---------- */
 async function loadBurners(){list=await call('GET','/api/burners');brandOpts();renderList()}

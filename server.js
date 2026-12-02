@@ -7,7 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const Schema = require('./html/schema.js');
 const Mail = require('./lib/mail.js');
-const { renderPDF } = require('./lib/pdf.js');
+const { renderPDF, chromeFindPdf } = require('./lib/pdf.js');
 const XLSX = require('./lib/xlsx.js');
 const Push = require('./lib/push.js');
 const Specs = require('./lib/specs.js');
@@ -81,7 +81,8 @@ function notify(names, data) {
 const SPECS = Specs.store(F.specs); // appliance spec guides, any number per burner brand
 // latest Beckett / Wayne burner manuals, downloaded from their websites (admins only)
 const MANUALS = Manuals.create({ dir: path.join(DATA, 'manuals'), index: path.join(DATA, 'manuals.json'),
-  beckettBase: process.env.MANUALS_BECKETT_BASE || undefined, wayneUrl: process.env.MANUALS_WAYNE_URL || undefined, log: m => console.warn('Manuals:', m) });
+  beckettBase: process.env.MANUALS_BECKETT_BASE || undefined, wayneUrl: process.env.MANUALS_WAYNE_URL || undefined, log: m => console.warn('Manuals:', m),
+  findPdf: urls => chromeFindPdf(urls) }); // Beckett's HubSpot buttons may only redirect a real browser
 async function checkManuals(who) {
   const r = await MANUALS.check(who);
   if (r && !r.busy) {
@@ -477,6 +478,7 @@ function dataCheck() {
   add('Burners', 'warn', 'No product page link', list.filter(b => !b.link).map(nm), 'Add the product page in the Burners tab.');
   const xs = getXref();
   add('Cross-reference', 'error', 'Points at a burner that’s no longer in the matrix', xs.filter(x => x.to.some(k => !keys.has(k))).map(x => `${x.brand} ${x.model} → ${x.to.filter(k => !keys.has(k)).join(', ')}`), 'Edit the entry in the Cross-reference tab.');
+  if (MANUALS.load().lastRun) add('Burners', 'warn', 'No manual on file', MANUALS.coverage(list).filter(c => !c.manuals.length && c.set !== 'none').map(c => `${c.brand} ${c.name}`), 'Settings → Burner manuals → Matrix burners: pick its manual, or “No manual” if there isn’t one. (Matched by model name from the Beckett and Wayne manual lists.)');
   add('Firing ranges', 'warn', 'Lists a burner that’s no longer in the matrix', getRanges().flatMap(r => r.burners.filter(x => !keys.has(x.k)).map(x => `${r.name} → ${x.k}`)), 'Open the range in the Firing ranges tab and save it, which drops the missing burner.');
   add('Cross-reference', 'warn', 'No replacement picked (and not marked “no current replacement”)', xs.filter(x => !x.to.length && !x.none).map(x => `${x.brand} ${x.model}`), 'Pick a replacement or tick “No current replacement”.');
   for (const set of SPECS.sets()) {
@@ -1088,7 +1090,14 @@ async function api(req, res, url) {
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
-  if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status() }); }
+  if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }
+  if (p === '/api/manuals/link' && m === 'POST') { // pick a burner's manual by hand: id = a manual, 'none' = it has none, '' = match automatically
+    const b = (await readBody(req, 4096)) || {}, k = String(b.k || '').toLowerCase(), v = String(b.id || '');
+    const burner = getBurners().find(x => keyOf(x) === k); if (!burner) return send(res, 404, { error: 'No such burner' });
+    const man = v && v !== 'none' ? MANUALS.load().items.find(x => x.id === v) : null; if (v && v !== 'none' && !man) return send(res, 404, { error: 'No such manual' });
+    MANUALS.setLink(k, v); act(`Set the manual for ${burner.brand} ${burner.name}: ${man ? man.title : v === 'none' ? 'none' : 'automatic'}`);
+    return send(res, 200, MANUALS.coverage([burner])[0]);
+  }
   if (p === '/api/manuals/file' && m === 'GET') {
     const f = MANUALS.filePath(String(url.searchParams.get('id') || ''));
     if (!f) return send(res, 404, { error: 'Not downloaded yet' });
