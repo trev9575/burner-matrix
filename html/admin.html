@@ -486,7 +486,10 @@ const rgTxt=r=>{const a=Number(r.min)||0,b=r.max===''||r.max==null?null:Number(r
 $('rgadd').onclick=()=>{const id='n'+Date.now();RG.push({id,name:'',fuel:'gas',min:0,max:null,burners:[]});RGO.add(id);rgDraw(true);const c=$('rglist').lastElementChild;c.querySelector('[data-f=name]').focus()};
 $('rglist').addEventListener('toggle',e=>{const d=e.target.closest('.rgc');if(!d)return;const r=RG[d.dataset.i],id=r.id||'n'+d.dataset.i;if(d.open)RGO.add(id);else RGO.delete(id)},true);
 $('rglist').addEventListener('change',e=>{const d=e.target.closest('.rgc');if(!d)return;const r=RG[d.dataset.i],el=e.target;
-  if(el.dataset.f){const v=el.value;if(el.dataset.f==='fuel'){if(v!==r.fuel){r.fuel=v;r.burners=[]}}else if(el.dataset.f==='min')r.min=v===''?0:Number(v);else if(el.dataset.f==='max')r.max=v===''?null:Number(v);else r.name=v.trim();rgDraw(true);return}
+  if(el.dataset.f){const v=el.value;if(el.dataset.f==='fuel'){if(v!==r.fuel){r.fuel=v;r.burners=[]}}else if(el.dataset.f==='min')r.min=v===''?0:Number(v);else if(el.dataset.f==='max')r.max=v===''?null:Number(v);else r.name=v.trim();
+    // redraw (the bold "overlaps" rows depend on the limits) but keep the cursor where the person tabbed to
+    const i=d.dataset.i;setTimeout(()=>{const a=document.activeElement,af=a&&a.closest('.rgc')&&a.dataset.f,ai=af&&a.closest('.rgc').dataset.i;rgDraw(true);
+      if(af){const n=$('rglist').querySelector(`.rgc[data-i="${ai}"] [data-f="${af}"]`);if(n)n.focus()}});return}
   if(el.dataset.k){rgDirty(true);const k=el.dataset.k;r.burners=r.burners.filter(x=>x.k!==k);if(el.value!=='-')r.burners.push({k,tier:el.value});
     const tr=el.closest('tr');tr.classList.toggle('on',el.value!=='-');d.querySelector('summary .u').textContent=`${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${r.burners.filter(x=>list.some(b=>keyOf(b)===x.k)).length} burners`}});
 $('rglist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.preventDefault();const i=+b.closest('.rgc').dataset.i,r=RG[i];
@@ -582,7 +585,7 @@ $('bksave').onclick=async()=>{const ch=BK.filter(bkChanged);if(!ch.length)return
   try{const out=await call('POST','/api/burners/bulk',{changes:ch.map(r=>({base:r.base,burner:r.o}))});list=out.burners;
     BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));bkDraw();showMsg($('bkmsg'),'ok',`Saved ${ch.length} burner${ch.length===1?'':'s'}. You can undo it from History.`)}
   catch(err){showMsg($('bkmsg'),'err',(err.errors||[err.message]).map(esc).join('<br>'));bkStatus()}};
-addEventListener('beforeunload',e=>{if(BK.some(bkChanged)){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(BK.some(bkChanged)||$('rgsave').textContent!=='Save ranges'){e.preventDefault();e.returnValue=''}});
 
 /* ---------- burner list ---------- */
 async function loadBurners(){list=await call('GET','/api/burners');brandOpts();renderList()}
