@@ -1049,6 +1049,28 @@ async function api(req, res, url) {
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });
   }
+  if (p === '/api/burners/bulk' && m === 'POST') { // bulk edit: body {changes:[{base, burner}]}; name and brand can't change here
+    const { changes } = (await readBody(req, 2 * 1024 * 1024)) || {};
+    if (!Array.isArray(changes) || !changes.length || changes.length > 500) return send(res, 400, { error: 'Nothing to save' });
+    const list = getBurners(), errs = [], seen = new Set();
+    for (const c of changes) {
+      const b = c && c.burner, base = c && c.base;
+      if (!b || !base || typeof b !== 'object') { errs.push('Bad change'); continue; }
+      const k = keyOf(base), i = list.findIndex(x => keyOf(x) === k);
+      if (i < 0 || seen.has(k)) { errs.push(`${base.brand} ${base.name}: removed or listed twice`); continue; }
+      seen.add(k);
+      if (keyOf(b) !== k) { errs.push(`${base.brand} ${base.name}: rename it in the Burners tab`); continue; }
+      // someone else saved it since this table was loaded
+      if (JSON.stringify(list[i]) !== JSON.stringify(base)) { errs.push(`${base.brand} ${base.name} was changed by someone else since you opened the table. Click Back to single burner, then Bulk edit again to load it fresh.`); continue; }
+      const e = Schema.check(b); if (e.length) { errs.push(...e.map(x => `${b.brand} ${b.name}: ${x}`)); continue; }
+      list[i] = b;
+    }
+    if (errs.length) return send(res, 422, { errors: errs });
+    const e = saveBurners(list, me.name, `Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}`);
+    if (e) return send(res, 422, { errors: e });
+    act(`Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}: ${changes.map(c => c.burner.name).join(', ')}`.slice(0, 500));
+    return send(res, 200, { ok: true, burners: list });
+  }
   if (p === '/api/burners' && m === 'DELETE') {
     const { key } = await readBody(req, 4096);
     const list = getBurners(); const i = list.findIndex(b => keyOf(b) === String(key).toLowerCase());

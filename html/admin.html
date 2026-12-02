@@ -55,6 +55,19 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .login{max-width:380px;margin:8vh auto}
 .login .panel{display:grid;gap:12px}
 /* burners */
+.bk{grid-column:1/-1;display:grid;gap:10px}.ed.bkon>.panel:not(.bk){display:none}
+.bkbar{gap:8px 10px;align-items:center}.bkbar input[type=search]{flex:1;min-width:180px;max-width:320px}.bkbar select,.bkbar input{min-height:34px;padding:4px 8px;width:auto}
+#bkset{background:#f7f7f4;border-radius:4px;padding:8px 10px}
+.bkwrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--rule);border-radius:4px}
+.bkt{border-collapse:separate;border-spacing:0;font-size:13px;background:#fff}
+.bkt th,.bkt td{border-bottom:1px solid var(--rule);border-right:1px solid #ececea;padding:2px 4px;white-space:nowrap;vertical-align:middle;text-align:center}
+.bkt thead th{position:sticky;top:0;background:#f2f2ef;color:var(--ink);z-index:2;font-size:11.5px;font-weight:700;padding:4px 6px;text-transform:none;letter-spacing:0}.bkt thead tr.g th{top:0;font-size:12px;text-transform:uppercase;letter-spacing:.03em;background:#e6e6e1}.bkt thead tr.c th{top:24px}
+.bkt .st{position:sticky;left:0;z-index:1;background:#fff;text-align:left}.bkt .st2{position:sticky;left:30px;z-index:1;background:#fff;text-align:left;min-width:150px;font-weight:700;border-right:2px solid var(--rule)}
+.bkt thead .st,.bkt thead .st2{z-index:3;background:#f2f2ef}.bkt .st2 small{font-weight:400;color:var(--mute);margin-left:4px}
+.bkt input[type=text],.bkt input[type=number],.bkt select{border:1px solid transparent;background:transparent;min-height:28px;padding:2px 4px;font:inherit;width:84px}.bkt input.w{width:220px}.bkt input.m{width:130px}.bkt input[type=number]{width:70px}
+.bkt input[type=text]:focus,.bkt input[type=number]:focus,.bkt select:focus{border-color:var(--ink);background:#fff}.bkt td.ch,.bkt td.ch input,.bkt td.ch select{background:#fff6c7}.bkt tr.bad td{background:#fdecec}.bkt tr.bad td.ch{background:#ffe3b8}
+.bkt td.na{background:repeating-linear-gradient(45deg,#f6f6f3,#f6f6f3 4px,#fff 4px,#fff 8px)}.bkt tr.sel .st,.bkt tr.sel .st2{background:#eef4fb}
+.bkt .err{color:#b3141f;cursor:help;margin-left:4px}
 .ed{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
 .list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px}
 .items{overflow:auto;border-top:1px solid var(--rule);margin:0 -18px -18px;flex:1}
@@ -158,6 +171,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <section id="t-burners" class="ed">
       <div class="panel list">
         <div class="row"><input type="text" id="q" placeholder="Search burners" aria-label="Search burners" style="flex:1"><button class="btn pri" id="new">+ Add</button></div>
+        <button class="btn" type="button" id="bkopen" title="Edit many burners at once in a table">Bulk edit (table)</button>
         <div class="u" id="cnt"></div>
         <div class="items" id="items"></div>
       </div>
@@ -248,6 +262,16 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           <div id="delc" class="confirm" hidden><span>Delete <b id="deln"></b>? You can undo this from History.</span><button class="btn dan" type="button" id="dely">Yes, delete</button><button class="btn" type="button" id="deln2">Keep it</button></div>
           <div id="fmsg" class="msg" hidden></div>
         </form>
+      </div>
+      <div class="panel bk" id="bulk" hidden>
+        <div class="row" style="justify-content:space-between"><h2>Bulk edit</h2>
+          <span class="row" style="gap:8px"><span class="dirty" id="bkdirty" hidden></span><button class="btn" type="button" id="bkundo">Discard changes</button><button class="btn pri" type="button" id="bksave">Save changes</button><button class="btn" type="button" id="bkclose">Back to single burner</button></span></div>
+        <div class="row bkbar"><input type="search" id="bkq" placeholder="Search burners" aria-label="Search burners"><select id="bkfuel" aria-label="Fuel"><option value="">All fuels</option><option value="oil">Oil</option><option value="gas">Gas</option></select>
+          <span class="u">Columns:</span><span id="bkgroups" class="row" style="gap:2px 10px"></span></div>
+        <div class="row bkbar" id="bkset"><b id="bkn">0 selected</b><span class="u">Set</span><select id="bkcol" aria-label="Column to set"></select><span class="u">to</span><span id="bkval"></span><button class="btn" type="button" id="bkapply">Apply to selected</button></div>
+        <div id="bkmsg" class="msg" hidden></div>
+        <div class="bkwrap"><table class="bkt" id="bkt"></table></div>
+        <p class="u" style="margin:0">Changed cells are yellow; a row with a problem is red (hover the ⚠ for why). Name, brand, air tubes, photo and UL variants are edited one burner at a time. Saving makes one History entry you can undo.</p>
       </div>
     </section>
 
@@ -440,7 +464,7 @@ async function boot(){try{me=await call('GET','/api/me');start()}catch(e){showLo
 function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/');return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=`${me.name} (${me.role})`;$('usertab').hidden=me.role!=='admin';$('settab').hidden=me.role!=='admin';tab('burners');loadBurners()}
 
 /* ---------- tabs ---------- */
-function tab(t){if(t!=='burners'&&!leaveOk())return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   ['burners','xref','ranges','history','activity','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadHistory();if(t==='activity')loadAct();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 
@@ -479,6 +503,90 @@ $('rglist').addEventListener('click',e=>{const b=e.target.closest('button[data-a
 $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
   try{RG=await call('PUT','/api/ranges',{ranges:RG.map(r=>({...r,id:/^n\d+$/.test(r.id)?'':r.id}))});RGO.clear();rgDirty(false);rgDraw();showMsg($('rgmsg'),'ok','Saved. The matrix page shows the ranges now.')}
   catch(err){showMsg($('rgmsg'),'err',esc(err.message))}finally{b.disabled=false}};
+
+/* ---------- bulk edit (a table of every burner; lives in the Burners tab) ---------- */
+// one column per editable field; get() reads the value shown, set() writes it back the way the single editor would
+const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
+let BK=[],BKON=new Set(['basics','power','appr']),BKSEL=new Set();
+const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
+const BKC=[
+  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v;if(v==='oil')delete o.propane}},
+  {id:'min',g:'basics',l:'Min rate',t:'num',get:o=>o.min,set:(o,v)=>o.min=v===''?NaN:Number(v)},
+  {id:'max',g:'basics',l:'Max rate',t:'num',get:o=>o.max,set:(o,v)=>o.max=v===''?NaN:Number(v)},
+  {id:'link',g:'basics',l:'Product link',t:'text',w:'m',get:o=>o.link,set:(o,v)=>o.link=v.trim()},
+  ...S.POWER.map(pw=>({id:'pw:'+pw,g:'power',l:pw,t:'chk',get:o=>o.power.includes(pw),set:(o,v)=>{
+    o.power=v?S.POWER.filter(x=>x===pw||o.power.includes(x)):o.power.filter(x=>x!==pw);
+    if(!v){if(o.powerStd===pw)delete o.powerStd;if(Array.isArray(o.hz50)){o.hz50=o.hz50.filter(x=>x!==pw);if(!o.hz50.length)delete o.hz50}
+      if(Array.isArray(o.variants))o.variants.forEach(x=>x.power=x.power.filter(y=>y!==pw))}}})),
+  ...S.HZ50.map(pw=>({id:'hz:'+pw,g:'power',l:(pw==='120 VAC'?'120 V':'240 V 1P')+' 50 Hz',t:'chk',na:o=>!o.power.includes(pw),
+    get:o=>o.hz50===true||(Array.isArray(o.hz50)&&o.hz50.includes(pw)),
+    set:(o,v)=>{const h=new Set(o.hz50===true?o.power.filter(x=>S.HZ50.includes(x)):o.hz50||[]);v?h.add(pw):h.delete(pw);const a=S.HZ50.filter(x=>h.has(x));if(a.length)o.hz50=a;else delete o.hz50}})),
+  {id:'powerStd',g:'power',l:'Std supply',t:'sel',o:o=>[['','None'],...o.power.filter(x=>x!=='no power').map(x=>[x,x])],get:o=>o.powerStd||'',set:(o,v)=>put(o,'powerStd',v)},
+  {id:'stepDown',g:'power',l:'Step-down warn',t:'chk',get:o=>o.stepDown===true,set:(o,v)=>put(o,'stepDown',v||undefined)},
+  ...S.MODES.map(m=>({id:'md:'+m,g:'modes',l:m,t:'chk',get:o=>o.modes.includes(m),set:(o,v)=>o.modes=v?S.MODES.filter(x=>x===m||o.modes.includes(x)):o.modes.filter(x=>x!==m)})),
+  ...S.APPS.map(a=>({id:'ap:'+a,g:'apps',l:a,t:'chk',get:o=>o.applications.includes(a),set:(o,v)=>o.applications=v?S.APPS.filter(x=>x===a||o.applications.includes(x)):o.applications.filter(x=>x!==a)})),
+  // approvals: unticking the last one means "not entered yet"; None = entered, has none. UL Listed / Recognized swap, and follow UL variants
+  ...S.APPROVALS.map(a=>({id:'apr:'+a,g:'appr',l:a,t:'chk',na:o=>Array.isArray(o.variants)&&/^UL /.test(a),get:o=>Array.isArray(o.approvals)&&o.approvals.includes(a),set:(o,v)=>{
+    let l=Array.isArray(o.approvals)?o.approvals.filter(x=>x!==a):[];if(v){l.push(a);if(a==='UL Listed')l=l.filter(x=>x!=='UL Recognized');if(a==='UL Recognized')l=l.filter(x=>x!=='UL Listed')}
+    l=S.APPROVALS.filter(x=>l.includes(x));if(l.length)o.approvals=l;else delete o.approvals}})),
+  {id:'apr:none',g:'appr',l:'None of these',t:'chk',na:o=>Array.isArray(o.variants),get:o=>Array.isArray(o.approvals)&&!o.approvals.length,set:(o,v)=>{if(v)o.approvals=[];else if(Array.isArray(o.approvals)&&!o.approvals.length)delete o.approvals}},
+  {id:'flameLength',g:'comb',l:'Flame length (in)',t:'num',get:o=>o.flameLength??'',set:(o,v)=>put(o,'flameLength',numOr(v))},
+  {id:'flameWidth',g:'comb',l:'Flame width (in)',t:'num',get:o=>o.flameWidth??'',set:(o,v)=>put(o,'flameWidth',numOr(v))},
+  {id:'turndown',g:'comb',l:'Turndown',t:'text',ph:'e.g. 8:1',get:o=>typeof o.turndown==='number'?o.turndown+':1':o.turndown??'',set:(o,v)=>{const m=/^\s*(\d+(?:\.\d+)?)\s*(?::\s*1)?\s*$/.exec(v);put(o,'turndown',v.trim()===''?undefined:m?Number(m[1]):v.trim())}},
+  {id:'overfire',g:'comb',l:'Max overfire (in. WC)',t:'num',get:o=>o.overfire??'',set:(o,v)=>put(o,'overfire',numOr(v))},
+  {id:'biofuel',g:'comb',l:'Fuel ratings',t:'text',get:o=>o.biofuel??'',set:(o,v)=>put(o,'biofuel',v.trim()||undefined)},
+  {id:'propane',g:'comb',l:'Propane / LP',t:'text',na:o=>o.fuel!=='gas',get:o=>o.propane??'',set:(o,v)=>put(o,'propane',v.trim()||undefined)},
+  // dims are stored height, width, length; shown L, W, H. Blank all three to go back to "not published"
+  ...[['Length',2],['Width',1],['Height',0]].map(([l,i])=>({id:'dim'+i,g:'size',l,t:'num',ph:o=>Array.isArray(o.dims)?'':o.dims,get:o=>Array.isArray(o.dims)?o.dims[i]??'':'',set:(o,v)=>{
+    const d=Array.isArray(o.dims)?[...o.dims]:[null,null,null];d[i]=v===''?null:Number(v);o.dims=d.every(x=>x==null)?'not published':d}})),
+  {id:'parts',g:'sales',l:'Parts availability',t:'sel',o:[['','Not set'],['best','Best'],['good','Good'],['bad','Bad']],get:o=>o.parts||'',set:(o,v)=>put(o,'parts',v)},
+  {id:'service',g:'sales',l:'Ease of service',t:'sel',o:[['','Not set'],['easy','Easy'],['medium','Medium'],['hard','Hard']],get:o=>o.service||'',set:(o,v)=>put(o,'service',v)},
+  {id:'notes',g:'sales',l:'Selling note',t:'text',w:'w',get:o=>o.notes,set:(o,v)=>o.notes=v.trim()}];
+const bkCol=id=>BKC.find(c=>c.id===id),bkCols=()=>BKC.filter(c=>BKON.has(c.g));
+const bkChanged=r=>JSON.stringify(r.o)!==JSON.stringify(r.base),bkErr=r=>bkChanged(r)?S.check(r.o):[];
+async function bkOpen(){if(!leaveOk())return;await loadBurners();BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));BKSEL.clear();
+  $('t-burners').classList.add('bkon');$('bulk').hidden=false;$('bkmsg').hidden=true;bkGroups();bkColOpts();bkDraw()}
+function bkClose(){if(BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;BK=[];$('t-burners').classList.remove('bkon');$('bulk').hidden=true;renderList()}
+function bkGroups(){$('bkgroups').innerHTML=BKG.map(([g,l])=>`<label class="chk"><input type="checkbox" data-g="${g}" ${BKON.has(g)?'checked':''}> ${l}</label>`).join('')}
+function bkRows(){const q=$('bkq').value.trim().toLowerCase(),fu=$('bkfuel').value;return BK.map((r,i)=>[r,i]).filter(([r])=>(!fu||r.o.fuel===fu)&&(!q||(r.o.brand+' '+r.o.name).toLowerCase().includes(q)))}
+function bkCell(r,c){const o=r.o,na=c.na&&c.na(o),v=c.get(o),ch=JSON.stringify(c.get(r.base))!==JSON.stringify(v)?' ch':'',lab=esc(o.name+' '+c.l);
+  if(na)return`<td class="na" title="Doesn't apply to this burner"></td>`;
+  if(c.t==='chk')return`<td class="${ch}"><input type="checkbox" data-c="${c.id}" ${v?'checked':''} aria-label="${lab}"></td>`;
+  if(c.t==='sel'){const op=typeof c.o==='function'?c.o(o):c.o;return`<td class="${ch}"><select data-c="${c.id}" aria-label="${lab}">${op.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('')}</select></td>`}
+  const ph=typeof c.ph==='function'?c.ph(o):c.ph||'';
+  return`<td class="${ch}"><input type="${c.t==='num'?'number':'text'}" step="any" ${c.w?`class="${c.w}"`:''} data-c="${c.id}" value="${esc(v??'')}" placeholder="${esc(ph)}" aria-label="${lab}"></td>`}
+function bkRow(r,i){const e=bkErr(r);return`<tr data-i="${i}" class="${e.length?'bad':''}${BKSEL.has(i)?' sel':''}"><td class="st"><input type="checkbox" data-sel ${BKSEL.has(i)?'checked':''} aria-label="Select ${esc(r.o.name)}"></td>
+  <td class="st2">${esc(r.o.name)}<small>${esc(r.o.brand)}</small>${e.length?`<span class="err" title="${esc(e.join('\n'))}">⚠</span>`:''}</td>${bkCols().map(c=>bkCell(r,c)).join('')}</tr>`}
+function bkDraw(){const cols=bkCols(),rows=bkRows(),gs=BKG.filter(([g])=>BKON.has(g));
+  $('bkt').innerHTML=`<thead><tr class="g"><th class="st"></th><th class="st2"></th>${gs.map(([g,l])=>`<th colspan="${cols.filter(c=>c.g===g).length}">${l}</th>`).join('')}</tr>
+    <tr class="c"><th class="st"><input type="checkbox" id="bkall" aria-label="Select all shown" ${rows.length&&rows.every(([,i])=>BKSEL.has(i))?'checked':''}></th><th class="st2">Burner</th>${cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([r,i])=>bkRow(r,i)).join('')||`<tr><td colspan="${cols.length+2}" class="u" style="padding:14px">No burners match.</td></tr>`}</tbody>`;bkStatus()}
+function bkStatus(){const n=BK.filter(bkChanged).length,bad=BK.filter(r=>bkErr(r).length).length;$('bkdirty').hidden=!n;$('bkdirty').textContent=`${n} burner${n===1?'':'s'} changed`+(bad?` · ${bad} with problems`:'');
+  $('bksave').disabled=!n||bad>0;$('bkundo').disabled=!n;$('bkn').textContent=`${BKSEL.size} selected`;$('bkapply').disabled=!BKSEL.size}
+function bkColOpts(){$('bkcol').innerHTML=BKG.map(([g,l])=>`<optgroup label="${l}">${BKC.filter(c=>c.g===g).map(c=>`<option value="${c.id}">${esc(c.l)}</option>`).join('')}</optgroup>`).join('');bkValCtl()}
+function bkValCtl(){const c=bkCol($('bkcol').value);
+  $('bkval').innerHTML=c.t==='chk'?'<select id="bkv"><option value="1">Ticked</option><option value="">Unticked</option></select>'
+    :c.t==='sel'?`<select id="bkv">${(typeof c.o==='function'?[['','None'],...S.POWER.filter(x=>x!=='no power').map(x=>[x,x])]:c.o).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>`
+    :`<input id="bkv" type="${c.t==='num'?'number':'text'}" step="any" placeholder="${c.t==='num'?'blank = clear':''}">`}
+function bkSet(i,c,v){const r=BK[i];if(c.na&&c.na(r.o))return false;
+  if(c.id==='powerStd'&&v&&!r.o.power.includes(v))return false;c.set(r.o,c.t==='chk'?!!v:v);return true}
+$('bkopen').onclick=bkOpen;$('bkclose').onclick=bkClose;
+$('bkgroups').onchange=e=>{const g=e.target.dataset.g;if(!g)return;e.target.checked?BKON.add(g):BKON.delete(g);bkDraw()};
+$('bkq').oninput=bkDraw;$('bkfuel').onchange=bkDraw;$('bkcol').onchange=bkValCtl;
+$('bkt').addEventListener('change',e=>{const el=e.target;if(el.id==='bkall'){bkRows().forEach(([,i])=>el.checked?BKSEL.add(i):BKSEL.delete(i));return bkDraw()}
+  const tr=el.closest('tr[data-i]');if(!tr)return;const i=+tr.dataset.i;
+  if(el.hasAttribute('data-sel')){el.checked?BKSEL.add(i):BKSEL.delete(i);tr.classList.toggle('sel',el.checked);return bkStatus()}
+  const c=bkCol(el.dataset.c);if(!c)return;bkSet(i,c,c.t==='chk'?el.checked:el.value);
+  const f=document.activeElement===el?el.dataset.c:null;tr.outerHTML=bkRow(BK[i],i);bkStatus(); // redraw the row (one tick can change others, e.g. UL Listed / Recognized)
+  if(f){const n=$('bkt').querySelector(`tr[data-i="${i}"] [data-c="${f}"]`);if(n&&n.type!=='checkbox')n.focus()}});
+$('bkapply').onclick=()=>{const c=bkCol($('bkcol').value),v=$('bkv').value;let n=0,skip=0;for(const i of BKSEL)bkSet(i,c,c.t==='chk'?!!v:v)?n++:skip++;bkDraw();
+  showMsg($('bkmsg'),'ok',`Set ${esc(c.l)} on ${n} burner${n===1?'':'s'}${skip?` (skipped ${skip} it doesn't apply to)`:''}. Not saved yet.`)};
+$('bkundo').onclick=()=>{BK.forEach(r=>r.o=JSON.parse(JSON.stringify(r.base)));bkDraw();$('bkmsg').hidden=true};
+$('bksave').onclick=async()=>{const ch=BK.filter(bkChanged);if(!ch.length)return;$('bksave').disabled=true;
+  try{const out=await call('POST','/api/burners/bulk',{changes:ch.map(r=>({base:r.base,burner:r.o}))});list=out.burners;
+    BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));bkDraw();showMsg($('bkmsg'),'ok',`Saved ${ch.length} burner${ch.length===1?'':'s'}. You can undo it from History.`)}
+  catch(err){showMsg($('bkmsg'),'err',(err.errors||[err.message]).map(esc).join('<br>'));bkStatus()}};
+addEventListener('beforeunload',e=>{if(BK.some(bkChanged)){e.preventDefault();e.returnValue=''}});
 
 /* ---------- burner list ---------- */
 async function loadBurners(){list=await call('GET','/api/burners');brandOpts();renderList()}

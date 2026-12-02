@@ -203,6 +203,13 @@ option that would leave no burners together with what's already chosen (includin
 grayed out and can't be picked. 120 VAC is always selectable, since it records that the site has 120 V (which
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
+**Bulk edit.** In Admin → Burners, *Bulk edit (table)* opens every burner as a spreadsheet-style table: one row per burner,
+columns grouped (Basics, Power, Firing modes, Applications, Approvals, Combustion, Size, Sales; tick which groups to show),
+filter by name or fuel. Edit any cell, or tick rows and use *Set … to … / Apply to selected* to set one column on all of
+them. Changed cells turn yellow and rows with a problem red (hover ⚠). *Save changes* saves them together as one History
+entry (undoable); it refuses a burner someone else saved after you opened the table. Name, brand, air tubes, photo and UL
+variants stay in the single-burner editor.
+
 **UL variants.** When one model is sold UL Listed, UL Recognized and/or non-UL on different voltages, tick *Sold in UL
 variants* under Approvals in Admin → Burners and, for each UL class it comes in, tick that class and its voltages (picked
 from the burner's Power available). The burner's UL Listed / UL Recognized boxes then follow the variants (so it can be
