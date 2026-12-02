@@ -332,7 +332,8 @@ function cleanRanges(list) {
     if (!name) return { error: 'Every range needs a name' };
     if (!['oil', 'gas'].includes(r.fuel)) return { error: `${name}: pick oil or gas` };
     const min = r.min === '' || r.min == null ? 0 : Number(r.min), max = r.max === '' || r.max == null ? null : Number(r.max);
-    if (!(min >= 0) || (max != null && !(max > min))) return { error: `${name}: the top of the range must be above the bottom` };
+    if (!(min >= 0)) return { error: `${name}: “From” must be a number, 0 or more` };
+    if (max != null && !(max > min)) return { error: `${name}: “To” must be a number above “From” (or blank for no top)` };
     const id = /^[a-z0-9]{6,16}$/.test(r.id) && !seen.has(r.id) ? r.id : crypto.randomBytes(6).toString('hex'); seen.add(id);
     const bs = [], bk = new Set();
     for (const b of Array.isArray(r.burners) ? r.burners.slice(0, 200) : []) {
@@ -1071,10 +1072,10 @@ async function api(req, res, url) {
   if (p === '/api/burners/bulk' && m === 'POST') { // bulk edit: body {changes:[{base, burner}]}; name and brand can't change here
     const { changes } = (await readBody(req, 2 * 1024 * 1024)) || {};
     if (!Array.isArray(changes) || !changes.length || changes.length > 500) return send(res, 400, { error: 'Nothing to save' });
-    const list = getBurners(), errs = [], seen = new Set();
+    const list = getBurners(), errs = [], seen = new Set(), done = [];
     for (const c of changes) {
       const b = c && c.burner, base = c && c.base;
-      if (!b || !base || typeof b !== 'object') { errs.push('Bad change'); continue; }
+      if (!b || !base || typeof b !== 'object' || typeof base !== 'object' || !base.name || !base.brand) { errs.push('Bad change'); continue; }
       const k = keyOf(base), i = list.findIndex(x => keyOf(x) === k);
       if (i < 0 || seen.has(k)) { errs.push(`${base.brand} ${base.name}: removed or listed twice`); continue; }
       seen.add(k);
@@ -1082,12 +1083,13 @@ async function api(req, res, url) {
       // someone else saved it since this table was loaded
       if (JSON.stringify(list[i]) !== JSON.stringify(base)) { errs.push(`${base.brand} ${base.name} was changed by someone else since you opened the table. Click Back to single burner, then Bulk edit again to load it fresh.`); continue; }
       const e = Schema.check(b); if (e.length) { errs.push(...e.map(x => `${b.brand} ${b.name}: ${x}`)); continue; }
-      list[i] = b;
+      if (JSON.stringify(b) !== JSON.stringify(list[i])) { list[i] = b; done.push(b.name); }
     }
     if (errs.length) return send(res, 422, { errors: errs });
-    const e = saveBurners(list, me.name, `Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}`);
+    if (!done.length) return send(res, 200, { ok: true, burners: list }); // nothing actually changed: no History entry
+    const e = saveBurners(list, me.name, `Bulk edited ${done.length} burner${done.length > 1 ? 's' : ''}`);
     if (e) return send(res, 422, { errors: e });
-    act(`Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}: ${changes.map(c => c.burner.name).join(', ')}`.slice(0, 500), LAST_HIST);
+    act(`Bulk edited ${done.length} burner${done.length > 1 ? 's' : ''}: ${done.join(', ')}`.slice(0, 500), LAST_HIST);
     return send(res, 200, { ok: true, burners: list });
   }
   if (p === '/api/burners' && m === 'DELETE') {
