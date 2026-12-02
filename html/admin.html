@@ -410,11 +410,20 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         </div>
         <div style="border-top:1px solid var(--rule);padding-top:12px;display:grid;gap:8px">
           <h2 style="font-size:17px">Backups</h2>
-          <p class="u" style="margin:0">Every night at <b>1:00 a.m.</b> (<span id="btz"></span>) the server copies burners, RFQs, users, settings, appliance specs and uploaded photos into <code>backups/</code> inside its data folder, and keeps the last <span id="bkeep"></span>.</p>
+          <p class="u" style="margin:0">Every night at <b>1:00 a.m.</b> (<span id="btz"></span>) the server copies burners, RFQs, users, settings, appliance specs, burner manuals and uploaded photos into <code>backups/</code> inside its data folder, and keeps the last <span id="bkeep"></span>.</p>
           <div id="bstat" class="u"></div>
           <div class="row"><button class="btn" type="button" id="bnow">Back up now</button></div>
         </div>
         <div class="u" id="mailstat" style="border-top:1px solid var(--rule);padding-top:10px"></div>
+      </div>
+      <div class="panel" id="manp" style="display:grid;gap:12px;margin-top:14px">
+        <div class="row" style="justify-content:space-between"><h2>Burner manuals</h2><button class="btn pri" type="button" id="mancheck">Check for new manuals</button></div>
+        <p class="u" style="margin:0">Copies of the latest burner manuals from <b>beckettcorp.com</b> (Manuals and Guides, every “Burner Manual”) and <b>waynecombustion.com</b> (Product Downloads, “Product Manuals”), kept on this server. Only admins can see them. The server checks both sites once a week and downloads a manual again only when it has changed. Untick one to stop keeping it.</p>
+        <div id="manmsg" class="msg" hidden></div>
+        <div class="u" id="manlast"></div>
+        <div class="xfil"><input type="text" id="manq" class="xbq" placeholder="Search manuals" aria-label="Search manuals" autocomplete="off">
+          <label>Brand<select id="manbrand"><option value="">Both</option><option>Beckett</option><option>Wayne</option></select></label></div>
+        <div class="scroll"><table><thead><tr><th style="width:60px">Keep</th><th>Manual</th><th style="width:90px">Brand</th><th style="width:150px">Last changed</th><th style="width:80px">Size</th><th style="width:90px"></th></tr></thead><tbody id="manlist"></tbody></table></div>
       </div>
     </section>
 
@@ -459,7 +468,7 @@ function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/')
 
 /* ---------- tabs ---------- */
 function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['burners','xref','ranges','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
+  ['burners','xref','ranges','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 
 /* ---------- firing ranges ---------- */
@@ -586,6 +595,26 @@ $('bksave').onclick=async()=>{const ch=BK.filter(bkChanged);if(!ch.length)return
     BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));bkDraw();showMsg($('bkmsg'),'ok',`Saved ${ch.length} burner${ch.length===1?'':'s'}. You can undo it from History.`)}
   catch(err){showMsg($('bkmsg'),'err',(err.errors||[err.message]).map(esc).join('<br>'));bkStatus()}};
 addEventListener('beforeunload',e=>{if(BK.some(bkChanged)||$('rgsave').textContent!=='Save ranges'){e.preventDefault();e.returnValue=''}});
+
+/* ---------- burner manuals (Settings) ---------- */
+let MAN={items:[]},manPoll=null;
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function loadManuals(){try{MAN=await call('GET','/api/manuals')}catch(err){return showMsg($('manmsg'),'err',esc(err.message))}manDraw();
+  clearTimeout(manPoll);if(MAN.running)manPoll=setTimeout(()=>{if(!$('t-settings').hidden)loadManuals()},2500)}
+function manDraw(){const r=MAN.running,l=MAN.lastRun,adm=me&&me.role==='admin';
+  $('mancheck').hidden=!adm;$('mancheck').disabled=!!r;$('mancheck').textContent=r?'Checking…':'Check for new manuals';
+  $('manlast').innerHTML=r?`<b>Checking now:</b> ${esc(r.step||'')}`:l?`Last checked ${esc(new Date(l.at).toLocaleString())}${l.who==='system'?' (automatic)':' by '+esc(l.who)}: ${l.added} new, ${l.updated} updated${l.removed?`, ${l.removed} no longer listed`:''}.${l.errors&&l.errors.length?` <span style="color:var(--red)">${l.errors.length} problem${l.errors.length>1?'s':''}: ${l.errors.map(esc).join('; ')}</span>`:''}`:'Not checked yet. Click <b>Check for new manuals</b>.';
+  const q=$('manq').value.trim().toLowerCase(),b=$('manbrand').value;
+  const rows=MAN.items.filter(x=>(!b||x.brand===b)&&(!q||x.title.toLowerCase().includes(q))).sort((x,y)=>(x.brand+x.title).localeCompare(y.brand+y.title));
+  $('manlist').innerHTML=rows.map(x=>`<tr${x.include?'':' style="opacity:.55"'}><td><input type="checkbox" data-id="${esc(x.id)}" ${x.include?'checked':''} ${adm?'':'disabled'} aria-label="Keep ${esc(x.title)}"></td>
+    <td>${esc(x.title)}${x.removedAt?' <span class="u">· no longer on the website</span>':''}${x.error?`<br><span class="u" style="color:var(--red)">${esc(x.error)}</span>`:''}${x.include&&!x.file&&!x.error?'<br><span class="u">Downloads at the next check</span>':''}</td>
+    <td>${esc(x.brand)}</td><td>${x.updatedAt?esc(new Date(x.updatedAt).toLocaleDateString()):'—'}</td><td>${x.size?kb(x.size):'—'}</td>
+    <td>${x.file?`<a class="btn" href="/api/manuals/file?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Open</a>`:''}</td></tr>`).join('')
+    ||`<tr><td colspan="6" class="u">${MAN.items.length?'Nothing matches.':'No manuals yet.'}</td></tr>`}
+$('mancheck').onclick=async()=>{try{await call('POST','/api/manuals/check',{});$('manmsg').hidden=true}catch(err){showMsg($('manmsg'),'err',esc(err.message))}loadManuals()};
+$('manlist').onchange=async e=>{const c=e.target.closest('input[data-id]');if(!c)return;
+  try{await call('POST','/api/manuals/include',{id:c.dataset.id,include:c.checked});const it=MAN.items.find(x=>x.id===c.dataset.id);if(it)it.include=c.checked;manDraw()}catch(err){c.checked=!c.checked;showMsg($('manmsg'),'err',esc(err.message))}};
+$('manq').oninput=manDraw;$('manbrand').onchange=manDraw;
 
 /* ---------- burner list ---------- */
 async function loadBurners(){list=await call('GET','/api/burners');brandOpts();renderList()}

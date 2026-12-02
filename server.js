@@ -11,6 +11,7 @@ const { renderPDF } = require('./lib/pdf.js');
 const XLSX = require('./lib/xlsx.js');
 const Push = require('./lib/push.js');
 const Specs = require('./lib/specs.js');
+const Manuals = require('./lib/manuals.js');
 
 const PORT = +process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || '/data';
@@ -78,6 +79,17 @@ function notify(names, data) {
     .then(gone => { const g = new Set(gone.filter(Boolean)); if (g.size) writeJSON(F.push, getSubs().filter(s => !g.has(s.endpoint))); });
 }
 const SPECS = Specs.store(F.specs); // appliance spec guides, any number per burner brand
+// latest Beckett / Wayne burner manuals, downloaded from their websites (admins only)
+const MANUALS = Manuals.create({ dir: path.join(DATA, 'manuals'), index: path.join(DATA, 'manuals.json'),
+  beckettBase: process.env.MANUALS_BECKETT_BASE || undefined, wayneUrl: process.env.MANUALS_WAYNE_URL || undefined, log: m => console.warn('Manuals:', m) });
+async function checkManuals(who) {
+  const r = await MANUALS.check(who);
+  if (r && !r.busy) {
+    const msg = `Checked burner manuals: ${r.added} new, ${r.updated} updated${r.removed ? `, ${r.removed} no longer listed` : ''}${r.errors.length ? `, ${r.errors.length} problem${r.errors.length > 1 ? 's' : ''}` : ''}`;
+    logAct(who, msg); console.log(msg); if (r.errors.length) console.warn('Manuals:', r.errors.join('; '));
+  }
+  return r;
+}
 // ---------- activity log: who changed what (one JSON line per change; trimmed to the newest 5,000) ----------
 function logAct(who, text, hist) { // hist: the burner-history snapshot this change made, so History can offer Undo on it
   try {
@@ -273,7 +285,7 @@ function runBackup(why) {
   fs.mkdirSync(tmp, { recursive: true });
   for (const e of fs.readdirSync(DATA)) { // everything except the backups folder itself (and half-written .tmp files)
     if (e === 'backups' || e.endsWith('.tmp')) continue;
-    if (e === 'photos' || e === 'quotes') { // these files are never changed in place, so hard-link them instead of copying 14 times
+    if (e === 'photos' || e === 'quotes' || e === 'manuals') { // these files are never changed in place, so hard-link them instead of copying 14 times
       fs.mkdirSync(path.join(tmp, e), { recursive: true });
       for (const f of fs.readdirSync(path.join(DATA, e))) {
         const src = path.join(DATA, e, f), dst = path.join(tmp, e, f);
@@ -1075,6 +1087,26 @@ async function api(req, res, url) {
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });
   }
+  if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
+  if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status() }); }
+  if (p === '/api/manuals/file' && m === 'GET') {
+    const f = MANUALS.filePath(String(url.searchParams.get('id') || ''));
+    if (!f) return send(res, 404, { error: 'Not downloaded yet' });
+    const name = (f.it.brand + ' ' + f.it.title).replace(/[^\w .,()&+-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) + '.pdf';
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `inline; filename="${name.replace(/"/g, '')}"; filename*=UTF-8''${encodeURIComponent(name)}` });
+    return fs.createReadStream(f.file).pipe(res);
+  }
+  if (p === '/api/manuals/check' && m === 'POST') {
+    if (MANUALS.status()) return send(res, 409, { error: 'Already checking' });
+    checkManuals(me.name).catch(e => console.error('Manual check failed:', e.message)); // runs in the background; the page polls
+    return send(res, 202, { started: true });
+  }
+  if (p === '/api/manuals/include' && m === 'POST') {
+    const b = (await readBody(req, 4096)) || {}, it = MANUALS.setInclude(String(b.id || ''), b.include === true);
+    if (!it) return send(res, 404, { error: 'No such manual' });
+    act(`${it.include ? 'Kept' : 'Stopped keeping'} the ${it.brand} manual “${it.title}”`); return send(res, 200, it);
+  }
   if (p === '/api/burners/bulk' && m === 'POST') { // bulk edit: body {changes:[{base, burner}]}; name and brand can't change here
     const { changes } = (await readBody(req, 2 * 1024 * 1024)) || {};
     if (!Array.isArray(changes) || !changes.length || changes.length > 500) return send(res, 400, { error: 'Nothing to save' });
@@ -1329,6 +1361,12 @@ try { migrate(); } catch (e) { console.error('Data update failed:', e.message); 
 server.listen(PORT, () => {
   console.log(`Burner matrix on port ${PORT}, data in ${DATA}`);
   setTimeout(() => localizePhotos().catch(e => console.warn('Photo download failed:', e.message)), 3000);
+  // burner manuals: check the websites once a week (and soon after start if it's been longer)
+  const manualsDue = () => { const l = MANUALS.load().lastRun; return !l || Date.now() - Date.parse(l.at) > 7 * 864e5; };
+  if (process.env.MANUALS_AUTO !== 'off') {
+    setTimeout(() => { if (manualsDue()) checkManuals('system').catch(e => console.warn('Manual check failed:', e.message)); }, 5 * 60e3).unref();
+    setInterval(() => { if (manualsDue()) checkManuals('system').catch(e => console.warn('Manual check failed:', e.message)); }, 6 * 3600e3).unref();
+  }
   scheduleBackup();
   // missed the last 1:00 a.m. run (server was off)? take one shortly after start
   const lb = getSettings().lastBackup; if (!lb || Date.now() - Date.parse(lb.at) > 26 * 3600e3)

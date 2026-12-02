@@ -67,11 +67,13 @@ h2{font-size:22px}
 .rail{background:var(--panel);border-radius:4px;padding:18px 20px 14px;box-shadow:0 1px 2px rgba(0,0,0,.08);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 28px;align-items:start}
 .rail fieldset{margin:0}
 .rail .f-power{grid-column:span 2}
+.rail .ch3 input{min-width:0;flex:1}
 .rail .f-fr{grid-column:span 2;display:flex;gap:14px 28px;align-items:flex-start}.rail .f-fr>fieldset{flex:none}.rail .f-fr>.f-rate{flex:1;max-width:360px;min-width:0} /* fuel and the rate side by side */
 .infob{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;padding:0;border-radius:50%;border:1.5px solid #8c8c86;background:#fff;color:#55554f;font:700 11.5px Montserrat,sans-serif;line-height:1;cursor:pointer;vertical-align:1px;flex:none}
 .infob::before{content:'?'}.infob:hover,.infob[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;height:16px;font-size:10.5px;margin-left:4px}th .infob:hover,th .infob[aria-expanded=true]{background:#fff;color:var(--ink)}
 .infop{position:absolute;z-index:60;background:#fff;border:1px solid #b9b9b2;border-radius:5px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:12px 34px 12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.infop .infox{margin-top:8px;display:grid;gap:4px}.infop .infofig{width:100%;height:auto;display:block}.infop .infox .u{font-size:12.5px;line-height:1.45;color:var(--mute)}
 .infop b:first-of-type{font-size:14px}.infop p{margin:4px 0 0}.infop .ix{position:absolute;top:4px;right:6px;border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer;padding:4px}
 @media print{.infob,.infop{display:none !important}}
 .rfqwrap{display:block}.rx{max-width:8.5in;margin:16px auto 0;display:grid;gap:14px;align-content:start}
@@ -509,8 +511,8 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
       <div class="row"><input type="number" id="maxh" min="0" step="0.5" placeholder="Max H in" aria-label="Maximum height in inches"><input type="number" id="maxw" min="0" step="0.5" placeholder="Max W in" aria-label="Maximum width in inches"></div>
       <label class="chk"><input type="checkbox" id="unk" checked> Keep unpublished sizes</label>
     </fieldset>
-    <fieldset><legend>Flame must fit (in)</legend>
-      <div class="row"><input type="number" id="fl" min="0" step="0.5" placeholder="Max length" aria-label="Maximum flame length in inches"><input type="number" id="fw" min="0" step="0.5" placeholder="Max width" aria-label="Maximum flame width in inches"></div>
+    <fieldset><legend>Combustion chamber size (in)</legend>
+      <div class="row ch3"><input type="number" id="cl" min="0" step="0.5" placeholder="Length" aria-label="Combustion chamber length in inches"><input type="number" id="cw" min="0" step="0.5" placeholder="Width" aria-label="Combustion chamber width in inches"><input type="number" id="chh" min="0" step="0.5" placeholder="Height" aria-label="Combustion chamber height in inches"></div>
     </fieldset>
     <fieldset><legend>Modulation turndown</legend>
       <select id="td" aria-label="Minimum turndown ratio"><option value="">Any</option><option value="2">2:1 or more</option><option value="3">3:1 or more</option><option value="4">4:1 or more</option><option value="5">5:1 or more</option><option value="8">8:1 or more</option><option value="10">10:1 or more</option></select>
@@ -810,7 +812,7 @@ function grpScale(xs,f){const U=v=>f==='oil'?v/G:v,lo=Math.min(...xs.map(x=>U(mb
   return{l0:Math.log10(a),l1:Math.log10(b),ticks:st.filter(t=>t>=a*.999&&t<=b*1.001).map(t=>+t.toPrecision(3))}}
 const $=id=>document.getElementById(id);
 const VOLTS0={'12dc':1,'24dc':1,'120':1,'240':1,'3p240':1,'3p480':1};
-const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',fl:'',fw:'',td:'',op:'',unks:true,hz50:[],appr:[]};
+const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',cl:'',cw:'',chh:'',td:'',op:'',unks:true,hz50:[],appr:[]};
 let S=JSON.parse(JSON.stringify(DEF));try{localStorage.removeItem('burnerSel2')}catch(e){}
 const save=()=>{};
 const seg=(el,opts,key)=>{$(el).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${t}</button>`).join('');$(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;if(key==='fuel')fuelUnit();sync();}};
@@ -842,7 +844,8 @@ const pass=(x,st)=>{const S=st||curS();
   if(S.bio&&!(x.bio&&/B\d|R\d/i.test(x.bio)))return false;
   const h=parseFloat(S.maxh),w=parseFloat(S.maxw);
   if(h>0||w>0){if(!Array.isArray(x.dim)){if(!S.unk)return false}else{if(h>0&&x.dim[0]>h)return false;if(w>0&&x.dim[1]>w)return false}}
-  const fl=parseFloat(S.fl),fw=parseFloat(S.fw);
+  // the flame has to fit the combustion chamber: its length within the chamber length, its width within the smaller of width and height
+  const fl=parseFloat(S.cl),wh=[S.cw,S.chh].map(parseFloat).filter(v=>v>0),fw=wh.length?Math.min(...wh):NaN;
   if(fl>0){if(x.fl==null){if(!S.unks)return false}else if(x.fl>fl)return false}
   if(fw>0){if(x.fw==null){if(!S.unks)return false}else if(x.fw>fw)return false}
   const tdn=parseFloat(S.td);if(tdn>0){if(x.td==null){if(!S.unks)return false}else if(x.td<tdn)return false}
@@ -904,7 +907,7 @@ function sync(){
   $('f-volt').innerHTML=['12dc','24dc','120','240','3p240','3p480'].map(k=>[k,VOLTS[k]]).map(([k,t])=>`<label class="chk"><input type="checkbox" data-v="${k}" ${S.volt.includes(k)?'checked':''}> ${t}</label>`).join('')
   ;hzUI();
   $('f-appr').innerHTML=Object.entries(APPR).map(([k,t])=>`<label class="chk"><input type="checkbox" data-a="${k}" ${S.appr.includes(k)?'checked':''}> ${t}</label>`).join('');
-  $('rate').value=S.rate;$('unit').value=S.unit;$('app').value=S.app;$('maxh').value=S.maxh;$('maxw').value=S.maxw;$('fl').value=S.fl;$('fw').value=S.fw;$('td').value=S.td;$('op').value=S.op;
+  $('rate').value=S.rate;$('unit').value=S.unit;$('app').value=S.app;$('maxh').value=S.maxh;$('maxw').value=S.maxw;$('cl').value=S.cl;$('cw').value=S.cw;$('chh').value=S.chh;$('td').value=S.td;$('op').value=S.op;
   for(const k of['unk','bio','unks'])$(k).checked=S[k];
   save();render();
 }
@@ -918,7 +921,7 @@ $('hzw').onchange=e=>{const v=e.target.dataset.hz;if(!v)return;S.hz50=e.target.c
 $('f-appr').onchange=e=>{const k=e.target.dataset.a;if(!k)return;const ot={ul:'ulr',ulr:'ul'}[k];
   S.appr=e.target.checked?[...S.appr.filter(x=>x!==ot),k]:S.appr.filter(x=>x!==k); // ticking one UL box unticks the other
   if(ot){const o=$('f-appr').querySelector(`input[data-a=${ot}]`);if(o)o.checked=S.appr.includes(ot)}save();render()};
-for(const k of['rate','maxh','maxw','fl','fw','op'])$(k).oninput=e=>{S[k]=e.target.value;save();render()};
+for(const k of['rate','maxh','maxw','cl','cw','chh','op'])$(k).oninput=e=>{S[k]=e.target.value;save();render()};
 for(const k of['unit','app','td'])$(k).onchange=e=>{S[k]=e.target.value;save();render()};
 for(const k of['unk','bio','unks'])$(k).onchange=e=>{S[k]=e.target.checked;save();render()};
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));CONV=null;sync()};
@@ -1134,8 +1137,9 @@ const GLOSS={
   mode:['Firing mode','<b>On/Off</b>: runs at one fixed rate, full fire or off. Simple and lowest cost.<br><b>Lo-Hi-Lo</b>: two stages; runs at low fire and steps up to high fire when the load needs it. Fewer starts and smoother heat.<br><b>Modulating</b>: varies smoothly anywhere between its minimum and maximum to match the load. Most efficient and most expensive; common on larger commercial boilers.'],
   power:['Power available','The electrical supply at the burner location. Tick <b>every</b> supply the site has. 120 VAC is the normal single-phase supply; 208–240 VAC and 480 VAC 3-phase are common in commercial and industrial buildings. 12/24 VDC is for mobile equipment such as pressure washers.'],
   std:['Std','The supply the burner ships with as standard. Other listed supplies are options, which may cost more or take longer.'],
-  footprint:['Footprint limit','The largest burner chassis that fits in front of the appliance: how much <b>height</b> and <b>width</b> there is around the burner opening (doors, floor, pipes and walls included). Measure on site in inches.'],
+  footprint:['Footprint limit','The largest burner chassis that fits in front of the appliance: how much <b>height</b> and <b>width</b> there is around the burner opening (doors, floor, pipes and walls included). Measure on site in inches.',`<svg class="infofig" viewBox="0 0 300 178" role="img" aria-label="Front view of an appliance: the footprint is the clear height from the floor to the pipe above, and the clear width between the controls and the door handle, in front of the burner opening"><rect x="56" y="22" width="188" height="140" rx="3" fill="#ecece8" stroke="#8a8a84"/><text x="150" y="16" font-size="10.5" text-anchor="middle" fill="#55554f">Appliance, seen from the front</text><rect x="34" y="34" width="232" height="10" rx="5" fill="#b9b9b2"/><text x="270" y="31" font-size="10" text-anchor="end" fill="#55554f">pipe</text><rect x="60" y="66" width="30" height="50" rx="2" fill="#cfcfca" stroke="#8a8a84"/><text x="75" y="128" font-size="9.5" text-anchor="middle" fill="#55554f">controls</text><rect x="212" y="78" width="26" height="40" rx="2" fill="#cfcfca" stroke="#8a8a84"/><text x="225" y="130" font-size="9.5" text-anchor="middle" fill="#55554f">door</text><rect x="94" y="46" width="114" height="116" fill="rgba(200,16,46,.06)" stroke="#c8102e" stroke-width="1.6" stroke-dasharray="5 3"/><rect x="122" y="74" width="62" height="86" rx="6" fill="#fff" stroke="#28282a" stroke-width="1.4"/><circle cx="153" cy="100" r="13" fill="#fff" stroke="#28282a" stroke-width="1.4"/><circle cx="153" cy="135" r="5" fill="#28282a"/><text x="153" y="156" font-size="9" text-anchor="middle" fill="#28282a">burner</text><g stroke="#c8102e" stroke-width="1.6" fill="#c8102e"><line x1="106" y1="50" x2="106" y2="158"/><path d="M106 47l-4 7h8zM106 161l-4-7h8z" stroke="none"/><line x1="97" y1="60" x2="205" y2="60"/><path d="M94 60l7-4v8zM208 60l-7-4v8z" stroke="none"/></g><text x="111" y="112" font-size="13" font-weight="700" fill="#c8102e">H</text><text x="150" y="56" font-size="13" font-weight="700" fill="#c8102e" text-anchor="middle">W</text><line x1="20" y1="162" x2="280" y2="162" stroke="#28282a" stroke-width="2"/><text x="24" y="174" font-size="9.5" fill="#55554f">floor</text></svg><span class="u">The red box is the clear space in front of the burner opening. <b>H</b>: floor (or base) up to the lowest thing above. <b>W</b>: between whatever sits on each side. The burner’s chassis face must fit inside it.</span>`],
   dims:['L × W × H','The burner chassis size in inches: length × width × height, not counting the air tube. Use it to check the burner fits the space in front of the appliance.'],
+  chsize:['Combustion chamber size','The inside of the appliance’s firebox, from the appliance maker or measured on site, in inches. Only burners whose flame fits are shown: flame <b>length</b> no more than the chamber <b>length</b>, flame <b>width</b> no more than the smaller of chamber <b>width</b> and <b>height</b>.',`<svg class="infofig" viewBox="0 0 300 150" role="img" aria-label="Combustion chamber from the side and from the front: the flame must be shorter than the chamber length and narrower than the chamber width and height"><text x="78" y="12" font-size="10.5" text-anchor="middle" fill="#55554f">Side view</text><text x="236" y="12" font-size="10.5" text-anchor="middle" fill="#55554f">Front view</text><rect x="10" y="48" width="20" height="44" rx="2" fill="#cfcfca" stroke="#8a8a84"/><text x="1" y="43" font-size="8" fill="#55554f">burner</text><rect x="30" y="26" width="124" height="88" fill="#f4f4f1" stroke="#28282a" stroke-width="1.6"/><path d="M30 64 C62 52 104 54 132 70 C104 86 62 88 30 76Z" fill="#f2a33a" stroke="#c8102e" stroke-width="1"/><g stroke="#c8102e" stroke-width="1.5" fill="#c8102e"><line x1="33" y1="128" x2="151" y2="128"/><path d="M30 128l7-4v8zM154 128l-7-4v8z" stroke="none"/></g><text x="92" y="144" font-size="12" font-weight="700" text-anchor="middle" fill="#c8102e">L</text><rect x="186" y="26" width="100" height="88" fill="#f4f4f1" stroke="#28282a" stroke-width="1.6"/><circle cx="236" cy="70" r="20" fill="#f2a33a" stroke="#c8102e" stroke-width="1"/><g stroke="#c8102e" stroke-width="1.5" fill="#c8102e"><line x1="189" y1="128" x2="283" y2="128"/><path d="M186 128l7-4v8zM286 128l-7-4v8z" stroke="none"/><line x1="296" y1="29" x2="296" y2="111"/><path d="M296 26l-4 7h8zM296 114l-4-7h8z" stroke="none"/></g><text x="236" y="144" font-size="12" font-weight="700" text-anchor="middle" fill="#c8102e">W</text><text x="284" y="74" font-size="12" font-weight="700" text-anchor="end" fill="#c8102e">H</text></svg><span class="u">A flame that touches the back wall or sides causes soot, noise and damage. Leave a box blank to skip it.</span>`],
   flame:['Flame size','How long and how wide the flame is. It must fit inside the appliance’s combustion chamber without touching the back wall or sides; a flame that hits the walls causes soot, noise and damage. Compare with the chamber size from the appliance maker.'],
   turndown:['Turndown','How far a Lo-Hi-Lo or modulating burner can turn itself down. <b>4:1</b> means the lowest rate is a quarter of the highest (a 4 GPH burner can run at 1 GPH). Higher turndown means fewer on/off cycles and better efficiency at light loads. On/off burners are 1:1.'],
   overfire:['Overfire pressure','The pressure inside the combustion chamber while the burner is firing, in inches of water column (in. WC). Most residential appliances run slightly negative (around −0.02 in. WC). Pressure-fired boilers run positive, often +0.5 in. WC or more, and need a burner whose fan can push against that. The appliance maker lists it.'],
@@ -1158,7 +1162,7 @@ function infoRFQ(){const ids={'q-rate':'rate','q-of':'overfire','q-ch':'chamber'
   const kt={'Firing modes':'mode','Turndown':'turndown','Max overfire':'overfire','Flame size':'flame','Fuel ratings':'bio','Chassis dimensions':'dims','Air tube lengths':'tube'};
   document.querySelectorAll('#sheet .sh-burner .k').forEach(s=>addInfo(s,kt[s.textContent.trim()]))}
 function infoMatrix(){addInfo(document.querySelector('label[for="rate"]'),'rate');
-  const lt={'Firing mode':'mode','Power available':'power','Footprint limit (chassis face)':'footprint','Flame must fit (in)':'flame','Modulation turndown':'turndown','Overfire pressure needed':'overfire'};
+  const lt={'Firing mode':'mode','Power available':'power','Footprint limit (chassis face)':'footprint','Combustion chamber size (in)':'chsize','Modulation turndown':'turndown','Overfire pressure needed':'overfire'};
   document.querySelectorAll('.rail legend').forEach(l=>addInfo(l,lt[l.textContent.trim()]));addInfo($('bio').parentNode,'bio');
   const ht={'Firing rate':'fit','Power':'power','Mode':'mode','Flame L×W (in)':'flame','Turndown':'turndown','Overfire (in. WC)':'overfire','Parts':'parts','Service':'service','L × W × H (in)':'dims'};
   document.querySelectorAll('#tbl thead th').forEach(th=>{const t=th.textContent.trim();if(ht[t]){th.dataset.t=t;addInfo(th,ht[t])}})}
@@ -1166,7 +1170,7 @@ let INFOB=null;
 function infoClose(){const p=$('infop');p.hidden=true;if(INFOB){INFOB.setAttribute('aria-expanded','false');INFOB=null}}
 document.addEventListener('click',e=>{const b=e.target.closest('.infob');
   if(b){e.preventDefault();e.stopPropagation();if(INFOB===b){infoClose();return}infoClose();const g=GLOSS[b.dataset.i],p=$('infop');
-    p.innerHTML=`<button type="button" class="ix" aria-label="Close">×</button><b>${g[0]}</b><p>${g[1]}</p>`;p.hidden=false;
+    p.innerHTML=`<button type="button" class="ix" aria-label="Close">×</button><b>${g[0]}</b><p>${g[1]}</p>${g[2]?`<div class="infox">${g[2]}</div>`:''}`;p.hidden=false;
     const r=b.getBoundingClientRect(),w=Math.min(340,innerWidth-16);p.style.width=w+'px';
     p.style.left=Math.max(8,Math.min(r.left+scrollX-20,scrollX+innerWidth-w-8))+'px';
     const below=r.bottom+8+p.offsetHeight<innerHeight;p.style.top=(below?r.bottom+scrollY+8:r.top+scrollY-p.offsetHeight-8)+'px';
@@ -1200,7 +1204,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <h3>Application</h3>
   <div class="kv">${inp('q-app','Appliance make / model','','e.g. boiler make & model')}${dd('q-type','Appliance type',DD.type)}
     ${inp('q-rate','Required input',rateTxt,x.f==='oil'?'GPH or MBH':'MBH')}${dd('q-fuel','Fuel',x.f==='oil'?DD.oil:DD.gas)}
-    ${site?inp('q-pwr','Power available on site',site):dd('q-pwr','Power available on site',DD.pwr)}${inp('q-ch','Combustion chamber L × W × H',(S.fl||S.fw)?`Flame must fit ${S.fl||'?'} × ${S.fw||'?'} in`:'','inches')}
+    ${site?inp('q-pwr','Power available on site',site):dd('q-pwr','Power available on site',DD.pwr)}${inp('q-ch','Combustion chamber L × W × H',(S.cl||S.cw||S.chh)?`${S.cl||'?'} × ${S.cw||'?'} × ${S.chh||'?'}`:'','inches')}
     ${inp('q-of','Overfire pressure',S.op?`${S.op} in. WC`:'','in. WC')}${inp('q-alt','Altitude','','ft above sea level')}
     ${x.f==='gas'?inp('q-gp','Gas supply pressure','','in. WC min / max'):dd('q-ol','Oil supply',DD.oilsup)}${dd('q-vent','Venting / draft',DD.vent)}</div>
   <h3>Selected burner</h3>

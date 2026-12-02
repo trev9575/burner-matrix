@@ -155,6 +155,15 @@ contact info, built by the server like the RFQ PDF.
 and *Start from a template* on the next one; templates for the RFQ's burner are listed first. On an emailed RFQ with no quote,
 *I'm on it* tells the other quoters (and the rep) who is working on it; it shows in the RFQ list too, and clears when the quote is added.
 
+**Burner manuals (Admin → Settings).** The server keeps copies of the latest burner manuals from both websites, for
+admins only: every post titled *Burner Manual* in Beckett's *Manuals and Guides* (read through WordPress's JSON feed; each
+post's HubSpot download buttons are followed to the PDF) and everything under *Product Manuals* on Wayne's *Product
+Downloads* page (iHeat enclosures are listed but not kept by default). It checks once a week (and a few minutes after start
+if the last check is older than that), or click *Check for new manuals*. A manual is downloaded again only when it changed
+(ETag / Wayne's `?v=` version / the Beckett post's edit date); one that disappears from a site is kept and marked. Untick
+*Keep* to stop keeping one. Files are in `manuals/` in the data folder (hard-linked into backups), the list in
+`manuals.json`. Set `MANUALS_AUTO=off` to turn off the weekly check.
+
 **History and data check (Admin).** *History* lists who changed what (burners, firing ranges, cross-references, spec guides,
 RFQs, quotes and templates, customers, users and settings), searchable, by person and by kind; burner changes have *Undo*
 (puts the burner list back to just before that change). Stored in `activity.jsonl` (newest 5,000) plus the burner snapshots in
@@ -298,7 +307,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `notes` | Short selling note |
 | `link` | `https://` product page |
 | `image` | Optional. `https://` photo, or `photos/<file>` |
-| `flameLength`, `flameWidth` | Optional. Flame size in inches (used by the "Flame must fit" filter) |
+| `flameLength`, `flameWidth` | Optional. Flame size in inches (used by the *Combustion chamber size* filter: flame length ≤ chamber length, flame width ≤ the smaller of chamber width and height) |
 | `turndown` | Optional. Modulation turndown as a number, e.g. `8` for 8:1. On/off-only burners count as 1:1 |
 | `overfire` | Optional. Max overfire (combustion chamber) pressure the burner handles, inches WC |
 | `parts` | Optional. Aftermarket part availability: `"best"`, `"good"` or `"bad"` |
