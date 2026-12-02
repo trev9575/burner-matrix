@@ -79,9 +79,9 @@ function notify(names, data) {
 }
 const SPECS = Specs.store(F.specs); // appliance spec guides, any number per burner brand
 // ---------- activity log: who changed what (one JSON line per change; trimmed to the newest 5,000) ----------
-function logAct(who, text) {
+function logAct(who, text, hist) { // hist: the burner-history snapshot this change made, so History can offer Undo on it
   try {
-    fs.appendFileSync(F.activity, JSON.stringify({ at: new Date().toISOString(), by: who, t: String(text).slice(0, 300) }) + '\n');
+    fs.appendFileSync(F.activity, JSON.stringify({ at: new Date().toISOString(), by: who, t: String(text).slice(0, 300), ...(hist ? { h: hist } : {}) }) + '\n');
     if (fs.statSync(F.activity).size > 1.5e6) { const l = fs.readFileSync(F.activity, 'utf8').trim().split('\n').slice(-5000); fs.writeFileSync(F.activity + '.tmp', l.join('\n') + '\n'); fs.renameSync(F.activity + '.tmp', F.activity); }
   } catch (e) { console.warn('Activity log:', e.message); }
 }
@@ -193,12 +193,14 @@ const keyOf = b => (b.brand + '|' + b.name).toLowerCase();
 
 // ---------- burners + history ----------
 const getBurners = () => readJSON(F.burners, []);
+let LAST_HIST = null; // id of the burner-history snapshot the last saveBurners made (read right after, in the same tick)
 const saveBurners = (list, who, action) => {
   const errs = Schema.checkAll(list);
   if (errs.length) return errs;
   const stamp = new Date().toISOString();
   const prev = fs.readFileSync(F.burners);
-  fs.writeFileSync(path.join(F.history, stamp.replace(/[:.]/g, '-') + '.json'),
+  LAST_HIST = stamp.replace(/[:.]/g, '-');
+  fs.writeFileSync(path.join(F.history, LAST_HIST + '.json'),
     JSON.stringify({ at: stamp, by: who, action, burners: JSON.parse(prev) }));
   writeJSON(F.burners, list, true);
   const hs = fs.readdirSync(F.history).filter(f => f.endsWith('.json')).sort();
@@ -464,11 +466,11 @@ function dataCheck() {
   }
   // ----- more burner checks -----
   add('Burners', 'error', 'Photo file is missing from the server', list.filter(b => b.image && !/^https?:/i.test(b.image) && !fs.existsSync(path.join(F.photos, path.basename(b.image))) && !fs.existsSync(path.join(HTML, 'photos', path.basename(b.image)))).map(b => `${nm(b)} (${b.image})`), 'Upload the photo again in the Burners tab.');
-  add('Burners', 'warn', 'Photo still loads from another website', list.filter(b => /^https?:/i.test(b.image || '')).map(nm), 'Use “Store photos on this server” in History & undo, so the photo works offline and can’t disappear.');
+  add('Burners', 'warn', 'Photo still loads from another website', list.filter(b => /^https?:/i.test(b.image || '')).map(nm), 'Use “Store photos on this server” in History, so the photo works offline and can’t disappear.');
   add('Burners', 'error', 'Step-down transformer warning on, but no power option above 120 V', list.filter(b => b.stepDown && !(b.power || []).some(p => /208|240|480/.test(p))).map(nm), 'Turn the warning off for these burners, or add the higher voltage they take.');
   add('Burners', 'warn', 'Standard power isn’t one of its power options', list.filter(b => b.powerStd && !(b.power || []).includes(b.powerStd)).map(b => `${nm(b)} (${b.powerStd})`), 'Pick the standard from its power options in the Burners tab.');
   add('Burners', 'info', 'Oil burner with no fuel rating (B20 etc.)', list.filter(b => b.fuel === 'oil' && !b.biofuel).map(nm), 'Add its biofuel / renewable rating, so the “Biofuel rated” filter can find it.');
-  add('Burners', 'warn', 'Approvals not entered (UL Listed, UL Recognized, CSA, Mass Code)', list.filter(b => !Array.isArray(b.approvals)).map(nm), 'Tick its approvals in the Burners tab, or “None of these”. Until then it’s hidden whenever a rep ticks an approval (UL Listed is ticked by default).');
+  add('Burners', 'warn', 'Approvals not entered (UL Listed, UL Recognized, CSA, Mass Code)', list.filter(b => !Array.isArray(b.approvals)).map(nm), 'Tick its approvals in the Burners tab, or “None of these”. Until then it’s hidden whenever a rep ticks an approval.');
   add('Burners', 'info', 'No notes for reps', list.filter(b => !String(b.notes || '').trim()).map(nm), 'A line on when to pick this burner helps reps who don’t know the line well.');
   // ----- more spec guide checks -----
   const byKey = new Map(list.map(b => [keyOf(b), b]));
@@ -537,7 +539,7 @@ async function api(req, res, url) {
   if (p === '/api/logout' && m === 'POST') return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': cookie('', 0) });
 
   const me = readSession(req);
-  const act = t => { if (me) req.act = { by: me.name, t }; }; // recorded in the activity log once the change succeeds
+  const act = (t, h) => { if (me) req.act = { by: me.name, t, h }; }; // recorded in the activity log once the change succeeds
   const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), lostReasons: LOST_REASONS });
   if (p === '/api/me') return me ? send(res, 200, meInfo(me)) : send(res, 401, { error: 'Not signed in', setup: users.length > 0 });
   if (!me) return send(res, 401, { error: 'Not signed in' });
@@ -987,8 +989,22 @@ async function api(req, res, url) {
   if (!canEditData(me) && p !== '/api/password') return send(res, 403, { error: me.role === 'quoter' ? 'Quoters can’t change burner data' : 'Your account can view the matrix only' });
   if (p === '/api/activity' && m === 'GET') { // who changed what, newest first
     const q = String(url.searchParams.get('q') || '').toLowerCase().trim(), who = url.searchParams.get('who') || '', names = new Map(users.map(u => [u.name, u.full || u.name]));
-    const all = readAct().reverse(), list = all.filter(a => (!who || a.by === who) && (!q || (a.t + ' ' + (names.get(a.by) || a.by)).toLowerCase().includes(q)));
-    return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || n })), rows: list.slice(0, 300).map(a => ({ ...a, byFull: names.get(a.by) || a.by })) });
+    const kind = url.searchParams.get('kind') || '';
+    // burner snapshots that can be undone; link each to its activity entry (older entries by time and person), add the rest (e.g. automatic clean-ups) as their own rows
+    const hist = fs.readdirSync(F.history).filter(f => f.endsWith('.json')).map(f => { const h = readJSON(path.join(F.history, f), null); return h && { id: f.replace(/\.json$/, ''), at: h.at, by: h.by, action: h.action }; }).filter(Boolean);
+    const hid = new Map(hist.map(h => [h.id, h])), used = new Set(), acts = readAct();
+    for (const a of acts) {
+      if (a.h) { if (hid.has(a.h)) used.add(a.h); else delete a.h; continue; }
+      if (!/^(Edited burner|Added burner|Deleted burner|Bulk edited|Undid burner change)/.test(a.t)) continue;
+      const t = Date.parse(a.at), m = hist.find(h => !used.has(h.id) && h.by === a.by && Math.abs(Date.parse(h.at) - t) < 10000);
+      if (m) { a.h = m.id; used.add(m.id); }
+    }
+    const all = [...acts, ...hist.filter(h => !used.has(h.id)).map(h => ({ at: h.at, by: h.by, t: h.action, h: h.id }))].sort((x, y) => String(y.at).localeCompare(String(x.at)));
+    const kindOf = a => a.h || /burner|firing range|cross-reference/i.test(a.t) ? 'burners' : /RFQ|quote|^Quoted|^Marked|archived|^Claimed|follow/i.test(a.t) ? 'rfqs'
+      : /customer/i.test(a.t) ? 'customers' : /spec/i.test(a.t) ? 'specs' : /user|setting/i.test(a.t) ? 'people' : 'other';
+    const list = all.filter(a => (!who || a.by === who) && (!kind || kindOf(a) === kind) && (!q || (a.t + ' ' + (names.get(a.by) || a.by)).toLowerCase().includes(q)));
+    return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || n })),
+      rows: list.slice(0, 300).map(a => ({ at: a.at, by: a.by, t: a.t, h: a.h, kind: kindOf(a), undo: a.h ? (hid.get(a.h) || {}).action : undefined, byFull: names.get(a.by) || (a.by === 'system' ? 'Automatic' : a.by) })) });
   }
   if (p === '/api/data-check' && m === 'GET') return send(res, 200, dataCheck());
   if (p === '/api/ranges' && m === 'PUT') { // replace the whole list (order matters: it's the order on the chart)
@@ -1037,7 +1053,7 @@ async function api(req, res, url) {
     const dup = list.findIndex(b => keyOf(b) === keyOf(burner));
     if (dup >= 0 && dup !== i) return send(res, 422, { errors: [`${burner.brand} ${burner.name} already exists`] });
     if (i >= 0) list[i] = burner; else list.push(burner);
-    const e = saveBurners(list, me.name, (i >= 0 ? 'Edited ' : 'Added ') + burner.brand + ' ' + burner.name); if (!e) act((i >= 0 ? 'Edited burner ' : 'Added burner ') + burner.brand + ' ' + burner.name);
+    const e = saveBurners(list, me.name, (i >= 0 ? 'Edited ' : 'Added ') + burner.brand + ' ' + burner.name); if (!e) act((i >= 0 ? 'Edited burner ' : 'Added burner ') + burner.brand + ' ' + burner.name, LAST_HIST);
     if (!e && i >= 0 && keyOf(burner) !== String(original).toLowerCase()) { // renamed: keep cross-references pointing at it
       const xs = getXref(), ok = String(original).toLowerCase(), nk = keyOf(burner); let ch = false;
       for (const x of xs) if (x.to.includes(ok)) { x.to = [...new Set(x.to.map(k => k === ok ? nk : k))]; ch = true; }
@@ -1068,7 +1084,7 @@ async function api(req, res, url) {
     if (errs.length) return send(res, 422, { errors: errs });
     const e = saveBurners(list, me.name, `Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}`);
     if (e) return send(res, 422, { errors: e });
-    act(`Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}: ${changes.map(c => c.burner.name).join(', ')}`.slice(0, 500));
+    act(`Bulk edited ${changes.length} burner${changes.length > 1 ? 's' : ''}: ${changes.map(c => c.burner.name).join(', ')}`.slice(0, 500), LAST_HIST);
     return send(res, 200, { ok: true, burners: list });
   }
   if (p === '/api/burners' && m === 'DELETE') {
@@ -1076,7 +1092,7 @@ async function api(req, res, url) {
     const list = getBurners(); const i = list.findIndex(b => keyOf(b) === String(key).toLowerCase());
     if (i < 0) return send(res, 404, { error: 'Not found' });
     const [gone] = list.splice(i, 1);
-    saveBurners(list, me.name, 'Deleted ' + gone.brand + ' ' + gone.name); act('Deleted burner ' + gone.brand + ' ' + gone.name);
+    if (!saveBurners(list, me.name, 'Deleted ' + gone.brand + ' ' + gone.name)) act('Deleted burner ' + gone.brand + ' ' + gone.name, LAST_HIST);
     return send(res, 200, { ok: true });
   }
   if (p === '/api/history' && m === 'GET') {
@@ -1090,7 +1106,7 @@ async function api(req, res, url) {
     if (!/^[\w-]+$/.test(String(id))) return send(res, 400, { error: 'Bad id' });
     const h = readJSON(path.join(F.history, id + '.json'), null);
     if (!h) return send(res, 404, { error: 'Not found' });
-    const e = saveBurners(h.burners, me.name, `Undid "${h.action}" (${h.at.slice(0, 16).replace('T', ' ')})`); if (!e) act(`Undid burner change "${h.action}"`);
+    const e = saveBurners(h.burners, me.name, `Undid "${h.action}" (${h.at.slice(0, 16).replace('T', ' ')})`); if (!e) act(`Undid burner change "${h.action}"`, LAST_HIST);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });
   }
   if (p === '/api/photos/localize' && m === 'POST') return send(res, 200, await localizePhotos(me.name));
@@ -1236,7 +1252,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     let p; try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
-    if (p.startsWith('/api/')) { await api(req, res, url); if (req.act && res.statusCode < 400) logAct(req.act.by, req.act.t); return; }
+    if (p.startsWith('/api/')) { await api(req, res, url); if (req.act && res.statusCode < 400) logAct(req.act.by, req.act.t, req.act.h); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
     // public bits: the sign-in page and what it needs
     if (p === '/login' || p === '/login/') return sendPage(res, path.join(HTML, 'login.html'));
@@ -1269,7 +1285,7 @@ const server = http.createServer(async (req, res) => {
     if (!e.code) console.error(e);
   }
 });
-// one-time data updates for the live burner list (each runs once; recorded in settings.json and in History & undo)
+// one-time data updates for the live burner list (each runs once; recorded in settings.json and in History)
 function migrate() {
   const st = getSettings(), done = Array.isArray(st.migrations) ? st.migrations : [];
   if (!done.includes('oil-b20')) {

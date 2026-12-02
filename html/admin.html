@@ -160,8 +160,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <button role="tab" data-t="burners" aria-selected="true">Burners</button>
     <button role="tab" data-t="xref" aria-selected="false">Cross-reference</button>
     <button role="tab" data-t="ranges" aria-selected="false">Firing ranges</button>
-    <button role="tab" data-t="history" aria-selected="false">History &amp; undo</button>
-    <button role="tab" data-t="activity" aria-selected="false">Activity</button>
+    <button role="tab" data-t="history" aria-selected="false">History</button>
     <button role="tab" data-t="check" aria-selected="false">Data check</button>
     <button role="tab" data-t="users" aria-selected="false" id="usertab">Users</button>
     <button role="tab" data-t="settings" aria-selected="false" id="settab">Settings</button>
@@ -325,21 +324,15 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     </section>
 
     <section id="t-history" hidden>
-      <div class="panel">
-        <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Change history</h2><span class="row" style="gap:8px"><button class="btn" id="loc" type="button" title="Download any photo that still points at a website and store it on this server">Store web photos on server</button><a class="btn" id="exp" download="burners.json" href="#">Download burners.json</a></span></div>
-        <div id="locmsg" class="msg" hidden style="margin-bottom:12px"></div>
-        <p class="u" style="margin:0 0 12px">Every save is recorded. <b>Undo</b> puts the whole list back the way it was just before that change (and that is recorded too, so it can be undone).</p>
-        <div id="hc" hidden class="confirm" style="margin-bottom:12px"><span id="hct"></span><button class="btn dan" id="hy">Yes, undo</button><button class="btn" id="hn">Cancel</button></div>
-        <div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Change</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
-      </div>
-    </section>
-
-    <section id="t-activity" hidden>
       <div class="panel" style="display:grid;gap:12px">
-        <div class="row" style="justify-content:space-between"><h2>Activity</h2><span class="u" id="actcnt"></span></div>
-        <p class="u" style="margin:0">Who changed what: burners, cross-references, spec guides, quotes, quote templates, customers, users, settings, deleted RFQs and bulk RFQ changes. Burner changes can be undone in <b>History &amp; undo</b>, and spec guides with <b>Restore previous</b> in Settings.</p>
-        <div class="xfil"><input type="text" id="actq" class="xbq" placeholder="Search, e.g. AFG or Weil" aria-label="Search activity" autocomplete="off"><label>Who<select id="actwho"><option value="">Everyone</option></select></label></div>
-        <div class="scroll"><table><thead><tr><th style="width:150px">When</th><th style="width:160px">Who</th><th>What</th></tr></thead><tbody id="actlist"></tbody></table></div>
+        <div class="row" style="justify-content:space-between"><h2>History</h2><span class="row" style="gap:8px"><button class="btn" id="loc" type="button" title="Download any photo that still points at a website and store it on this server">Store web photos on server</button><a class="btn" id="exp" download="burners.json" href="#">Download burners.json</a></span></div>
+        <div id="locmsg" class="msg" hidden></div>
+        <p class="u" style="margin:0">Who changed what, newest first: burners, firing ranges, cross-references, spec guides, RFQs, quotes, customers, users and settings. Burner changes have <b>Undo</b>, which puts the whole burner list back the way it was just before that change (later burner changes are undone too, and the undo is recorded so it can be undone). Spec guides are restored from their own list in Settings.</p>
+        <div id="hc" hidden class="confirm"><span id="hct"></span><button class="btn dan" id="hy">Yes, undo</button><button class="btn" id="hn">Cancel</button></div>
+        <div class="xfil"><input type="text" id="actq" class="xbq" placeholder="Search, e.g. AFG or Weil" aria-label="Search history" autocomplete="off">
+          <label>Show<select id="actkind"><option value="">Everything</option><option value="burners">Burners, ranges &amp; cross-references</option><option value="rfqs">RFQs &amp; quotes</option><option value="customers">Customers</option><option value="specs">Spec guides</option><option value="people">Users &amp; settings</option></select></label>
+          <label>Who<select id="actwho"><option value="">Everyone</option></select></label><span class="u" id="actcnt"></span></div>
+        <div class="scroll"><table><thead><tr><th style="width:150px">When</th><th style="width:160px">Who</th><th>What</th><th style="width:80px"></th></tr></thead><tbody id="actlist"></tbody></table></div>
       </div>
     </section>
     <section id="t-check" hidden>
@@ -465,7 +458,7 @@ function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/')
 
 /* ---------- tabs ---------- */
 function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['burners','xref','ranges','history','activity','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadHistory();if(t==='activity')loadAct();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
+  ['burners','xref','ranges','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 
 /* ---------- firing ranges ---------- */
@@ -712,11 +705,9 @@ $('pfile').onchange=async()=>{const file=$('pfile').files[0];if(!file)return;
   catch(err){showMsg($('fmsg'),'err',esc(err.message))}$('pfile').value=''};
 
 /* ---------- history ---------- */
-async function loadHistory(){const h=await call('GET','/api/history');
-  $('hist').innerHTML=h.map(x=>`<tr><td style="white-space:nowrap">${esc(new Date(x.at).toLocaleString())}</td><td>${esc(x.by)}</td><td>${esc(x.action)}</td><td><button class="btn" data-id="${esc(x.id)}" data-a="${esc(x.action)}">Undo</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No changes yet</td></tr>'}
-$('hist').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;pendingRestore=b.dataset.id;$('hct').textContent=`Put the list back to just before “${b.dataset.a}”? Later changes will be undone too.`;$('hc').hidden=false};
+$('actlist').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;pendingRestore=b.dataset.id;$('hct').textContent=`Put the list back to just before “${b.dataset.a}”? Later changes will be undone too.`;$('hc').hidden=false};
 $('hn').onclick=()=>{$('hc').hidden=true;pendingRestore=null};
-$('hy').onclick=async()=>{try{await call('POST','/api/restore',{id:pendingRestore});$('hc').hidden=true;toast('Restored.');loadHistory();loadBurners()}catch(err){toast(err.message)}};
+$('hy').onclick=async()=>{try{await call('POST','/api/restore',{id:pendingRestore});$('hc').hidden=true;toast('Restored.');loadAct();loadBurners()}catch(err){toast(err.message)}};
 $('loc').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Downloading photos…';
   try{const r=await call('POST','/api/photos/localize',{});toast(r.stored?`Stored ${r.stored} photo(s) on the server`+(r.failed.length?`; ${r.failed.length} failed`:''):r.failed.length?`${r.failed.length} photo(s) could not be downloaded`:'All photos are already on the server');
     $('locmsg').hidden=true;if(r.failed.length)showMsg($('locmsg'),'err','Could not download photos for: '+esc(r.failed.join(', '))+'. Upload them by hand in the burner editor.');loadHistory();loadBurners()}
@@ -818,13 +809,13 @@ function showSettings(s){$('sf').elements.rfqTo.value=s.rfqTo;$('sf').elements.f
 async function loadSettings(){$('smsg').hidden=true;try{showSettings(await call('GET','/api/settings'))}catch(err){showMsg($('smsg'),'err',esc(err.message))}loadSpecs()}
 /* ---------- activity log ---------- */
 let ACT=null,actT=0;
-async function loadAct(){const q=$('actq').value.trim(),who=$('actwho').value;
-  try{ACT=await call('GET',`/api/activity?q=${encodeURIComponent(q)}&who=${encodeURIComponent(who)}`)}catch(err){$('actlist').innerHTML=`<tr><td colspan="3">${esc(err.message)}</td></tr>`;return}
+async function loadAct(){const q=$('actq').value.trim(),who=$('actwho').value,kind=$('actkind').value;$('hc').hidden=true;
+  try{ACT=await call('GET',`/api/activity?q=${encodeURIComponent(q)}&who=${encodeURIComponent(who)}&kind=${kind}`)}catch(err){$('actlist').innerHTML=`<tr><td colspan="4">${esc(err.message)}</td></tr>`;return}
   const keep=$('actwho').value;$('actwho').innerHTML='<option value="">Everyone</option>'+ACT.people.map(p=>`<option value="${esc(p.name)}">${esc(p.full)}</option>`).join('');$('actwho').value=keep;
   $('actcnt').textContent=ACT.total?`${ACT.total.toLocaleString()} change${ACT.total>1?'s':''} recorded`:'';
-  $('actlist').innerHTML=ACT.rows.length?ACT.rows.map(a=>`<tr><td style="white-space:nowrap">${esc(new Date(a.at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${esc(a.byFull)}</td><td>${esc(a.t)}</td></tr>`).join('')
-    :`<tr><td colspan="3" class="u">${ACT.total?'Nothing matches.':'Nothing recorded yet. Changes made from now on show up here.'}</td></tr>`}
-$('actq').oninput=()=>{clearTimeout(actT);actT=setTimeout(loadAct,250)};$('actwho').onchange=loadAct;
+  $('actlist').innerHTML=ACT.rows.length?ACT.rows.map(a=>`<tr><td style="white-space:nowrap">${esc(new Date(a.at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${esc(a.byFull)}</td><td>${esc(a.t)}</td><td>${a.h?`<button class="btn" data-id="${esc(a.h)}" data-a="${esc(a.undo||a.t)}">Undo</button>`:''}</td></tr>`).join('')
+    :`<tr><td colspan="4" class="u">${ACT.total?'Nothing matches.':'Nothing recorded yet. Changes made from now on show up here.'}</td></tr>`}
+$('actq').oninput=()=>{clearTimeout(actT);actT=setTimeout(loadAct,250)};$('actwho').onchange=loadAct;$('actkind').onchange=loadAct;
 /* ---------- data check ---------- */
 async function loadCheck(){$('chklist').innerHTML='<div class="u">Checking…</div>';let r;try{r=await call('GET','/api/data-check')}catch(err){$('chklist').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
   const L={error:'Fix',warn:'Check',info:'Nice to have'};

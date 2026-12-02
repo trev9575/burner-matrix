@@ -806,7 +806,7 @@ function grpScale(xs,f){const U=v=>f==='oil'?v/G:v,lo=Math.min(...xs.map(x=>U(mb
   return{l0:Math.log10(a),l1:Math.log10(b),ticks:st.filter(t=>t>=a*.999&&t<=b*1.001).map(t=>+t.toPrecision(3))}}
 const $=id=>document.getElementById(id);
 const VOLTS0={'12dc':1,'24dc':1,'120':1,'240':1,'3p240':1,'3p480':1};
-const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',fl:'',fw:'',td:'',op:'',unks:true,hz50:[],appr:['ul']};
+const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',fl:'',fw:'',td:'',op:'',unks:true,hz50:[],appr:[]};
 let S=JSON.parse(JSON.stringify(DEF));try{localStorage.removeItem('burnerSel2')}catch(e){}
 const save=()=>{};
 const seg=(el,opts,key)=>{$(el).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${t}</button>`).join('');$(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;if(key==='fuel')fuelUnit();sync();}};

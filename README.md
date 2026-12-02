@@ -137,7 +137,7 @@ customer* keeps the new name and doesn't ask again for that spelling.
 added it, or an editor/admin). A customer with RFQs can be deleted by editors and admins, who choose either to **move its RFQs to
 another customer** (for duplicates and misspellings: the RFQs' company name changes, and its contacts, address and notes are merged
 into that customer) or to **keep the RFQs as they are** and just hide the customer from the list and suggestions (it comes back if a
-newer RFQ uses the name, or it's added again). RFQs are never deleted with a customer; moves are recorded on each RFQ and in Activity.
+newer RFQ uses the name, or it's added again). RFQs are never deleted with a customer; moves are recorded on each RFQ and in History.
 
 **Finding RFQs.** The search box in RFQs looks through the RFQ number, customer, contact, job, burner, rep, appliance, site
 address, email, phone, PO, notes (so a spec number like BCB7703 finds RFQs started from that spec) and the quote number; every word
@@ -155,9 +155,10 @@ contact info, built by the server like the RFQ PDF.
 and *Start from a template* on the next one; templates for the RFQ's burner are listed first. On an emailed RFQ with no quote,
 *I'm on it* tells the other quoters (and the rep) who is working on it; it shows in the RFQ list too, and clears when the quote is added.
 
-**Activity and data check (Admin).** *Activity* lists who changed what (burners, cross-references, spec guides and links,
-quotes and templates, customers, users, settings, deleted RFQs and bulk changes), searchable and by person; stored in
-`activity.jsonl` (newest 5,000). *Data check* lists, most important first: burners missing a photo (or whose photo file is gone, or
+**History and data check (Admin).** *History* lists who changed what (burners, firing ranges, cross-references, spec guides,
+RFQs, quotes and templates, customers, users and settings), searchable, by person and by kind; burner changes have *Undo*
+(puts the burner list back to just before that change). Stored in `activity.jsonl` (newest 5,000) plus the burner snapshots in
+`history/`. *Data check* lists, most important first: burners missing a photo (or whose photo file is gone, or
 still loads from another site), dimensions, air tube lengths, flame size, product page, fuel rating or notes, a step-down warning
 with no high-voltage option, or a standard power that isn't one of its options; cross-references pointing at missing burners;
 spec-guide burners not in the matrix, spec rates outside the burner's firing range, rows with no rate and exact duplicate rows; RFQs emailed a week ago with no quote, "I'm on it" claims 3+ days
@@ -230,8 +231,8 @@ ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it i
 other way round, here and in the matrix filter). 50 Hz is set per supply: each *also 50 Hz* box sits
 under its voltage and works only while that voltage is ticked. On the matrix, *120 V 50 Hz* and *240 V 50 Hz* appear under
 the voltages once 120 VAC or 208-240 VAC 1P is ticked; ticking one means that supply on site is 50 Hz, so a burner only
-counts on it if it's 50 Hz there too (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
-ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered is hidden
+counts on it if it's 50 Hz there too (unpowered burners always show). *Approvals* has UL Listed, UL Recognized, CSA and
+Mass Code Approved, none ticked to start; a burner must have every ticked approval. A burner whose approvals haven't been entered is hidden
 whenever an approval is ticked (Data check warns about them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
 
 **Step-down transformer warning.** Tick *Step-down transformer warning* on a burner in Admin → Burners. When a rep
@@ -260,7 +261,7 @@ Manager / SWAG / a Cloudflare tunnel, `SESSION_HOURS` (default 12).
 ## 3. Editing burners
 
 Use `/admin`. Saves go live immediately; there is no rebuild. Every save is logged under
-**History & undo** with who made it, and any change can be undone.
+**History** with who made it, and any burner change can be undone.
 
 **Roles:** *Editors* change burners. *Admins* also add/remove people and reset passwords.
 Logins are rate-limited (8 wrong tries per 15 minutes per address).
