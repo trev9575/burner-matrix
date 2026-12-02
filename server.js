@@ -323,7 +323,13 @@ const allRfqs = () => {
 // cross-reference: another maker's (or an old) burner model -> the Beckett/Wayne burner(s) to replace it with
 // firing-rate ranges (e.g. "Gas up to 200 MBH"), in display order; each lists its burners with an optional good / better / best rating
 const TIERS = ['good', 'better', 'best'];
-const getRanges = () => { const l = readJSON(F.ranges, []); return Array.isArray(l) ? l.filter(r => r && r.id && r.name && Array.isArray(r.burners)) : []; };
+const getRanges = () => {
+  const l = readJSON(F.ranges, []); if (!Array.isArray(l)) return [];
+  // ranges saved before ids were fixed have none: give them one (and save) instead of hiding them
+  let fix = false; for (const r of l) if (r && r.name && Array.isArray(r.burners) && !(typeof r.id === 'string' && r.id)) { r.id = crypto.randomBytes(6).toString('hex'); fix = true; }
+  if (fix) writeJSON(F.ranges, l, true);
+  return l.filter(r => r && r.id && r.name && Array.isArray(r.burners));
+};
 function cleanRanges(list) {
   if (!Array.isArray(list) || list.length > 100) return { error: 'Send the list of ranges' };
   const out = [], seen = new Set();
@@ -334,7 +340,7 @@ function cleanRanges(list) {
     const min = r.min === '' || r.min == null ? 0 : Number(r.min), max = r.max === '' || r.max == null ? null : Number(r.max);
     if (!(min >= 0)) return { error: `${name}: “From” must be a number, 0 or more` };
     if (max != null && !(max > min)) return { error: `${name}: “To” must be a number above “From” (or blank for no top)` };
-    const id = /^[a-z0-9]{6,16}$/.test(r.id) && !seen.has(r.id) ? r.id : crypto.randomBytes(6).toString('hex'); seen.add(id);
+    const id = typeof r.id === 'string' && /^[a-z0-9]{6,16}$/.test(r.id) && !seen.has(r.id) ? r.id : crypto.randomBytes(6).toString('hex'); seen.add(id); // (.test(undefined) is true: "undefined")
     const bs = [], bk = new Set();
     for (const b of Array.isArray(r.burners) ? r.burners.slice(0, 200) : []) {
       const k = String(b && b.k || '').toLowerCase().slice(0, 120); if (!k || bk.has(k)) continue; bk.add(k);
