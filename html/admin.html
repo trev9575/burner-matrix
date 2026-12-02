@@ -111,6 +111,9 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .dirty{color:#b35c00;font-size:13px;font-weight:700}
 /* tables */
 table{border-collapse:collapse;width:100%;font-size:14px}
+/* the two burner-manual tables: compact rows, each scrolls inside a fixed height */
+.mant{max-height:300px;overflow:auto;border:1px solid var(--rule);border-radius:4px}.mant table{font-size:12.5px}.mant th{position:sticky;top:0;z-index:1;padding:5px 8px;font-size:12px}
+.mant td{padding:3px 8px;line-height:1.3}.mant select{min-height:26px;padding:1px 4px;font-size:12px}.mant .btn{min-height:24px;padding:1px 10px;font-size:12px}.mant td .u{font-size:11.5px}
 th{text-align:left;font-size:13px;color:#fff;background:var(--ink);padding:8px}
 td{border-bottom:1px solid var(--rule);padding:8px;vertical-align:middle}
 .scroll{overflow-x:auto}
@@ -423,10 +426,10 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="u" id="manlast"></div>
         <div class="xfil"><input type="text" id="manq" class="xbq" placeholder="Search manuals" aria-label="Search manuals" autocomplete="off">
           <label>Brand<select id="manbrand"><option value="">Both</option><option>Beckett</option><option>Wayne</option></select></label></div>
-        <div class="scroll"><table><thead><tr><th style="width:60px">Keep</th><th>Manual</th><th style="width:90px">Brand</th><th style="width:150px">Last changed</th><th style="width:80px">Size</th><th style="width:90px"></th></tr></thead><tbody id="manlist"></tbody></table></div>
+        <div class="scroll mant"><table><thead><tr><th style="width:44px">Keep</th><th>Manual</th><th style="width:90px">Brand</th><th style="width:150px">Last changed</th><th style="width:80px">Size</th><th style="width:90px"></th></tr></thead><tbody id="manlist"></tbody></table></div>
         <h3 style="margin:8px 0 0">Matrix burners <span class="u" id="covsum" style="font-weight:400"></span></h3>
         <p class="u" style="margin:0">Every burner in the matrix should have a manual. They’re matched by model name; pick one by hand where the match is wrong or missing, or choose <b>No manual</b> if there really isn’t one.</p>
-        <div class="scroll"><table><thead><tr><th style="width:200px">Burner</th><th>Manual</th><th style="width:260px">Set</th></tr></thead><tbody id="covlist"></tbody></table></div>
+        <div class="scroll mant"><table><thead><tr><th style="width:170px">Burner</th><th>Manual</th><th style="width:240px">Set</th></tr></thead><tbody id="covlist"></tbody></table></div>
       </div>
     </section>
 
