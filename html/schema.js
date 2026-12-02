@@ -9,7 +9,7 @@
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
   const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants'];
   const PARTS = ['best', 'good', 'bad'];
   const SERVICE = ['easy', 'medium', 'hard'];
 
@@ -46,6 +46,8 @@
     if ('notes' in b && !str(b.notes)) e.push('notes: add a short selling note');
     if ('link' in b && !(str(b.link) && /^https:\/\/\S+$/.test(b.link))) e.push('link: must be a full https:// address to the product page or spec sheet');
     if ('image' in b && !(str(b.image) && (/^https:\/\/\S+$/.test(b.image) || /^photos\/[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(b.image) || /^data:image\//.test(b.image)))) e.push('image: a full https:// photo address, or photos/<file> for a photo stored in the repo');
+    // smallest combustion chamber the burner needs at its max firing rate: [length, width, height] in inches
+    if ('minChamber' in b && !(Array.isArray(b.minChamber) && b.minChamber.length === 3 && b.minChamber.every(num))) e.push('minChamber: minimum chamber size at max rate — fill in all three of length, width and height in inches (numbers above 0), or leave all three blank');
     if ('flameLength' in b && !num(b.flameLength)) e.push('flameLength: flame length in inches (a number above 0), or leave it out');
     if ('flameWidth' in b && !num(b.flameWidth)) e.push('flameWidth: flame width/diameter in inches (a number above 0), or leave it out');
     if ('turndown' in b && !(typeof b.turndown === 'number' && b.turndown >= 1 && b.turndown <= 100)) e.push('turndown: ratio as a number, e.g. 8 for 8:1 (1 = on/off), or leave it out');

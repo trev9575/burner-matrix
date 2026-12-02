@@ -93,6 +93,7 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .rgt{width:100%;border-collapse:collapse;font-size:13.5px}.rgt td{padding:4px 6px;border-top:1px solid var(--rule)}.rgt tr.ov td:first-child b{color:var(--ink)}.rgt tr:not(.on) td{color:var(--mute)}.rgt select{min-height:32px;padding:2px 6px;width:auto}
 .tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-best{background:#2f7d32}
 .vars{display:grid;gap:6px;margin-top:6px}.varr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;background:#f7f7f4;border-radius:4px;padding:6px 10px}.varr>.chk:first-child{min-width:150px;font-weight:700}.varr .vv{display:flex;flex-wrap:wrap;gap:2px 12px}.varr .vv .chk{font-size:13px;min-height:28px}.varr.off .vv{opacity:.4;pointer-events:none}
+.bsec .grid .mcf{grid-column:span 2;display:flex;flex-direction:column;gap:4px}
 .dimf{flex:1;min-width:0;display:grid;gap:3px}.dimf input{width:100%}.dimf span{font-size:12px;font-weight:600;color:var(--mute)}
 .xfil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.xfil .xbq{flex:1 1 220px;max-width:320px;margin:0}
 .xfil label{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--mute)}.xfil select{min-width:170px}.xfil label input{width:150px}
@@ -234,10 +235,10 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
             <div class="row" id="dims" style="max-width:420px;margin-top:6px;flex-wrap:nowrap"><label class="dimf"><input type="number" name="dd" step="any" min="0" placeholder="Length"><span>Length (in)</span></label><label class="dimf"><input type="number" name="dw" step="any" min="0" placeholder="Width"><span>Width (in)</span></label><label class="dimf"><input type="number" name="dh" step="any" min="0" placeholder="Height"><span>Height (in)</span></label></div>
           </fieldset>
           </section>
-          <section class="bsec"><h3>Combustion specs <span class="u">optional — used by the flame, turndown and overfire filters</span></h3>
+          <section class="bsec"><h3>Combustion specs <span class="u">optional — used by the combustion chamber, turndown and overfire filters</span></h3>
             <div class="grid">
-              <label class="f"><span>Flame length <span class="u">in</span></span><input type="number" name="flameLength" step="any" min="0"></label>
-              <label class="f"><span>Flame width / diameter <span class="u">in</span></span><input type="number" name="flameWidth" step="any" min="0"></label>
+              <div class="f mcf"><span style="font-weight:700;font-size:13.5px">Min. chamber size at max rate <span class="u">in, L × W × H</span></span>
+                <div class="row" style="flex-wrap:nowrap;gap:6px"><label class="dimf"><input type="number" name="mcL" step="any" min="0" placeholder="Length"><span>Length</span></label><label class="dimf"><input type="number" name="mcW" step="any" min="0" placeholder="Width"><span>Width</span></label><label class="dimf"><input type="number" name="mcH" step="any" min="0" placeholder="Height"><span>Height</span></label></div></div>
               <label class="f"><span>Turndown ratio <span class="u">e.g. 8:1 or 8; blank for on/off</span></span><input type="text" name="turndown" inputmode="decimal" placeholder="e.g. 8:1" autocomplete="off"></label>
               <label class="f"><span>Max overfire pressure <span class="u">in. WC</span></span><input type="number" name="overfire" step="any" min="0"></label>
             </div>
@@ -542,8 +543,9 @@ const BKC=[
     let l=Array.isArray(o.approvals)?o.approvals.filter(x=>x!==a):[];if(v){l.push(a);if(a==='UL Listed')l=l.filter(x=>x!=='UL Recognized');if(a==='UL Recognized')l=l.filter(x=>x!=='UL Listed')}
     l=S.APPROVALS.filter(x=>l.includes(x));if(l.length)o.approvals=l;else delete o.approvals}})),
   {id:'apr:none',g:'appr',l:'None of these',t:'chk',na:o=>Array.isArray(o.variants),get:o=>Array.isArray(o.approvals)&&!o.approvals.length,set:(o,v)=>{if(v)o.approvals=[];else if(Array.isArray(o.approvals)&&!o.approvals.length)delete o.approvals}},
-  {id:'flameLength',g:'comb',l:'Flame length (in)',t:'num',get:o=>o.flameLength??'',set:(o,v)=>put(o,'flameLength',numOr(v))},
-  {id:'flameWidth',g:'comb',l:'Flame width (in)',t:'num',get:o=>o.flameWidth??'',set:(o,v)=>put(o,'flameWidth',numOr(v))},
+  // minimum chamber at max rate, [L, W, H]: all three or none
+  ...[['Min chamber L',0],['Min chamber W',1],['Min chamber H',2]].map(([l,i])=>({id:'mc'+i,g:'comb',l,t:'num',get:o=>Array.isArray(o.minChamber)?o.minChamber[i]??'':'',set:(o,v)=>{
+    const d=Array.isArray(o.minChamber)?[...o.minChamber]:[null,null,null];d[i]=v===''?null:Number(v);if(d.every(x=>x==null))delete o.minChamber;else o.minChamber=d}})),
   {id:'turndown',g:'comb',l:'Turndown',t:'text',ph:'e.g. 8:1',get:o=>typeof o.turndown==='number'?o.turndown+':1':o.turndown??'',set:(o,v)=>{const m=/^\s*(\d+(?:\.\d+)?)\s*(?::\s*1)?\s*$/.exec(v);put(o,'turndown',v.trim()===''?undefined:m?Number(m[1]):v.trim())}},
   {id:'overfire',g:'comb',l:'Max overfire (in. WC)',t:'num',get:o=>o.overfire??'',set:(o,v)=>put(o,'overfire',numOr(v))},
   {id:'biofuel',g:'comb',l:'Fuel ratings',t:'text',get:o=>o.biofuel??'',set:(o,v)=>put(o,'biofuel',v.trim()||undefined)},
@@ -706,7 +708,8 @@ const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'n
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
 function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true;f.hidden=false;$('delc').hidden=true;$('fmsg').hidden=true;
   f.reset();const o=b||{fuel:'oil',power:[],modes:[],applications:[],dims:'not published'};
-  for(const k of['name','fuel','min','max','link','propane','notes','image','flameLength','flameWidth','turndown','overfire','parts','service'])E[k].value=o[k]??'';
+  for(const k of['name','fuel','min','max','link','propane','notes','image','turndown','overfire','parts','service'])E[k].value=o[k]??'';
+  ['mcL','mcW','mcH'].forEach((k,i)=>E[k].value=Array.isArray(o.minChamber)?o.minChamber[i]??'':'');
   if(typeof o.turndown==='number')E.turndown.value=o.turndown+':1';
   if(isCopy)E.name.value=o.name+' (copy)';
   fuelOpts(o.biofuel);brandOpts(o.brand);E.brandSel.value=o.brand||(list[0]?list[0].brand:NEWB);E.brandNew.value='';brandUI();
@@ -726,7 +729,8 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   o.dims=E.dimmode.value==='published'?[n('dh'),n('dw'),n('dd')]:E.dimmode.value;if(Array.isArray(o.dims)&&o.dims.some(v=>v===undefined))o.dims=undefined;
   o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
   const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');if(o.fuel==='gas'&&t('propane'))o.propane=t('propane');
-  for(const k of['flameLength','flameWidth','overfire'])if(E[k].value!=='')o[k]=Number(E[k].value);
+  for(const k of['overfire'])if(E[k].value!=='')o[k]=Number(E[k].value);
+  {const mc=['mcL','mcW','mcH'].map(k=>E[k].value);if(mc.some(v=>v!==''))o.minChamber=mc.map(v=>v===''?NaN:Number(v))} // all three, or the check says which is missing
   const td=t('turndown');if(td){const m=/^(\d+(?:\.\d+)?)\s*(?::\s*1)?$/.exec(td);o.turndown=m?Number(m[1]):td}
   if(E.stepDown.checked)o.stepDown=true;const hz=[...f.querySelectorAll('[name=hz50]:checked')].map(c=>c.value).filter(v=>o.power.includes(v));if(hz.length)o.hz50=hz;
   const ap=[...f.querySelectorAll('[name=approvals]:checked')].map(x=>x.value);if(ap.length||E.apNone.checked)o.approvals=ap; // none ticked = not entered yet
@@ -736,7 +740,7 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   if(E.parts.value)o.parts=E.parts.value;if(E.service.value)o.service=E.service.value;
   o.notes=t('notes');o.link=t('link');if(t('image'))o.image=t('image');
   for(const k of Object.keys(o))if(o[k]===undefined||o[k]==='')delete o[k];return o}
-const LBL={name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants'};
+const LBL={name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
 const nice=m=>{let k=m.match(/^Missing "(\w+)"$/);if(k)return`${LBL[k[1]]||k[1]}: required`;k=m.match(/^(\w+):(.*)$/);return k&&LBL[k[1]]?LBL[k[1]]+':'+k[2]:m};
 const showMsg=(el,kind,html)=>{el.className='msg '+kind;el.innerHTML=html;el.hidden=false};
 f.onsubmit=async e=>{e.preventDefault();const b=read();const errs=S.check(b);

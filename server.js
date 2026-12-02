@@ -474,7 +474,7 @@ function dataCheck() {
   add('Burners', 'warn', 'No photo', list.filter(b => !b.image).map(nm), 'Add a photo in the Burners tab.');
   add('Burners', 'warn', 'No dimensions', list.filter(b => !Array.isArray(b.dims)).map(b => nm(b) + (typeof b.dims === 'string' && b.dims ? ` (${b.dims})` : '')), 'Add L × W × H in the Burners tab, so the "Fits in" filters can use it.');
   add('Burners', 'info', 'No air tube lengths for the RFQ dropdown', list.filter(b => b.fuel === 'oil' && !(Array.isArray(b.airTubes) && b.airTubes.length)).map(nm), 'Add the available lengths in the Burners tab.');
-  add('Burners', 'info', 'No flame size', list.filter(b => b.flameLength == null && b.flameWidth == null).map(nm), 'Add flame length and width, so the "Flame must fit" filter can use it.');
+  add('Burners', 'info', 'No minimum chamber size', list.filter(b => !Array.isArray(b.minChamber)).map(nm), 'Add the minimum chamber size at max rate (L × W × H) in the Burners tab, so the Combustion chamber size filter can use it.');
   add('Burners', 'warn', 'No product page link', list.filter(b => !b.link).map(nm), 'Add the product page in the Burners tab.');
   const xs = getXref();
   add('Cross-reference', 'error', 'Points at a burner that’s no longer in the matrix', xs.filter(x => x.to.some(k => !keys.has(k))).map(x => `${x.brand} ${x.model} → ${x.to.filter(k => !keys.has(k)).join(', ')}`), 'Edit the entry in the Cross-reference tab.');
@@ -1364,6 +1364,15 @@ function migrate() {
     const err = n ? saveBurners(list, 'system', 'Removed power notes and air tube / insertion text; 50 Hz set per supply') : null;
     if (err) { console.warn('Burner clean-up skipped:', err.join('; ')); return; }
     const s3 = getSettings(); s3.migrations = [...d2, 'drop-powertext-airtube']; writeJSON(F.settings, s3);
+  }
+  // flame length / width were replaced by the minimum chamber size at max rate (L × W × H)
+  const d3 = Array.isArray(getSettings().migrations) ? getSettings().migrations : [];
+  if (!d3.includes('drop-flame-size')) {
+    const list = getBurners(); let n = 0;
+    for (const b of list) for (const k of ['flameLength', 'flameWidth']) if (k in b) { delete b[k]; n++; }
+    const err = n ? saveBurners(list, 'system', 'Removed flame length / width (replaced by minimum chamber size at max rate)') : null;
+    if (err) { console.warn('Flame size clean-up skipped:', err.join('; ')); return; }
+    const s4 = getSettings(); s4.migrations = [...d3, 'drop-flame-size']; writeJSON(F.settings, s4);
   }
 }
 try { migrate(); } catch (e) { console.error('Data update failed:', e.message); }
