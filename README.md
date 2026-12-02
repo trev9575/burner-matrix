@@ -218,11 +218,12 @@ first, then *Not in a range*; the rating shows as a tag before the burner's name
 table with the range's name (with a required rate entered, only ranges that contain it). A burner can be in several
 ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it in its ranges.
 
-**50 Hz and approvals.** In Admin → Burners, tick *50 Hz available* under Power available, and the burner's approvals
+**50 Hz and approvals.** In Admin → Burners, tick *also 50 Hz* under 120 VAC and/or 208-240 VAC 1P, and the burner's approvals
 (*UL Listed*, *UL Recognized*, *CSA*, *Mass Code Approved*, or *None of these*; ticking UL Listed unticks UL Recognized and the
-other way round, here and in the matrix filter). 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so in admin
-it sits under the voltages and needs 120 VAC or 208-240 VAC 1P ticked. On the matrix, *50 Hz power* appears under the voltages
-once 120 VAC or 208-240 VAC 1P is ticked, and then shows only burners available for 50 Hz (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
+other way round, here and in the matrix filter). 50 Hz is set per supply: each *also 50 Hz* box sits
+under its voltage and works only while that voltage is ticked. On the matrix, *120 V 50 Hz* and *240 V 50 Hz* appear under
+the voltages once 120 VAC or 208-240 VAC 1P is ticked; ticking one means that supply on site is 50 Hz, so a burner only
+counts on it if it's 50 Hz there too (unpowered burners always show). *Approvals* has the three boxes, with *UL Listed*
 ticked by default; a burner must have every ticked approval. A burner whose approvals haven't been entered is hidden
 whenever an approval is ticked (Data check warns about them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
 
@@ -283,10 +284,8 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `min`, `max` | Firing range: **GPH** for oil, **MBH** for gas |
 | `power` | Any of `"12 VDC"`, `"24 VDC"`, `"120 VAC"`, `"208-240 VAC 1P"`, `"208-240 VAC 3P"`, `"480 VAC 3P"`, `"no power"` |
 | `powerStd` | Optional. Which `power` value is standard; shown as a **Std** tag |
-| `powerText` | Reference notes on the electrical options (not shown in the table) |
 | `modes` | Any of `"on/off"`, `"low-high-low"`, `"modulating"` |
 | `dims` | `[height, width, length]` in inches (stored in that order; shown everywhere as L × W × H), or `"spec sheet"`, or `"not published"` |
-| `airTube` | Air tube lengths or insertion |
 | `applications` | Any of `"residential"`, `"light commercial"`, `"commercial/industrial"`, `"pressure washers/road equipment"`, `"oil-to-gas conversion"`, `"ovens/process"` |
 | `notes` | Short selling note |
 | `link` | `https://` product page |
@@ -299,7 +298,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `airTubes` | Optional. Air tube lengths you can order, in inches (decimals OK), e.g. `["6", "7.5", "9"]`. Picked in admin from a dropdown of every length used on any burner, or added there. The RFQ's Air Tube Length becomes a dropdown of these plus “Other (see notes)” |
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |
-| `hz50` | Optional. `true` = its 120 VAC / 208-240 VAC 1P supply is also available at 50 Hz (admin checkbox *also 50 Hz*; needs one of those voltages) |
+| `hz50` | Optional. Which of its supplies also come in 50 Hz: any of `"120 VAC"`, `"208-240 VAC 1P"` (each must be in `power`). Older saves with `true` are converted at start-up |
 | `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"CSA"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |
 | `biofuel` | Optional. Fuel ratings, comma-separated, picked in admin from `#2`, `B20`, `B100`, `R100` (e.g. `"B20, B100, R100"`; every oil burner has B20) |
 | `propane` | Optional. e.g. `"Conversion kit"` |

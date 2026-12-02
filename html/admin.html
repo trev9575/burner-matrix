@@ -63,6 +63,10 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .items button.oil b{color:var(--red)}.items button.gas b{color:var(--gas)}
 .items button[aria-current=true]{background:#fde3e5}
 .form{display:grid;gap:14px}
+.bsec{display:grid;gap:10px;border-top:1px solid var(--rule);padding-top:12px}.bsec>h3{margin:0;font-size:15px}.bsec>h3 .u{font-weight:400;font-size:12.5px}
+.pwr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px;background:#f7f7f4;border-radius:4px;padding:12px}.pwr .sl{font-weight:700;font-size:13.5px;margin-bottom:4px}
+@media(max-width:700px){.pwr{grid-template-columns:minmax(0,1fr)}}
+.hzc{margin:-2px 0 4px 26px;font-size:12.5px;min-height:26px}.hzc.off{opacity:.4}
 .form .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .pic{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .pic img{width:120px;height:120px;object-fit:contain;background:#fff;border:1px solid var(--rule);border-radius:4px}
@@ -161,24 +165,41 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div id="none" class="empty">Pick a burner on the left to edit it, or click <b>+ Add</b>.</div>
         <form id="bf" class="form" hidden novalidate>
           <div class="head"><h2 id="ft"></h2><span class="dirty" id="dirty" hidden>Unsaved changes</span></div>
-          <div class="grid">
+          <section class="bsec"><h3>Basics</h3>
+            <div class="grid">
             <label class="f">Model name<input type="text" name="name"></label>
             <div class="f" style="display:flex;flex-direction:column;gap:4px"><label class="f" for="bsel">Brand</label><select name="brandSel" id="bsel"></select><input type="text" name="brandNew" id="bnew" placeholder="New brand name" aria-label="New brand name" hidden></div>
             <label class="f">Fuel<select name="fuel"><option value="oil">Oil</option><option value="gas">Gas</option></select></label>
             <label class="f"><span>Min firing rate <span class="u un">GPH</span></span><input type="number" name="min" step="any" min="0"></label>
             <label class="f"><span>Max firing rate <span class="u un">GPH</span></span><input type="number" name="max" step="any" min="0"></label>
             <label class="f">Link to product page<input type="url" name="link" placeholder="https://"></label>
-          </div>
-          <div class="box">
-            <fieldset><legend>Power available</legend><div id="f-power"></div>
-              <label class="chk" id="hzw" style="margin:2px 0 0 26px;font-size:13px"><input type="checkbox" name="hz50"> also 50 Hz <span class="u">(120 V / 240 V 1P)</span></label></fieldset>
-            <fieldset><legend>Firing modes</legend><div id="f-modes"></div></fieldset>
-            <fieldset><legend>Applications</legend><div id="f-apps"></div></fieldset>
-          </div>
-          <div class="grid">
-            <label class="f"><span>Standard supply <span class="u">optional, shows a Std tag</span></span><select name="powerStd"><option value="">None</option></select></label>
-            <label class="f"><span>Power notes <span class="u">reference only</span></span><input type="text" name="powerText"></label>
-            <label class="f">Air tube / insertion<input type="text" name="airTube"></label>
+            </div>
+          </section>
+          <section class="bsec"><h3>Power</h3>
+            <div class="pwr"><div><div class="sl">Power available</div><div id="f-power"></div></div>
+              <div style="display:grid;gap:10px;align-content:start">
+                <label class="f"><span>Standard supply <span class="u">optional, shows a Std tag</span></span><select name="powerStd"><option value="">None</option></select></label>
+                <label class="chk" style="align-items:flex-start"><input type="checkbox" name="stepDown" style="margin-top:3px"><span><b>Step-down transformer warning</b><br><span class="u">When a rep starts an RFQ for this burner with only voltages above 120 V selected (and not 120 VAC), warn that a step-down transformer is needed if 120 VAC isn't available at the site, which adds cost.</span></span></label>
+              </div></div>
+          </section>
+          <section class="bsec"><h3>Firing and use</h3>
+            <div class="box">
+              <fieldset><legend>Firing modes</legend><div id="f-modes"></div></fieldset>
+              <fieldset><legend>Applications</legend><div id="f-apps"></div></fieldset>
+            </div>
+            <div class="grid">
+            <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Fuel ratings <span class="u">optional, pick any</span></span>
+              <details class="ms" id="fuelms"><summary id="fuelsum">None</summary><div id="fuelopts"></div></details></div>
+            <label class="f" id="lpw"><span>Propane / LP <span class="u">optional, gas only</span></span><input type="text" name="propane" placeholder="e.g. Conversion kit"></label>
+            </div>
+          </section>
+          <section class="bsec"><h3>Approvals <span class="u">reps can filter on these; leave all unticked if you don't know yet</span></h3>
+            <div class="row" id="f-appr"></div>
+            <label class="chk" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:6px"><input type="checkbox" name="varOn"> <span><b>Sold in UL variants</b> <span class="u">the same model comes UL Listed, UL Recognized and/or non-UL, on different voltages. Only shown here; the matrix shows one burner and uses these for its UL + voltage filters.</span></span></label>
+            <div id="vars" class="vars" hidden></div>
+          </section>
+          <section class="bsec"><h3>Air tube and chassis</h3>
+            <div class="grid">
             <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Available air tube lengths <span class="u">optional, inches; becomes a dropdown on the RFQ</span></span>
               <details class="ms" id="tubems"><summary id="tubesum">None</summary><div>
                 <div id="tubeopts"></div>
@@ -186,13 +207,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
                 <div class="u" id="tubeerr" hidden style="color:#b3141f;margin-top:4px"></div>
               </div></details>
               <label class="tubestd"><span>Standard length <span class="u">optional</span></span><select name="airTubeStd"><option value="">None</option></select></label></div>
-          </div>
-          <label class="chk" style="align-items:flex-start"><input type="checkbox" name="stepDown" style="margin-top:3px"><span><b>Step-down transformer warning</b><br><span class="u">When a rep starts an RFQ for this burner with only voltages above 120 V selected (and not 120 VAC), warn that a step-down transformer is needed if 120 VAC isn't available at the site, which adds cost.</span></span></label>
-          <fieldset><legend>Approvals <span class="u">reps can filter on these; leave all unticked if you don't know yet</span></legend>
-            <div class="row" id="f-appr"></div>
-            <label class="chk" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:6px"><input type="checkbox" name="varOn"> <span><b>Sold in UL variants</b> <span class="u">the same model comes UL Listed, UL Recognized and/or non-UL, on different voltages. Only shown here; the matrix shows one burner and uses these for its UL + voltage filters.</span></span></label>
-            <div id="vars" class="vars" hidden></div>
-          </fieldset>
+            </div>
           <fieldset><legend>Chassis dimensions</legend>
             <div class="row">
               <label class="chk"><input type="radio" name="dimmode" value="published"> Published (inches)</label>
@@ -201,30 +216,28 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
             </div>
             <div class="row" id="dims" style="max-width:420px;margin-top:6px;flex-wrap:nowrap"><label class="dimf"><input type="number" name="dd" step="any" min="0" placeholder="Length"><span>Length (in)</span></label><label class="dimf"><input type="number" name="dw" step="any" min="0" placeholder="Width"><span>Width (in)</span></label><label class="dimf"><input type="number" name="dh" step="any" min="0" placeholder="Height"><span>Height (in)</span></label></div>
           </fieldset>
-          <div class="grid">
-            <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Fuel ratings <span class="u">optional, pick any</span></span>
-              <details class="ms" id="fuelms"><summary id="fuelsum">None</summary><div id="fuelopts"></div></details></div>
-            <label class="f" id="lpw"><span>Propane / LP <span class="u">optional, gas only</span></span><input type="text" name="propane" placeholder="e.g. Conversion kit"></label>
-          </div>
-          <fieldset><legend>Combustion specs <span class="u">optional — used by the flame, turndown and overfire filters</span></legend>
+          </section>
+          <section class="bsec"><h3>Combustion specs <span class="u">optional — used by the flame, turndown and overfire filters</span></h3>
             <div class="grid">
               <label class="f"><span>Flame length <span class="u">in</span></span><input type="number" name="flameLength" step="any" min="0"></label>
               <label class="f"><span>Flame width / diameter <span class="u">in</span></span><input type="number" name="flameWidth" step="any" min="0"></label>
               <label class="f"><span>Turndown ratio <span class="u">e.g. 8:1 or 8; blank for on/off</span></span><input type="text" name="turndown" inputmode="decimal" placeholder="e.g. 8:1" autocomplete="off"></label>
               <label class="f"><span>Max overfire pressure <span class="u">in. WC</span></span><input type="number" name="overfire" step="any" min="0"></label>
             </div>
-          </fieldset>
-          <div class="grid">
+          </section>
+          <section class="bsec"><h3>Sales</h3>
+            <div class="grid">
             <label class="f">Aftermarket part availability<select name="parts"><option value="">Not set</option><option value="best">Best</option><option value="good">Good</option><option value="bad">Bad</option></select></label>
             <label class="f">Ease of service<select name="service"><option value="">Not set</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
-          </div>
-          <label class="f">Selling note<textarea name="notes"></textarea></label>
-          <fieldset><legend>Photo</legend>
+            </div>
+            <label class="f">Selling note<textarea name="notes"></textarea></label>
+          </section>
+          <section class="bsec"><h3>Photo</h3>
             <div class="pic"><img id="pimg" alt=""><div style="display:grid;gap:8px;flex:1;min-width:220px">
               <input type="file" id="pfile" accept="image/jpeg,image/png,image/webp" aria-label="Upload photo">
               <label class="f"><span>or photo address <span class="u">https://… or photos/…</span></span><input type="text" name="image"></label>
             </div></div>
-          </fieldset>
+          </section>
           <div class="row">
             <button class="btn pri" type="submit">Save</button>
             <button class="btn" type="button" id="dup">Duplicate</button>
@@ -515,12 +528,12 @@ addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='
 /* ---------- editor ---------- */
 const f=$('bf'),E=f.elements;
 $('f-appr').innerHTML=S.APPROVALS.map(t=>`<label class="chk"><input type="checkbox" name="approvals" value="${t}"> ${t}</label>`).join('')+'<label class="chk"><input type="checkbox" name="apNone"> None of these</label>';
-$('f-power').innerHTML=S.POWER.map(t=>`<label class="chk"><input type="checkbox" name="power" value="${t}"> ${t}</label>`).join('');
+$('f-power').innerHTML=S.POWER.map(t=>`<label class="chk"><input type="checkbox" name="power" value="${t}"> ${t}</label>`+(S.HZ50.includes(t)?`<label class="chk hzc off"><input type="checkbox" name="hz50" value="${t}" disabled> also 50 Hz</label>`:'')).join('');
 $('f-modes').innerHTML=S.MODES.map(t=>`<label class="chk"><input type="checkbox" name="modes" value="${t}"> ${t}</label>`).join('');
 $('f-apps').innerHTML=S.APPS.map(t=>`<label class="chk"><input type="checkbox" name="applications" value="${t}"> ${t}</label>`).join('');
 E.powerStd.innerHTML+=S.POWER.map(t=>`<option value="${t}">${t}</option>`).join('');
-const HZP=['120 VAC','208-240 VAC 1P'],hzOK=()=>[...f.querySelectorAll('[name=power]:checked')].some(c=>HZP.includes(c.value));
-const hzUI=()=>{const ok=hzOK();E.hz50.disabled=!ok;$('hzw').style.opacity=ok?'':'.45';$('hzw').title=ok?'':'Tick 120 VAC or 208-240 VAC 1P first'};
+// each 50 Hz box belongs to its voltage (120 VAC, 208-240 VAC 1P) and only works while that voltage is ticked
+const hzUI=()=>f.querySelectorAll('[name=hz50]').forEach(c=>{const on=!!f.querySelector(`[name=power][value="${c.value}"]:checked`);c.disabled=!on;if(!on)c.checked=false;c.parentNode.classList.toggle('off',!on)});
 // a burner is UL Listed or UL Recognized, never both: ticking one unticks the other
 const ulUI=e=>{const b=n=>f.querySelector(`[name=approvals][value="${n}"]`),l=b('UL Listed'),r=b('UL Recognized');
   if(e&&e.target.checked){if(e.target===l)r.checked=false;if(e.target===r)l.checked=false}};
@@ -541,11 +554,11 @@ const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'n
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
 function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true;f.hidden=false;$('delc').hidden=true;$('fmsg').hidden=true;
   f.reset();const o=b||{fuel:'oil',power:[],modes:[],applications:[],dims:'not published'};
-  for(const k of['name','fuel','min','max','link','powerText','airTube','propane','notes','image','flameLength','flameWidth','turndown','overfire','parts','service'])E[k].value=o[k]??'';
+  for(const k of['name','fuel','min','max','link','propane','notes','image','flameLength','flameWidth','turndown','overfire','parts','service'])E[k].value=o[k]??'';
   if(typeof o.turndown==='number')E.turndown.value=o.turndown+':1';
   if(isCopy)E.name.value=o.name+' (copy)';
   fuelOpts(o.biofuel);brandOpts(o.brand);E.brandSel.value=o.brand||(list[0]?list[0].brand:NEWB);E.brandNew.value='';brandUI();
-  E.powerStd.value=o.powerStd||'';E.stepDown.checked=o.stepDown===true;E.hz50.checked=o.hz50===true;E.apNone.checked=Array.isArray(o.approvals)&&!o.approvals.length;tubeOpts(o.airTubes,o.airTubeStd);
+  E.powerStd.value=o.powerStd||'';E.stepDown.checked=o.stepDown===true;const hz=o.hz50===true?S.HZ50:Array.isArray(o.hz50)?o.hz50:[];f.querySelectorAll('[name=hz50]').forEach(c=>c.checked=hz.includes(c.value));E.apNone.checked=Array.isArray(o.approvals)&&!o.approvals.length;tubeOpts(o.airTubes,o.airTubeStd);
   for(const [n,arr] of[['power',o.power],['modes',o.modes],['applications',o.applications],['approvals',o.approvals]])f.querySelectorAll(`[name=${n}]`).forEach(c=>c.checked=(arr||[]).includes(c.value));
   const pub=Array.isArray(o.dims);E.dimmode.value=pub?'published':(o.dims||'not published');
   E.dh.value=pub?o.dims[0]:'';E.dw.value=pub?o.dims[1]:'';E.dd.value=pub?o.dims[2]:'';
@@ -556,14 +569,14 @@ f.addEventListener('input',e=>{dirty=true;$('dirty').hidden=false;if(e.target===
 f.addEventListener('change',e=>{if(e.target.name==='power'){hzUI();varsUI()}if(e.target.name==='varOn')varsUI();if(e.target.name==='varUl'){e.target.closest('.varr').classList.toggle('off',!e.target.checked);varSync()}if(e.target.name==='approvals')ulUI(e);if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
 function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Number(E[k].value),o={};
   o.name=t('name');o.brand=E.brandSel.value===NEWB?t('brandNew'):E.brandSel.value;o.fuel=E.fuel.value;o.min=n('min');o.max=n('max');
-  o.power=[...f.querySelectorAll('[name=power]:checked')].map(x=>x.value);if(E.powerStd.value)o.powerStd=E.powerStd.value;o.powerText=t('powerText');
+  o.power=[...f.querySelectorAll('[name=power]:checked')].map(x=>x.value);if(E.powerStd.value)o.powerStd=E.powerStd.value;
   o.modes=[...f.querySelectorAll('[name=modes]:checked')].map(x=>x.value);
   o.dims=E.dimmode.value==='published'?[n('dh'),n('dw'),n('dd')]:E.dimmode.value;if(Array.isArray(o.dims)&&o.dims.some(v=>v===undefined))o.dims=undefined;
-  o.airTube=t('airTube');o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
+  o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
   const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');if(o.fuel==='gas'&&t('propane'))o.propane=t('propane');
   for(const k of['flameLength','flameWidth','overfire'])if(E[k].value!=='')o[k]=Number(E[k].value);
   const td=t('turndown');if(td){const m=/^(\d+(?:\.\d+)?)\s*(?::\s*1)?$/.exec(td);o.turndown=m?Number(m[1]):td}
-  if(E.stepDown.checked)o.stepDown=true;if(E.hz50.checked&&hzOK())o.hz50=true;
+  if(E.stepDown.checked)o.stepDown=true;const hz=[...f.querySelectorAll('[name=hz50]:checked')].map(c=>c.value).filter(v=>o.power.includes(v));if(hz.length)o.hz50=hz;
   const ap=[...f.querySelectorAll('[name=approvals]:checked')].map(x=>x.value);if(ap.length||E.apNone.checked)o.approvals=ap; // none ticked = not entered yet
   if(E.varOn.checked){const st=varState();o.variants=S.UL_CLASSES.filter(u=>st[u]&&st[u].on).map(u=>({ul:u,power:o.power.filter(p=>st[u].p.includes(p))}));
     o.approvals=[...o.variants.map(v=>v.ul).filter(u=>u!=='Non-UL'),...ap.filter(a=>!/^UL /.test(a))]} // variants decide UL; approvals are known

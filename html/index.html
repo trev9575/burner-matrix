@@ -497,7 +497,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     </fieldset>
     <fieldset><legend>Brand</legend><div class="seg" id="f-brand"></div></fieldset>
     <fieldset><legend>Firing mode</legend><div class="seg" id="f-mode"></div></fieldset>
-    <fieldset class="f-power"><legend>Power available</legend><div id="f-volt" class="chips"></div><div class="hzrow" id="hzw" hidden><span class="hzarr" aria-hidden="true"></span><label class="chk hzsub" title="The 120 V / 208-240 V single-phase supply on site is 50 Hz"><input type="checkbox" id="hz50"> 50 Hz</label><span class="hzt">supply frequency</span></div><p class="hint">Tick every supply on site.</p></fieldset>
+    <fieldset class="f-power"><legend>Power available</legend><div id="f-volt" class="chips"></div><div class="hzrow" id="hzw" hidden><span class="hzarr" aria-hidden="true"></span><label class="chk hzsub" data-hzw="120" title="The 120 V supply on site is 50 Hz"><input type="checkbox" data-hz="120"> 120 V 50 Hz</label><label class="chk hzsub" data-hzw="240" title="The 208-240 V single-phase supply on site is 50 Hz"><input type="checkbox" data-hz="240"> 240 V 50 Hz</label></div><p class="hint">Tick every supply on site.</p></fieldset>
     <fieldset><legend>Approvals</legend><div id="f-appr" class="chips"></div></fieldset>
     <fieldset><legend>Application</legend>
       <select id="app"><option value="">Any application</option></select></fieldset>
@@ -774,7 +774,7 @@ const PW={'12 VDC':'12dc','24 VDC':'24dc','120 VAC':'120','208-240 VAC 1P':'240'
 const MW={'on/off':'onoff','low-high-low':'hilo','modulating':'mod'};
 const AW={'residential':'res','light commercial':'lc','commercial/industrial':'ci','pressure washers/road equipment':'mob','oil-to-gas conversion':'conv','ovens/process':'proc'};
 // readable burners.json entry -> internal record
-const toRec=o=>({fl:o.flameLength??null,fw:o.flameWidth??null,td:o.turndown??(o.modes.length===1&&o.modes[0]==='on/off'?1:null),tdx:o.turndown==null,op:o.overfire??null,parts:o.parts||null,svc:o.service||null,img:o.image||null,std:o.powerStd?PW[o.powerStd]:null,n:o.name,b:o.brand,f:o.fuel,lo:o.min,hi:o.max,v:o.power.map(x=>PW[x]),vt:o.powerText,m:o.modes.map(x=>MW[x]),dim:Array.isArray(o.dims)?o.dims:o.dims==='spec sheet'?'spec':null,tube:o.airTube,a:o.applications.map(x=>AW[x]),bio:o.biofuel,lp:o.propane,disc:!!o.discontinued,sd:o.stepDown===true,hz50:o.hz50===true,ap:Array.isArray(o.approvals)?[...o.approvals].sort((a,b)=>BurnerSchema.APPROVALS.indexOf(a)-BurnerSchema.APPROVALS.indexOf(b)):null,vars:Array.isArray(o.variants)?o.variants.map(v=>({ul:v.ul,v:v.power.map(p=>PW[p])})):null,tubes:Array.isArray(o.airTubes)?o.airTubes:[],tubeStd:o.airTubeStd||'',note:o.notes,u:o.link,raw:o});
+const toRec=o=>({fl:o.flameLength??null,fw:o.flameWidth??null,td:o.turndown??(o.modes.length===1&&o.modes[0]==='on/off'?1:null),tdx:o.turndown==null,op:o.overfire??null,parts:o.parts||null,svc:o.service||null,img:o.image||null,std:o.powerStd?PW[o.powerStd]:null,n:o.name,b:o.brand,f:o.fuel,lo:o.min,hi:o.max,v:o.power.map(x=>PW[x]),vt:o.powerText,m:o.modes.map(x=>MW[x]),dim:Array.isArray(o.dims)?o.dims:o.dims==='spec sheet'?'spec':null,tube:o.airTube,a:o.applications.map(x=>AW[x]),bio:o.biofuel,lp:o.propane,disc:!!o.discontinued,sd:o.stepDown===true,hz50:(o.hz50===true?o.power.filter(p=>BurnerSchema.HZ50.includes(p)):Array.isArray(o.hz50)?o.hz50:[]).map(p=>PW[p]),ap:Array.isArray(o.approvals)?[...o.approvals].sort((a,b)=>BurnerSchema.APPROVALS.indexOf(a)-BurnerSchema.APPROVALS.indexOf(b)):null,vars:Array.isArray(o.variants)?o.variants.map(v=>({ul:v.ul,v:v.power.map(p=>PW[p])})):null,tubes:Array.isArray(o.airTubes)?o.airTubes:[],tubeStd:o.airTubeStd||'',note:o.notes,u:o.link,raw:o});
 let D=[],RAW=[],PREV=[];
 const APPS={res:'Residential heating',lc:'Light commercial',ci:'Commercial / industrial',mob:'Pressure washers / road equipment',conv:'Oil-to-gas conversion',proc:'Ovens & process heat'};
 const VOLTS={'12dc':'12 VDC','24dc':'24 VDC','120':'120 VAC','240':'208-240 VAC 1P','3p240':'208-240 VAC 3P','3p480':'480 VAC 3P'};
@@ -806,7 +806,7 @@ function grpScale(xs,f){const U=v=>f==='oil'?v/G:v,lo=Math.min(...xs.map(x=>U(mb
   return{l0:Math.log10(a),l1:Math.log10(b),ticks:st.filter(t=>t>=a*.999&&t<=b*1.001).map(t=>+t.toPrecision(3))}}
 const $=id=>document.getElementById(id);
 const VOLTS0={'12dc':1,'24dc':1,'120':1,'240':1,'3p240':1,'3p480':1};
-const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',fl:'',fw:'',td:'',op:'',unks:true,hz50:false,appr:['ul']};
+const DEF={fuel:'all',brand:'all',rate:'',unit:'gph',volt:[],mode:'any',app:'',maxh:'',maxw:'',unk:true,bio:false,only:null,onlyLbl:'',onlyKind:'',fl:'',fw:'',td:'',op:'',unks:true,hz50:[],appr:['ul']};
 let S=JSON.parse(JSON.stringify(DEF));try{localStorage.removeItem('burnerSel2')}catch(e){}
 const save=()=>{};
 const seg=(el,opts,key)=>{$(el).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${t}</button>`).join('');$(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;if(key==='fuel')fuelUnit();sync();}};
@@ -828,12 +828,11 @@ const pass=(x,st)=>{const S=st||curS();
   if(S.only&&!S.only.includes((x.b+'|'+x.n).toLowerCase()))return false;
   if(S.fuel!=='all'&&x.f!==S.fuel)return false;
   if(S.brand!=='all'&&x.b!==S.brand)return false;
-  if(S.volt.length&&!x.v.includes('none')&&!S.volt.some(v=>x.v.includes(v)))return false;
-  if(S.hz50&&!x.hz50&&!x.v.includes('none'))return false;
+  if(S.volt.length&&!x.v.includes('none')&&!S.volt.some(v=>x.v.includes(v)&&(!S.hz50.includes(v)||x.hz50.includes(v))))return false; // a 50 Hz supply needs the burner's 50 Hz version
   if(S.appr.length&&!(x.ap&&S.appr.every(k=>x.ap.includes(APPR[k]))))return false; // must have every ticked approval; not entered yet = hidden
   // UL variants (same model, different voltages per UL class): the ticked UL class and a ticked voltage must come in the same variant
   if(x.vars){const ul=S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':null,c=ul?x.vars.filter(v=>v.ul===ul):x.vars;
-    if(!c.length)return false;if(S.volt.length&&!c.some(v=>S.volt.some(s=>v.v.includes(s))))return false}
+    if(!c.length)return false;if(S.volt.length&&!c.some(v=>S.volt.some(s=>v.v.includes(s)&&(!S.hz50.includes(s)||x.hz50.includes(s)))))return false}
   if(S.mode!=='any'&&!x.m.includes(S.mode))return false;
   if(S.app&&!x.a.includes(S.app))return false;
   if(S.bio&&!(x.bio&&/B\d|R\d/i.test(x.bio)))return false;
@@ -873,7 +872,7 @@ function render(){
         const rest=rows.filter(x=>!rs.some(q=>inRange(x,q)));return secs+(rest.length?sec('Not in a range','','',rest,null):'')})()}</div>`}).join('')
     :'<div class="empty">No burner meets every filter. Loosen the footprint or power limits, or check the firing rate unit.</div>';
   $('tb').innerHTML=list.map(x=>{const fz=fit(x,r);const d=Array.isArray(x.dim)?dimLWH(x):x.dim==='spec'?'See spec sheet':'Not published';
-    return`<tr id="r-${x.n.replace(/\W/g,'')}" class="${fz==='edge'?'edge':''}"><td><b class="nm-${x.f}"><a class="bn" href="${esc(x.u)}"${x.img?` data-img="${esc(x.img)}"`:''} target="_blank" rel="noopener">${esc(x.n)}</a></b><br><span class="note">${esc(x.b)}${x.disc?' · discontinued':''}${x.prev?' · <b class=pv>preview, not saved</b>':''}</span>${rangesFor(x).map(q=>`<div class="trng">${tierTag(tierIn(x,q))}<span class="note">${esc(q.name)}</span></div>`).join('')}<br><button type="button" class="rfqb" data-k="${esc((x.b+'|'+x.n).toLowerCase())}">Create RFQ</button> <button type="button" class="rfqb shb" data-share="${esc((x.b+'|'+x.n).toLowerCase())}" title="Text or email this burner's specs, or download a spec sheet">Share</button></td><td><span class="fuel ${x.f}">${x.f==='oil'?'Oil':'Gas'}</span>${x.bio?`<br><span class="tag">${esc(x.bio)}</span>`:''}${x.lp?`<br><span class="tag">LP: ${esc(x.lp)}</span>`:''}</td><td class="n">${fmt(x)}${sub(x)?`<br><span class="note">${sub(x)}</span>`:''}${fz==='ok'?`<br><span class="fit ok">Sweet spot</span>`:fz==='edge'?`<br><span class="fit edge">${where(x,r)==='max'?`Near MAX · ${pctOf(x,r)}% of max`:`Near MIN · ${Math.round((r/mb(x)[0]-1)*100)}% above min`}</span>`:''}</td><td><div class="pws">${['12dc','24dc','120','240','3p240','3p480','none'].filter(k=>x.v.includes(k)).map(k=>`<span class="pw ${PCH[k][1]}">${PCH[k][0]}${x.std===k&&x.v.length>1?' <i>Std</i>':''}</span>`).join('')}</div>${x.hz50?'<div class="note" style="margin-top:3px">Also 50 Hz</div>':''}</td><td>${x.ap?x.ap.length?x.ap.map(a=>`<span class="tag">${esc(a)}</span>`).join(''):'<span class="note">None</span>':NS}</td><td>${x.m.map(m=>`<span class="tag">${MODES[m]}</span>`).join('')}</td><td class="n">${x.fl!=null||x.fw!=null?`${x.fl!=null?n2(x.fl):'?'} × ${x.fw!=null?n2(x.fw):'?'}`:NS}</td><td class="n">${x.td!=null?(x.td===1&&x.tdx?'':n2(x.td)+':1'):NS}</td><td class="n">${x.op!=null?'up to '+n2(x.op):NS}</td><td>${x.parts?`<span class="rate p-${x.parts}">${CAP(x.parts)}</span>`:'<span class="note" style="white-space:nowrap">Not set</span>'}</td><td>${x.svc?`<span class="rate s-${x.svc}">${CAP(x.svc)}</span>`:'<span class="note" style="white-space:nowrap">Not set</span>'}</td><td class="n">${d}</td><td>${x.a.map(a=>`<span class="tag">${APPS[a]}</span>`).join('')}</td><td>${esc(x.note)}</td></tr>`}).join('');
+    return`<tr id="r-${x.n.replace(/\W/g,'')}" class="${fz==='edge'?'edge':''}"><td><b class="nm-${x.f}"><a class="bn" href="${esc(x.u)}"${x.img?` data-img="${esc(x.img)}"`:''} target="_blank" rel="noopener">${esc(x.n)}</a></b><br><span class="note">${esc(x.b)}${x.disc?' · discontinued':''}${x.prev?' · <b class=pv>preview, not saved</b>':''}</span>${rangesFor(x).map(q=>`<div class="trng">${tierTag(tierIn(x,q))}<span class="note">${esc(q.name)}</span></div>`).join('')}<br><button type="button" class="rfqb" data-k="${esc((x.b+'|'+x.n).toLowerCase())}">Create RFQ</button> <button type="button" class="rfqb shb" data-share="${esc((x.b+'|'+x.n).toLowerCase())}" title="Text or email this burner's specs, or download a spec sheet">Share</button></td><td><span class="fuel ${x.f}">${x.f==='oil'?'Oil':'Gas'}</span>${x.bio?`<br><span class="tag">${esc(x.bio)}</span>`:''}${x.lp?`<br><span class="tag">LP: ${esc(x.lp)}</span>`:''}</td><td class="n">${fmt(x)}${sub(x)?`<br><span class="note">${sub(x)}</span>`:''}${fz==='ok'?`<br><span class="fit ok">Sweet spot</span>`:fz==='edge'?`<br><span class="fit edge">${where(x,r)==='max'?`Near MAX · ${pctOf(x,r)}% of max`:`Near MIN · ${Math.round((r/mb(x)[0]-1)*100)}% above min`}</span>`:''}</td><td><div class="pws">${['12dc','24dc','120','240','3p240','3p480','none'].filter(k=>x.v.includes(k)).map(k=>`<span class="pw ${PCH[k][1]}">${PCH[k][0]}${x.std===k&&x.v.length>1?' <i>Std</i>':''}</span>`).join('')}</div>${x.hz50.length?`<div class="note" style="margin-top:3px">50 Hz: ${x.hz50.map(v=>v==='120'?'120 V':'240 V').join(', ')}</div>`:''}</td><td>${x.ap?x.ap.length?x.ap.map(a=>`<span class="tag">${esc(a)}</span>`).join(''):'<span class="note">None</span>':NS}</td><td>${x.m.map(m=>`<span class="tag">${MODES[m]}</span>`).join('')}</td><td class="n">${x.fl!=null||x.fw!=null?`${x.fl!=null?n2(x.fl):'?'} × ${x.fw!=null?n2(x.fw):'?'}`:NS}</td><td class="n">${x.td!=null?(x.td===1&&x.tdx?'':n2(x.td)+':1'):NS}</td><td class="n">${x.op!=null?'up to '+n2(x.op):NS}</td><td>${x.parts?`<span class="rate p-${x.parts}">${CAP(x.parts)}</span>`:'<span class="note" style="white-space:nowrap">Not set</span>'}</td><td>${x.svc?`<span class="rate s-${x.svc}">${CAP(x.svc)}</span>`:'<span class="note" style="white-space:nowrap">Not set</span>'}</td><td class="n">${d}</td><td>${x.a.map(a=>`<span class="tag">${APPS[a]}</span>`).join('')}</td><td>${esc(x.note)}</td></tr>`}).join('');
   const TH=[...document.querySelectorAll('#tbl thead th')].map(t=>t.dataset.t||t.textContent);$('tb').querySelectorAll('tr').forEach(tr=>[...tr.cells].forEach((c,i)=>c.dataset.l=TH[i]));
   facets();
   const xo=$('xonly');if(xo){const n=S.only?S.only.length:0;xo.hidden=!S.only;
@@ -888,7 +887,7 @@ function facets(){const ALL=D.concat(PREV);if(!ALL.length)return;const ok=p=>ALL
   // 120 VAC is never grayed: it tells us the site has 120 V, which also decides whether the step-down transformer warning shows
   $('f-volt').querySelectorAll('input[data-v]').forEach(i=>{const v=i.dataset.v,na=v!=='120'&&!S.volt.includes(v)&&!ALL.some(x=>x.v.includes(v)&&pass(x,{...S,volt:[v]})); // volt:[v] so a UL variant on another voltage doesn't count
     i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''});
-  {const i=$('hz50'),na=!S.hz50&&!ok({hz50:true});i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:''}
+  $('hzw').querySelectorAll('input').forEach(i=>{const v=i.dataset.hz,na=!S.hz50.includes(v)&&!ok({hz50:[...S.hz50,v]});i.disabled=na;i.parentNode.classList.toggle('na',na)});
   // UL Listed and UL Recognized swap (a burner is one or the other), so each is judged as if it replaced the other
   $('f-appr').querySelectorAll('input').forEach(i=>{const k=i.dataset.a,ot={ul:'ulr',ulr:'ul'}[k],na=!S.appr.includes(k)&&!ok({appr:[...S.appr.filter(x=>x!==ot),k]});
     i.disabled=na;i.parentNode.classList.toggle('na',na);i.parentNode.title=na?NA:ot?'UL Listed and UL Recognized: pick one or the other':''});
@@ -906,11 +905,12 @@ function sync(){
   save();render();
 }
 $('app').innerHTML+=Object.entries(APPS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
-// 50 Hz is an option of the 120 V / 208-240 V single-phase supply, so it only shows once one of those is ticked
+// 50 Hz is an option of the 120 V and the 208-240 V single-phase supply: each one's 50 Hz box shows once that supply is ticked
 const HZV=['120','240'];
-function hzUI(){const on=S.volt.some(v=>HZV.includes(v));if(!on)S.hz50=false;$('hzw').hidden=!on;$('hz50').checked=S.hz50}
+function hzUI(){S.hz50=S.hz50.filter(v=>S.volt.includes(v));$('hzw').hidden=!S.volt.some(v=>HZV.includes(v));
+  $('hzw').querySelectorAll('[data-hzw]').forEach(l=>{const v=l.dataset.hzw;l.hidden=!S.volt.includes(v);l.querySelector('input').checked=S.hz50.includes(v)})}
 $('f-volt').onchange=e=>{const v=e.target.dataset.v;S.volt=e.target.checked?[...S.volt,v]:S.volt.filter(x=>x!==v);hzUI();save();render()};
-$('hz50').onchange=e=>{S.hz50=e.target.checked;save();render()};
+$('hzw').onchange=e=>{const v=e.target.dataset.hz;if(!v)return;S.hz50=e.target.checked?[...S.hz50,v]:S.hz50.filter(x=>x!==v);save();render()};
 $('f-appr').onchange=e=>{const k=e.target.dataset.a;if(!k)return;const ot={ul:'ulr',ulr:'ul'}[k];
   S.appr=e.target.checked?[...S.appr.filter(x=>x!==ot),k]:S.appr.filter(x=>x!==k); // ticking one UL box unticks the other
   if(ot){const o=$('f-appr').querySelector(`input[data-a=${ot}]`);if(o)o.checked=S.appr.includes(ot)}save();render()};
@@ -1375,7 +1375,7 @@ $('tb').addEventListener('click',async e=>{const sh=e.target.closest('[data-shar
 function burnerFacts(x){const[a,b]=mb(x),dims=Array.isArray(x.dim)?dimLWH(x)+' in (L × W × H)':'';
   const pk=['12dc','24dc','120','240','3p240','3p480','none'].filter(k=>x.v.includes(k));
   return[['Fuel',(x.f==='oil'?'Oil':'Gas')+(x.lp?` (LP: ${x.lp})`:'')],['Firing range',`${fmt(x)}${x.f==='oil'?` (${Math.round(a).toLocaleString()}–${Math.round(b).toLocaleString()} MBH)`:''}`],
-    ['Power',pk.map(k=>vlabel(k)+(x.std===k&&pk.length>1?' (std)':'')).join(', ')+(x.hz50?' (50 Hz available)':'')],x.ap&&x.ap.length?['Approvals',x.ap.join(', ')]:null,['Firing modes',x.m.map(m=>MODEW[m]).join(', ')],
+    ['Power',pk.map(k=>vlabel(k)+(x.std===k&&pk.length>1?' (std)':'')).join(', ')+(x.hz50.length?`; 50 Hz on ${x.hz50.map(v=>v==='120'?'120 V':'240 V 1Φ').join(' and ')}`:'')],x.ap&&x.ap.length?['Approvals',x.ap.join(', ')]:null,['Firing modes',x.m.map(m=>MODEW[m]).join(', ')],
     x.td!=null&&!(x.td===1&&x.tdx)?['Turndown',n2(x.td)+':1']:null,x.fl!=null||x.fw!=null?['Flame size',`${x.fl!=null?n2(x.fl):'?'} × ${x.fw!=null?n2(x.fw):'?'} in (L × W)`]:null,
     x.op!=null?['Max overfire',`${n2(x.op)} in. WC`]:null,dims?['Chassis dimensions',dims]:null,x.tubes.length?['Air tube lengths',x.tubes.map(tubeLbl).join(', ')]:null,
     x.bio?['Fuel ratings',x.bio]:null,['Applications',x.a.map(k=>APPS[k]).join(', ')],x.note?['Notes',x.note]:null].filter(Boolean)}

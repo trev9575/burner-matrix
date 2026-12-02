@@ -7,8 +7,9 @@
   const APPROVALS = ['UL Listed', 'UL Recognized', 'CSA', 'Mass Code Approved'];
   const UL_CLASSES = ['UL Listed', 'UL Recognized', 'Non-UL'];
   const DIMS_TEXT = ['spec sheet', 'not published'];
-  const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'powerText', 'modes', 'dims', 'airTube', 'applications', 'notes', 'link'];
-  const OPTIONAL = ['powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants'];
+  const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
+  const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants'];
   const PARTS = ['best', 'good', 'bad'];
   const SERVICE = ['easy', 'medium', 'hard'];
 
@@ -58,8 +59,12 @@
       e.push('airTubes: a list of the air tube lengths you can order (e.g. ["6", "9", "13"]), each listed once, or leave it out');
     if ('airTubeStd' in b && !(Array.isArray(b.airTubes) && b.airTubes.includes(b.airTubeStd))) e.push('airTubeStd: must be one of the available air tube lengths (or leave it out)');
     if ('stepDown' in b && b.stepDown !== true) e.push('stepDown: use true, or remove the field');
-    if ('hz50' in b && b.hz50 !== true) e.push('hz50: use true (available for 50 Hz power), or remove the field');
-    if (b.hz50 === true && !(Array.isArray(b.power) && b.power.some(x => ['120 VAC', '208-240 VAC 1P'].includes(x)))) e.push('hz50: 50 Hz is an option of the 120 VAC or 208-240 VAC 1P supply; tick one of those');
+    // hz50: which of its 120 VAC / 208-240 VAC 1P supplies also come in 50 Hz (true = all of them, from older saves)
+    if ('hz50' in b) {
+      const pw = Array.isArray(b.power) ? b.power : [], ok = b.hz50 === true ? pw.some(x => HZ50.includes(x))
+        : Array.isArray(b.hz50) && b.hz50.length > 0 && new Set(b.hz50).size === b.hz50.length && b.hz50.every(x => HZ50.includes(x) && pw.includes(x));
+      if (!ok) e.push('hz50: 50 Hz goes with the 120 VAC or 208-240 VAC 1P supply; tick that voltage first');
+    }
     // approvals left out = not entered yet; an empty list = has none of them
     if ('approvals' in b && !(Array.isArray(b.approvals) && b.approvals.every(x => APPROVALS.includes(x)) && new Set(b.approvals).size === b.approvals.length))
       e.push(`approvals: a list of any of ${APPROVALS.join(', ')} (an empty list means none), or leave it out if not known`);
@@ -92,6 +97,6 @@
     return out;
   }
 
-  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
+  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

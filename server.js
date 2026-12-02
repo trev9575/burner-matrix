@@ -1263,6 +1263,18 @@ function migrate() {
     if (n) console.log(`Added B20 to ${n} oil burner(s)`);
     const s2 = getSettings(); s2.migrations = [...done, 'oil-b20']; writeJSON(F.settings, s2);
   }
+  // Power notes and Air tube / insertion were taken out of the burner editor; 50 Hz went from yes/no to per supply (120 V, 240 V 1P)
+  const d2 = Array.isArray(getSettings().migrations) ? getSettings().migrations : [];
+  if (!d2.includes('drop-powertext-airtube')) {
+    const list = getBurners(); let n = 0;
+    for (const b of list) {
+      for (const k of ['powerText', 'airTube']) if (k in b) { delete b[k]; n++; }
+      if (b.hz50 === true) { b.hz50 = (b.power || []).filter(p => Schema.HZ50.includes(p)); if (!b.hz50.length) delete b.hz50; n++; }
+    }
+    const err = n ? saveBurners(list, 'system', 'Removed power notes and air tube / insertion text; 50 Hz set per supply') : null;
+    if (err) { console.warn('Burner clean-up skipped:', err.join('; ')); return; }
+    const s3 = getSettings(); s3.migrations = [...d2, 'drop-powertext-airtube']; writeJSON(F.settings, s3);
+  }
 }
 try { migrate(); } catch (e) { console.error('Data update failed:', e.message); }
 server.listen(PORT, () => {
