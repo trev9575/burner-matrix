@@ -208,7 +208,6 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
             <div class="grid">
             <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Fuel ratings <span class="u">optional, pick any</span></span>
               <details class="ms" id="fuelms"><summary id="fuelsum">None</summary><div id="fuelopts"></div></details></div>
-            <label class="f" id="lpw"><span>Propane / LP <span class="u">optional, gas only</span></span><input type="text" name="propane" placeholder="e.g. Conversion kit"></label>
             </div>
           </section>
           <section class="bsec"><h3>Approvals <span class="u">reps can filter on these; leave all unticked if you don't know yet</span></h3>
@@ -523,7 +522,7 @@ const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps
 let BK=[],BKON=new Set(['basics','power','appr']),BKSEL=new Set();
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
-  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v;if(v==='oil')delete o.propane}},
+  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v}},
   {id:'min',g:'basics',l:'Min rate',t:'num',get:o=>o.min,set:(o,v)=>o.min=v===''?NaN:Number(v)},
   {id:'max',g:'basics',l:'Max rate',t:'num',get:o=>o.max,set:(o,v)=>o.max=v===''?NaN:Number(v)},
   {id:'link',g:'basics',l:'Product link',t:'text',w:'m',get:o=>o.link,set:(o,v)=>o.link=v.trim()},
@@ -549,7 +548,6 @@ const BKC=[
   {id:'turndown',g:'comb',l:'Turndown',t:'text',ph:'e.g. 8:1',get:o=>typeof o.turndown==='number'?o.turndown+':1':o.turndown??'',set:(o,v)=>{const m=/^\s*(\d+(?:\.\d+)?)\s*(?::\s*1)?\s*$/.exec(v);put(o,'turndown',v.trim()===''?undefined:m?Number(m[1]):v.trim())}},
   {id:'overfire',g:'comb',l:'Max overfire (in. WC)',t:'num',get:o=>o.overfire??'',set:(o,v)=>put(o,'overfire',numOr(v))},
   {id:'biofuel',g:'comb',l:'Fuel ratings',t:'text',get:o=>o.biofuel??'',set:(o,v)=>put(o,'biofuel',v.trim()||undefined)},
-  {id:'propane',g:'comb',l:'Propane / LP',t:'text',na:o=>o.fuel!=='gas',get:o=>o.propane??'',set:(o,v)=>put(o,'propane',v.trim()||undefined)},
   // dims are stored height, width, length; shown L, W, H. Blank all three to go back to "not published"
   ...[['Length',2],['Width',1],['Height',0]].map(([l,i])=>({id:'dim'+i,g:'size',l,t:'num',ph:o=>Array.isArray(o.dims)?'':o.dims,get:o=>Array.isArray(o.dims)?o.dims[i]??'':'',set:(o,v)=>{
     const d=Array.isArray(o.dims)?[...o.dims]:[null,null,null];d[i]=v===''?null:Number(v);o.dims=d.every(x=>x==null)?'not published':d}})),
@@ -703,12 +701,12 @@ function varsUI(st){const on=E.varOn.checked;$('vars').hidden=!on;st=st||varStat
   E.apNone.disabled=on;E.apNone.parentNode.style.opacity=on?'.45':'';if(on)varSync()}
 // keep the locked UL boxes showing what the variants say
 function varSync(){const st=varState();for(const n of['UL Listed','UL Recognized'])f.querySelector(`[name=approvals][value="${n}"]`).checked=!!(st[n]&&st[n].on);E.apNone.checked=false}
-const units=()=>{const g=E.fuel.value==='gas';document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH');$('lpw').hidden=!g};
+const units=()=>{const g=E.fuel.value==='gas';document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH')};
 const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'none'};
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
 function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true;f.hidden=false;$('delc').hidden=true;$('fmsg').hidden=true;
   f.reset();const o=b||{fuel:'oil',power:[],modes:[],applications:[],dims:'not published'};
-  for(const k of['name','fuel','min','max','link','propane','notes','image','turndown','overfire','parts','service'])E[k].value=o[k]??'';
+  for(const k of['name','fuel','min','max','link','notes','image','turndown','overfire','parts','service'])E[k].value=o[k]??'';
   ['mcL','mcW','mcH'].forEach((k,i)=>E[k].value=Array.isArray(o.minChamber)?o.minChamber[i]??'':'');
   if(typeof o.turndown==='number')E.turndown.value=o.turndown+':1';
   if(isCopy)E.name.value=o.name+' (copy)';
@@ -728,7 +726,7 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   o.modes=[...f.querySelectorAll('[name=modes]:checked')].map(x=>x.value);
   o.dims=E.dimmode.value==='published'?[n('dh'),n('dw'),n('dd')]:E.dimmode.value;if(Array.isArray(o.dims)&&o.dims.some(v=>v===undefined))o.dims=undefined;
   o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
-  const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');if(o.fuel==='gas'&&t('propane'))o.propane=t('propane');
+  const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');
   for(const k of['overfire'])if(E[k].value!=='')o[k]=Number(E[k].value);
   {const mc=['mcL','mcW','mcH'].map(k=>E[k].value);if(mc.some(v=>v!==''))o.minChamber=mc.map(v=>v===''?NaN:Number(v))} // all three, or the check says which is missing
   const td=t('turndown');if(td){const m=/^(\d+(?:\.\d+)?)\s*(?::\s*1)?$/.exec(td);o.turndown=m?Number(m[1]):td}

@@ -1374,6 +1374,15 @@ function migrate() {
     if (err) { console.warn('Flame size clean-up skipped:', err.join('; ')); return; }
     const s4 = getSettings(); s4.migrations = [...d3, 'drop-flame-size']; writeJSON(F.settings, s4);
   }
+  // the Propane / LP note was taken out of the burner editor
+  const d4 = Array.isArray(getSettings().migrations) ? getSettings().migrations : [];
+  if (!d4.includes('drop-propane')) {
+    const list = getBurners(); let n = 0;
+    for (const b of list) if ('propane' in b) { delete b.propane; n++; }
+    const err = n ? saveBurners(list, 'system', 'Removed the Propane / LP notes') : null;
+    if (err) { console.warn('Propane clean-up skipped:', err.join('; ')); return; }
+    const s5 = getSettings(); s5.migrations = [...d4, 'drop-propane']; writeJSON(F.settings, s5);
+  }
 }
 try { migrate(); } catch (e) { console.error('Data update failed:', e.message); }
 server.listen(PORT, () => {

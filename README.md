@@ -321,7 +321,6 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `hz50` | Optional. Which of its supplies also come in 50 Hz: any of `"120 VAC"`, `"208-240 VAC 1P"` (each must be in `power`). Older saves with `true` are converted at start-up |
 | `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"CSA"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |
 | `biofuel` | Optional. Fuel ratings, comma-separated, picked in admin from `#2`, `B20`, `B100`, `R100` (e.g. `"B20, B100, R100"`; every oil burner has B20) |
-| `propane` | Optional. e.g. `"Conversion kit"` |
 
 The rules live in `html/schema.js`, shared by the admin screen, the server and the build check.
 
