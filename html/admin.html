@@ -131,6 +131,7 @@ details.ms>div{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:2p
 <style>/* Dark mode inverts the light theme on screen (never on paper or PDFs), then turns photos and the already-dark or brand-red bars back */
 @media screen{html.dark{filter:invert(1) hue-rotate(180deg);background:#fff;color-scheme:dark;--panel:#f1f1ee}
 html.dark img,html.dark .util,html.dark .brand,html.dark footer.band,html.dark .top,html.dark #pic,html.dark .sh-top .lg,html.dark .tabs,html.dark .band.hero{filter:invert(1) hue-rotate(180deg) saturate(1.9)}
+html.dark .tier{filter:invert(1) hue-rotate(180deg)} /* keep best green, better yellow, good red */
 html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.band img,html.dark #pic img,html.dark .sh-top .lg img{filter:none}}</style>
 </head>
 <body>
@@ -458,7 +459,7 @@ function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/')
 
 /* ---------- tabs ---------- */
 function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['burners','xref','ranges','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
+  ['burners','xref','ranges','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings')loadSettings()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 
 /* ---------- firing ranges ---------- */
@@ -507,7 +508,7 @@ const BKC=[
   {id:'min',g:'basics',l:'Min rate',t:'num',get:o=>o.min,set:(o,v)=>o.min=v===''?NaN:Number(v)},
   {id:'max',g:'basics',l:'Max rate',t:'num',get:o=>o.max,set:(o,v)=>o.max=v===''?NaN:Number(v)},
   {id:'link',g:'basics',l:'Product link',t:'text',w:'m',get:o=>o.link,set:(o,v)=>o.link=v.trim()},
-  ...S.POWER.map(pw=>({id:'pw:'+pw,g:'power',l:pw,t:'chk',get:o=>o.power.includes(pw),set:(o,v)=>{
+  ...S.POWER.map(pw=>({id:'pw:'+pw,g:'power',l:pw,t:'chk',get:o=>o.power.includes(pw),set:(o,v)=>{if(o.hz50===true)o.hz50=o.power.filter(x=>S.HZ50.includes(x));
     o.power=v?S.POWER.filter(x=>x===pw||o.power.includes(x)):o.power.filter(x=>x!==pw);
     if(!v){if(o.powerStd===pw)delete o.powerStd;if(Array.isArray(o.hz50)){o.hz50=o.hz50.filter(x=>x!==pw);if(!o.hz50.length)delete o.hz50}
       if(Array.isArray(o.variants))o.variants.forEach(x=>x.power=x.power.filter(y=>y!==pw))}}})),
@@ -536,7 +537,8 @@ const BKC=[
   {id:'service',g:'sales',l:'Ease of service',t:'sel',o:[['','Not set'],['easy','Easy'],['medium','Medium'],['hard','Hard']],get:o=>o.service||'',set:(o,v)=>put(o,'service',v)},
   {id:'notes',g:'sales',l:'Selling note',t:'text',w:'w',get:o=>o.notes,set:(o,v)=>o.notes=v.trim()}];
 const bkCol=id=>BKC.find(c=>c.id===id),bkCols=()=>BKC.filter(c=>BKON.has(c.g));
-const bkChanged=r=>JSON.stringify(r.o)!==JSON.stringify(r.base),bkErr=r=>bkChanged(r)?S.check(r.o):[];
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+const bkChanged=r=>canon(r.o)!==canon(r.base),bkErr=r=>bkChanged(r)?S.check(r.o):[];
 async function bkOpen(){if(!leaveOk())return;await loadBurners();BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));BKSEL.clear();
   $('t-burners').classList.add('bkon');$('bulk').hidden=false;$('bkmsg').hidden=true;bkGroups();bkColOpts();bkDraw()}
 function bkClose(){if(BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;BK=[];$('t-burners').classList.remove('bkon');$('bulk').hidden=true;renderList()}
@@ -562,7 +564,8 @@ function bkValCtl(){const c=bkCol($('bkcol').value);
     :c.t==='sel'?`<select id="bkv">${(typeof c.o==='function'?[['','None'],...S.POWER.filter(x=>x!=='no power').map(x=>[x,x])]:c.o).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>`
     :`<input id="bkv" type="${c.t==='num'?'number':'text'}" step="any" placeholder="${c.t==='num'?'blank = clear':''}">`}
 function bkSet(i,c,v){const r=BK[i];if(c.na&&c.na(r.o))return false;
-  if(c.id==='powerStd'&&v&&!r.o.power.includes(v))return false;c.set(r.o,c.t==='chk'?!!v:v);return true}
+  if(c.id==='powerStd'&&v&&!r.o.power.includes(v))return false;c.set(r.o,c.t==='chk'?!!v:v);
+  if(/^dim/.test(c.id)&&r.o.dims==='not published'&&!Array.isArray(r.base.dims))r.o.dims=r.base.dims;return true}
 $('bkopen').onclick=bkOpen;$('bkclose').onclick=bkClose;
 $('bkgroups').onchange=e=>{const g=e.target.dataset.g;if(!g)return;e.target.checked?BKON.add(g):BKON.delete(g);bkDraw()};
 $('bkq').oninput=bkDraw;$('bkfuel').onchange=bkDraw;$('bkcol').onchange=bkValCtl;

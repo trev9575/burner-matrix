@@ -193,6 +193,7 @@ const keyOf = b => (b.brand + '|' + b.name).toLowerCase();
 
 // ---------- burners + history ----------
 const getBurners = () => readJSON(F.burners, []);
+const HMETA = new Map(); // history file -> {id, at, by, action}
 let LAST_HIST = null; // id of the burner-history snapshot the last saveBurners made (read right after, in the same tick)
 const saveBurners = (list, who, action) => {
   const errs = Schema.checkAll(list);
@@ -991,7 +992,9 @@ async function api(req, res, url) {
     const q = String(url.searchParams.get('q') || '').toLowerCase().trim(), who = url.searchParams.get('who') || '', names = new Map(users.map(u => [u.name, u.full || u.name]));
     const kind = url.searchParams.get('kind') || '';
     // burner snapshots that can be undone; link each to its activity entry (older entries by time and person), add the rest (e.g. automatic clean-ups) as their own rows
-    const hist = fs.readdirSync(F.history).filter(f => f.endsWith('.json')).map(f => { const h = readJSON(path.join(F.history, f), null); return h && { id: f.replace(/\.json$/, ''), at: h.at, by: h.by, action: h.action }; }).filter(Boolean);
+    const hist = fs.readdirSync(F.history).filter(f => f.endsWith('.json')).map(f => { // snapshot files never change, so their headers are cached
+      if (!HMETA.has(f)) { const h = readJSON(path.join(F.history, f), null); HMETA.set(f, h && { id: f.replace(/\.json$/, ''), at: h.at, by: h.by, action: h.action }); }
+      return HMETA.get(f); }).filter(Boolean);
     const hid = new Map(hist.map(h => [h.id, h])), used = new Set(), acts = readAct();
     for (const a of acts) {
       if (a.h) { if (hid.has(a.h)) used.add(a.h); else delete a.h; continue; }
@@ -1003,7 +1006,7 @@ async function api(req, res, url) {
     const kindOf = a => a.h || /burner|firing range|cross-reference/i.test(a.t) ? 'burners' : /RFQ|quote|^Quoted|^Marked|archived|^Claimed|follow/i.test(a.t) ? 'rfqs'
       : /customer/i.test(a.t) ? 'customers' : /spec/i.test(a.t) ? 'specs' : /user|setting/i.test(a.t) ? 'people' : 'other';
     const list = all.filter(a => (!who || a.by === who) && (!kind || kindOf(a) === kind) && (!q || (a.t + ' ' + (names.get(a.by) || a.by)).toLowerCase().includes(q)));
-    return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || n })),
+    return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || (n === 'system' ? 'Automatic' : n) })),
       rows: list.slice(0, 300).map(a => ({ at: a.at, by: a.by, t: a.t, h: a.h, kind: kindOf(a), undo: a.h ? (hid.get(a.h) || {}).action : undefined, byFull: names.get(a.by) || (a.by === 'system' ? 'Automatic' : a.by) })) });
   }
   if (p === '/api/data-check' && m === 'GET') return send(res, 200, dataCheck());
