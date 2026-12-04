@@ -110,7 +110,7 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .psub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
 .pcfg{display:flex;justify-content:space-between;gap:10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--rule,#ddd);background:#fff;border-radius:5px;padding:7px 9px;font:500 13px Montserrat,sans-serif;cursor:pointer;color:inherit}
 .pcfg b{white-space:nowrap}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
-.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
+.padd{width:100%;margin-top:4px;min-height:32px;font:500 12.5px Montserrat,sans-serif;padding:4px 6px;border:1px dashed #9bb8e0;border-radius:5px;background:#f8fbff;color:#1f5fbf;cursor:pointer}.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
 .ptot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule,#ddd);padding-top:8px;margin-top:6px;font-weight:700}.ptot b{font-size:20px}
 .qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qpla{display:grid;gap:4px;border-top:1px solid #b9cde8;padding-top:6px}.qpla label{font-weight:500;cursor:pointer}.qpla input{margin:0 4px 0 0;vertical-align:-2px}.qauto{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;color:#1f5fbf;border:1px solid #9bb8e0;border-radius:3px;padding:0 4px;margin-left:2px;cursor:help}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
 .qform input[type=text],.qform textarea{font:500 14px Montserrat,sans-serif;padding:9px 11px;border:1px solid #b9b9b2;border-radius:4px;width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
@@ -1717,7 +1717,10 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
     listed=list.length;cfg=list.length?`<div class="psub">${r.match&&!(r.alts&&r.alts.length)?'Matching configuration':r.match?'Matches, but could also be':r.tie?'More than one configuration fits, pick one':'No exact match, closest configurations'}</div>${list.map(opt).join('')}`
       :'<p class="u">None of this burner’s priced configurations fits what’s on this RFQ.</p>'}
   const tag=a=>a.auto?`<span class="qauto" title="${esc((PST.man.has(a.id)&&!PST.man.get(a.id)?'Its rule matches, but it was unticked by hand. ':'')+'Rule: '+(a.why||''))}">${PST.man.has(a.id)&&!PST.man.get(a.id)?'auto · off':'auto'}</span>`:'';
-  const adH=ads.length?`<div class="psub">Cost adders</div>${ads.map(a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}"${on(a)?' checked':''}> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`).join('')}`:'';
+  // only the adders that are on (by rule or by hand) are listed; the rest wait in a dropdown
+  const onA=ads.filter(on),offA=ads.filter(a=>!on(a));
+  const adH=ads.length?`<div class="psub">Cost adders</div>${onA.map(a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`).join('')||'<p class="u">None</p>'}
+    ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${offA.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?' – rule matches, off by hand':''}</option>`).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
   box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
     <div class="ptot"><span>Total</span><b>${total!=null?money(total):'–'}</b></div>
@@ -1730,7 +1733,8 @@ $('sheet').addEventListener('change',e=>{if(/^q-/.test(e.target.id||''))pricePan
 let PTM=0;$('sheet').addEventListener('input',e=>{if(/^q-/.test(e.target.id||'')&&e.target.tagName!=='SELECT'){clearTimeout(PTM);PTM=setTimeout(pricePanel,500)}});
 $('pbox').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){PST.pick=p.dataset.pick;pricePanel();return}
   if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);e.target.remove();toast('Price put in the quote')}}});
-$('pbox').addEventListener('change',e=>{const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
+$('pbox').addEventListener('change',e=>{if(e.target.dataset.padd!==undefined){const id=e.target.value;if(!id)return;const a=JSON.parse(e.target.dataset.auto||'{}');PST.man.set(id,true);if(a[id])PST.man.delete(id);pricePanel();return}
+  const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
   if(c.checked===auto)PST.man.delete(c.dataset.pad);else PST.man.set(c.dataset.pad,c.checked);pricePanel()});
 // opening the quote form picks up the current total
 $('qbox').addEventListener('click',e=>{if(e.target.id==='qedit'&&ME&&ME.role==='admin')setTimeout(pricePanel,0)});
