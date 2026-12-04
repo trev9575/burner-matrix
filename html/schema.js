@@ -29,7 +29,7 @@
     { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
   ];
   const RFQ_SECS = ['customer', 'application', 'config', 'extra'];
-  const RFQ_TYPES = ['text', 'number', 'dropdown', 'long'];
+  const RFQ_TYPES = ['text', 'number', 'dropdown', 'long', 'table'];
   function checkForm(r) {
     const e = [], ok = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= n;
     if (!r || typeof r !== 'object' || Array.isArray(r)) return ['rfqForm: must be an object'];
@@ -51,13 +51,25 @@
       else { const seen = new Set();
         r.extra.forEach((x, i) => { const n = x && ok(x.label, 60) ? x.label : `new box ${i + 1}`;
           if (!x || typeof x !== 'object') return e.push(`rfqForm: ${n} must be an object`);
-          for (const k of Object.keys(x)) if (!['id', 'label', 'sec', 'type', 'options', 'other', 'req', 'wide', 'hint'].includes(k)) e.push(`rfqForm: ${n}: unknown setting "${k}"`);
+          for (const k of Object.keys(x)) if (!['id', 'label', 'sec', 'type', 'options', 'other', 'req', 'wide', 'hint', 'table'].includes(k)) e.push(`rfqForm: ${n}: unknown setting "${k}"`);
           if (!(typeof x.id === 'string' && /^q-x[a-z0-9]{3,12}$/.test(x.id)) || seen.has(x.id)) e.push(`rfqForm: ${n}: bad or repeated id`); seen.add(x.id);
           if (!ok(x.label, 60)) e.push(`rfqForm: new box ${i + 1} needs a label (up to 60 characters)`);
           if (!RFQ_SECS.includes(x.sec)) e.push(`rfqForm: ${n}: section must be one of ${RFQ_SECS.join(', ')}`);
           if (!RFQ_TYPES.includes(x.type)) e.push(`rfqForm: ${n}: type must be one of ${RFQ_TYPES.join(', ')}`);
           if (x.type === 'dropdown' ? !opts(x.options) : 'options' in x) e.push(x.type === 'dropdown' ? `rfqForm: ${n}: a dropdown needs 1–60 different choices` : `rfqForm: ${n}: only dropdowns have choices`);
           for (const k of ['other', 'req', 'wide']) if (k in x && x[k] !== true) e.push(`rfqForm: ${n}: ${k} must be true or left out`);
+          // option table: the rep ticks features (the columns); only parts (rows) that have every ticked feature stay possible
+          if (x.type === 'table') {
+            const t = x.table, cols = t && t.cols, rows = t && t.rows;
+            if (!t || typeof t !== 'object' || !Array.isArray(cols) || !cols.length || cols.length > 40 || !cols.every(c => ok(c, 60)) || new Set(cols).size !== cols.length) e.push(`rfqForm: ${n}: the option table needs 1–40 different feature columns`);
+            else if (!Array.isArray(rows) || !rows.length || rows.length > 200) e.push(`rfqForm: ${n}: the option table needs 1–200 parts`);
+            else rows.forEach((r, j) => {
+              if (!r || !ok(r.part, 40)) e.push(`rfqForm: ${n}: part ${j + 1} needs a part number`);
+              else if ('desc' in r && typeof r.desc !== 'string' || String(r.desc || '').length > 160) e.push(`rfqForm: ${n}: ${r.part}: the description is too long`);
+              else if (!Array.isArray(r.has) || !r.has.every(i => Number.isInteger(i) && i >= 0 && i < cols.length) || new Set(r.has).size !== r.has.length) e.push(`rfqForm: ${n}: ${r.part}: bad feature list`);
+            });
+            if (Array.isArray(rows) && new Set(rows.map(r => r && r.part)).size !== rows.length) e.push(`rfqForm: ${n}: each part number can only be listed once`);
+          } else if ('table' in x) e.push(`rfqForm: ${n}: only option tables have a table`);
           if ('hint' in x && !ok(x.hint, 80)) e.push(`rfqForm: ${n}: the hint must be 1–80 characters`);
         }); }
     }

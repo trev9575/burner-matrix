@@ -241,6 +241,13 @@ a hint, required, and full width; reorder with the arrows. Copy a form from anot
 saved inside the burner (so it's in History / Undo), and each RFQ keeps the form it was made with. New boxes are included in
 *Copy as text* and in the RFQ spreadsheet export (*Burner-specific boxes* column).
 
+An *Option table* box is for things like control panels: rows are parts (part #, description), columns are features, and each
+part has the features it comes with. Set it up with *Set up the table…* (paste the table straight from Excel, header row included;
+any mark such as ● or x counts) or edit it by hand. On the RFQ the rep ticks features; only parts with every ticked feature stay
+possible, features no remaining part has are greyed out, and features that every remaining part has are ticked automatically
+(e.g. 120V Alarm brings Flame Fail Light). The smallest part that fits is written on the RFQ; if two equally small parts fit, it
+asks for the feature that decides. Use ⇉ on a new box to copy it to other burners (adds it, or updates their copy).
+
 **Pricing (admins only).** Admin → Pricing lists every burner. Each burner can have any number of *configurations*: a mix of its own
 settings (power, 50/60 Hz, firing mode, UL class, with/without control, air tube 9" or less / over 9"; *Any* = doesn't affect the price)
 with a flat price and an optional note. Below them, *cost adders* are extras (or deducts, as a minus amount) put on top of whichever

@@ -73,11 +73,18 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .rfwrap{overflow:auto;border:1px solid var(--rule);border-radius:4px;margin-top:4px}
 .rft{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;background:#fff}.rft th{background:#f2f2ef;color:var(--ink);font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0;text-align:left;padding:5px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}
 .rft td{border-bottom:1px solid var(--rule);padding:3px 5px;vertical-align:middle}.rft input[type=text],.rft select,.rft textarea{min-height:30px;padding:3px 6px;font:inherit;width:100%;min-width:0}.rft textarea{resize:vertical;min-height:30px}
-.rft td.rfc{width:44px;text-align:center}.rft td.rfn{white-space:nowrap;font-weight:600;width:1%}.rft td.rfa{width:84px;white-space:nowrap;text-align:right}
+.rft td.rfc{width:44px;text-align:center}.rft td.rfn{white-space:nowrap;font-weight:600;width:1%}.rft td.rfa{width:110px;white-space:nowrap;text-align:right}
 .rft td.rfa button{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 5px;color:var(--mute)}.rft td.rfa button:disabled{opacity:.3;cursor:default}.rft td.rfa button.del:hover{color:#b3141f}
 .rft tr.rfsec td{background:#f7f7f4;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:5px 6px}
 .rft tr.rfoff td.rfn{color:var(--mute);text-decoration:line-through}.rft tr.rfoff input[type=text],.rft tr.rfoff textarea{opacity:.5}
-.rfsm{font-size:12px;margin-top:2px}.rfbi{margin-top:12px}.rfbi summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.rfsm{font-size:12px;margin-top:2px}
+.otd{border:0;border-radius:6px;padding:20px;width:min(1100px,96vw);max-height:92vh}.otd::backdrop{background:rgba(0,0,0,.35)}.otdf{display:grid;gap:10px}
+.otpaste summary{cursor:pointer}.otpaste textarea{width:100%;font:12px ui-monospace,monospace}
+.otgw{overflow:auto;max-height:55vh;border:1px solid var(--rule);border-radius:4px}
+.ott{border-collapse:separate;border-spacing:0;font-size:12.5px;background:#fff}.ott th{position:sticky;top:0;background:#f2f2ef;z-index:1;padding:4px;border-bottom:1px solid var(--rule);text-align:left;font-size:11.5px;color:var(--ink);text-transform:none;letter-spacing:0}
+.ott td{border-bottom:1px solid var(--rule);padding:2px 4px}.ott input[type=text]{min-height:28px;padding:2px 5px;font:inherit;width:100%}.ott th.otp{min-width:90px}.ott th.otdsc{min-width:240px}
+.ott th.otf{min-width:130px;vertical-align:bottom}.otfh{display:flex;gap:2px;align-items:center}.otfh button,.ott td button{border:0;background:none;cursor:pointer;color:var(--mute)}.ott td.otx{text-align:center}
+.rfotb{min-height:30px;font-size:12.5px;padding:4px 10px}.rfcl{display:grid;gap:4px;max-height:45vh;overflow:auto;border:1px solid var(--rule);border-radius:4px;padding:8px}.rfbi{margin-top:12px}.rfbi summary{cursor:pointer;font-weight:700;font-size:13.5px}
 .prt{border-collapse:separate;border-spacing:0;font-size:13px;background:#fff;width:100%}
 .prt th{position:sticky;top:0;background:#f2f2ef;color:var(--ink);text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:700;padding:6px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap;z-index:1}
 .prt td{border-bottom:1px solid var(--rule);padding:3px 4px;vertical-align:middle}
@@ -478,6 +485,30 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="row"><button class="btn pri" type="submit">Change</button><button class="btn" type="button" id="pclose">Cancel</button></div>
         <div id="pmsg" class="msg" hidden></div>
       </form>
+    </dialog>
+    <dialog id="otd" class="otd" aria-labelledby="otdt">
+      <form method="dialog" class="otdf" id="otdf">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="otdt" style="margin:0">Option table</h2><span class="u" id="otdc"></span></div>
+        <details class="otpaste"><summary><b>Paste from Excel</b> <span class="u">copy the whole table, header row included, and paste it here</span></summary>
+          <p class="u" style="margin:6px 0">Columns: <b>part #</b>, <b>description</b>, then one column per feature. Any mark (●, x, 1, yes) in a cell means the part has that feature; blank means it doesn't.</p>
+          <textarea id="otpaste" rows="4" placeholder="Paste here"></textarea>
+          <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn" id="otparse">Use the pasted table</button><span class="u" id="otpmsg"></span></div></details>
+        <div class="otgw" id="otgrid"></div>
+        <div class="row" style="gap:8px"><button type="button" class="btn" id="otaddr">+ Add part</button><button type="button" class="btn" id="otaddc">+ Add feature</button></div>
+        <p class="u" style="margin:0;font-size:12.5px">On the RFQ the rep ticks features. Only parts that have every ticked feature stay possible, features they can't get are greyed out, and features that come with their choice are ticked for them. The smallest part that fits is written on the RFQ.</p>
+        <div id="oterr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="otcancel">Cancel</button><button type="button" class="btn pri" id="otok">Done</button></div>
+      </form>
+    </dialog>
+    <dialog id="rfcd" class="otd" style="max-width:520px">
+      <div style="display:grid;gap:10px">
+        <h2 style="margin:0" id="rfcdt">Copy box to other burners</h2>
+        <p class="u" style="margin:0">Adds this box to the burners you tick (or updates it where it was copied before). Their other RFQ form settings stay as they are. The copy is saved straight away and recorded in History.</p>
+        <input type="search" id="rfcq" placeholder="Search burners" aria-label="Search burners">
+        <div class="rfcl" id="rfcl"></div>
+        <div id="rfcerr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="rfccancel">Cancel</button><button type="button" class="btn pri" id="rfcgo">Copy</button></div>
+      </div>
     </dialog>
   </main>
 </div>
@@ -916,7 +947,7 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
 // RFF: the form being edited. hide = built-in boxes left off; boxes = {id:{label, opt (choices, one per line)}}; extra = new boxes
 let RFF={hide:new Set(),boxes:{},extra:[],title:''};
 const RFSEC={customer:'Customer & job',application:'Application',config:'Configuration requested',extra:'New section at the end'};
-const RFTYPE={text:'Text',number:'Number',dropdown:'Dropdown',long:'Long text'};
+const RFTYPE={text:'Text',number:'Number',dropdown:'Dropdown',long:'Long text',table:'Option table'};
 const rfLines=t=>[...new Set(String(t||'').split('\n').map(x=>x.trim()).filter(Boolean))];
 const rfId=()=>'q-x'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
 function rfInit(r){r=r||{};RFF={hide:new Set(r.hide||[]),boxes:{},extra:(r.extra||[]).map(x=>({...x,opt:(x.options||[]).join('\n')})),title:r.title||''};
@@ -924,7 +955,7 @@ function rfInit(r){r=r||{};RFF={hide:new Set(r.hide||[]),boxes:{},extra:(r.extra
 function rfOut(){const o={};if(RFF.hide.size)o.hide=[...RFF.hide];
   const bx={};for(const[id,c]of Object.entries(RFF.boxes)){const d=S.RFQ_BOXES.find(b=>b.id===id),e={};if(!d)continue;if(c.label.trim()&&c.label.trim()!==d.label)e.label=c.label.trim();const op=rfLines(c.opt);if(op.length&&!d.fixed)e.options=op;if(Object.keys(e).length)bx[id]=e}
   if(Object.keys(bx).length)o.boxes=bx;
-  if(RFF.extra.length)o.extra=RFF.extra.map(x=>{const e={id:x.id,label:String(x.label||'').trim(),sec:x.sec,type:x.type};if(x.type==='dropdown'){e.options=rfLines(x.opt);if(x.other)e.other=true}if(x.req)e.req=true;if(x.wide&&x.type!=='long')e.wide=true;if(String(x.hint||'').trim()&&x.type!=='dropdown')e.hint=String(x.hint).trim();return e});
+  if(RFF.extra.length)o.extra=RFF.extra.map(x=>{const e={id:x.id,label:String(x.label||'').trim(),sec:x.sec,type:x.type};if(x.type==='dropdown'){e.options=rfLines(x.opt);if(x.other)e.other=true}if(x.type==='table')e.table=x.table||{cols:[],rows:[]};if(x.req)e.req=true;if(x.wide&&x.type!=='long'&&x.type!=='table')e.wide=true;if(String(x.hint||'').trim()&&x.type!=='dropdown'&&x.type!=='table')e.hint=String(x.hint).trim();return e});
   if(RFF.title.trim()&&RFF.extra.some(x=>x.sec==='extra'))o.title=RFF.title.trim();
   return Object.keys(o).length?o:undefined}
 function rfUI(){const el=$('rfui');if(!el)return;const others=list.filter(b=>b.rfqForm&&(!cur||keyOf(b)!==cur.key)).sort((a,b)=>(a.brand+a.name).localeCompare(b.brand+b.name));
@@ -937,11 +968,11 @@ function rfUI(){const el=$('rfui');if(!el)return;const others=list.filter(b=>b.r
   const ex=RFF.extra.map((x,i)=>`<tr><td><input type="text" data-rfx="${i}" data-k="label" value="${esc(x.label||'')}" maxlength="60" placeholder="Label on the RFQ" aria-label="Label"></td>
       <td><select data-rfx="${i}" data-k="sec" aria-label="Section">${Object.entries(RFSEC).map(([k,l])=>`<option value="${k}"${x.sec===k?' selected':''}>${l}</option>`).join('')}</select></td>
       <td><select data-rfx="${i}" data-k="type" aria-label="Type">${Object.entries(RFTYPE).map(([k,l])=>`<option value="${k}"${x.type===k?' selected':''}>${l}</option>`).join('')}</select></td>
-      <td>${x.type==='dropdown'?`<textarea data-rfx="${i}" data-k="opt" rows="2" placeholder="One choice per line" aria-label="Choices">${esc(x.opt||'')}</textarea><label class="chk rfsm"><input type="checkbox" data-rfx="${i}" data-k="other"${x.other?' checked':''}> add “Other (see notes)”</label>`
+      <td>${x.type==='table'?`<button type="button" class="btn rfotb" data-rfot="${i}">${x.table&&x.table.rows.length?`Edit table <span class="u">${x.table.rows.length} part${x.table.rows.length===1?'':'s'} × ${x.table.cols.length} feature${x.table.cols.length===1?'':'s'}</span>`:'Set up the table…'}</button>`:x.type==='dropdown'?`<textarea data-rfx="${i}" data-k="opt" rows="2" placeholder="One choice per line" aria-label="Choices">${esc(x.opt||'')}</textarea><label class="chk rfsm"><input type="checkbox" data-rfx="${i}" data-k="other"${x.other?' checked':''}> add “Other (see notes)”</label>`
         :`<input type="text" data-rfx="${i}" data-k="hint" value="${esc(x.hint||'')}" maxlength="80" placeholder="Hint shown in the empty box (optional)" aria-label="Hint">`}</td>
       <td class="rfc"><input type="checkbox" data-rfx="${i}" data-k="req"${x.req?' checked':''} aria-label="Required" title="Required before the RFQ can be emailed"></td>
-      <td class="rfc">${x.type==='long'?'<span class="u" title="Long text is always full width">✓</span>':`<input type="checkbox" data-rfx="${i}" data-k="wide"${x.wide?' checked':''} aria-label="Full width" title="Use the full width of the sheet">`}</td>
-      <td class="rfa"><button type="button" data-rfmv="${i}:-1"${i?'':' disabled'} title="Move up">↑</button><button type="button" data-rfmv="${i}:1"${i<RFF.extra.length-1?'':' disabled'} title="Move down">↓</button><button type="button" class="del" data-rfdel="${i}" title="Delete">✕</button></td></tr>`).join('');
+      <td class="rfc">${x.type==='long'||x.type==='table'?'<span class="u" title="Always full width">✓</span>':`<input type="checkbox" data-rfx="${i}" data-k="wide"${x.wide?' checked':''} aria-label="Full width" title="Use the full width of the sheet">`}</td>
+      <td class="rfa"><button type="button" data-rfmv="${i}:-1"${i?'':' disabled'} title="Move up">↑</button><button type="button" data-rfmv="${i}:1"${i<RFF.extra.length-1?'':' disabled'} title="Move down">↓</button><button type="button" data-rfcp="${i}" title="Copy this box to other burners">⇉</button><button type="button" class="del" data-rfdel="${i}" title="Delete">✕</button></td></tr>`).join('');
   el.innerHTML=`<div class="row rfbar"><b class="rfsum">${esc(sum)}</b><span style="flex:1"></span>
       ${others.length?`<select data-rfcopy aria-label="Copy the RFQ form from another burner"><option value="">Copy from another burner…</option>${others.map(b=>`<option value="${esc(keyOf(b))}">${esc(b.brand+' '+b.name)}</option>`).join('')}</select>`:''}
       <button type="button" class="btn" data-rfreset${sum==='Standard RFQ form'?' disabled':''}>Back to standard</button></div>
@@ -954,6 +985,58 @@ function rfUI(){const el=$('rfui');if(!el)return;const others=list.filter(b=>b.r
       ${['customer','application','config'].map(sec=>`<tr class="rfsec"><td colspan="4">${RFSEC[sec]}</td></tr>${bi(sec)}`).join('')}</tbody></table></div>
       <p class="u" style="margin:6px 0 0;font-size:12.5px">Hidden required boxes (Contact, Phone, Voltage, Firing mode, Mounting) aren't required any more. RFQs already made keep the form they were made with.</p></details>`}
 const rfTouch=()=>{dirty=true;$('dirty').hidden=false};
+/* option table editor */
+let OTW=null; // {i, cols:[...], rows:[{part,desc,has:Set}]}
+function otOpen(i){const x=RFF.extra[i],t=x.table||{cols:[],rows:[]};OTW={i,cols:t.cols.slice(),rows:t.rows.map(r=>({part:r.part,desc:r.desc||'',has:new Set(r.has)}))};
+  $('otdt').textContent=`Option table: ${x.label||'new box'}`;$('otpaste').value='';$('otpmsg').textContent='';$('oterr').hidden=true;
+  $('otd').querySelector('.otpaste').open=!OTW.rows.length;otGrid();$('otd').showModal()}
+function otGrid(){const{cols,rows}=OTW;$('otdc').textContent=`${rows.length} part${rows.length===1?'':'s'} × ${cols.length} feature${cols.length===1?'':'s'}`;
+  $('otgrid').innerHTML=cols.length||rows.length?`<table class="ott"><thead><tr><th class="otp">Part #</th><th class="otdsc">Description</th>${cols.map((c,j)=>`<th class="otf"><div class="otfh"><input type="text" data-oth="${j}" value="${esc(c)}" maxlength="60" aria-label="Feature ${j+1}"><button type="button" data-otdc="${j}" title="Remove this feature">✕</button></div></th>`).join('')}<th></th></tr></thead>
+    <tbody>${rows.map((r,k)=>`<tr><td><input type="text" data-otr="${k}" data-k="part" value="${esc(r.part)}" maxlength="40" aria-label="Part number"></td><td><input type="text" data-otr="${k}" data-k="desc" value="${esc(r.desc)}" maxlength="160" aria-label="Description"></td>
+      ${cols.map((c,j)=>`<td class="otx"><input type="checkbox" data-otr="${k}" data-j="${j}"${r.has.has(j)?' checked':''} aria-label="${esc(r.part)} has ${esc(c)}"></td>`).join('')}<td><button type="button" data-otdr="${k}" title="Remove this part">✕</button></td></tr>`).join('')}</tbody></table>`
+    :'<div class="u" style="padding:14px">Paste the table from Excel above, or add parts and features by hand.</div>'}
+// Excel copies cells as tab-separated text; a cell with line breaks comes wrapped in quotes
+function tsv(t){const rows=[];let row=[],cell='',q=false;t=String(t).replace(/\r\n?/g,'\n');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"'&&cell==='')q=true;else if(c==='\t'){row.push(cell);cell=''}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else cell+=c}
+  if(cell!==''||row.length){row.push(cell);rows.push(row)}return rows.filter(r=>r.some(c=>c.trim()))}
+const otMark=v=>{v=String(v||'').trim().toLowerCase();return!!v&&!['0','no','n','-','–','false','none'].includes(v)};
+$('otparse').onclick=()=>{const g=tsv($('otpaste').value);if(g.length<2){$('otpmsg').textContent='Copy the header row and at least one part.';return}
+  const head=g[0],cols=head.slice(2).map(c=>c.replace(/\s+/g,' ').trim()),keep=cols.map((c,j)=>c?j:-1).filter(j=>j>=0);
+  if(!keep.length){$('otpmsg').textContent='No feature columns found after the part # and description columns.';return}
+  OTW.cols=keep.map(j=>cols[j]);OTW.rows=g.slice(1).filter(r=>String(r[0]||'').trim()).map(r=>({part:r[0].trim(),desc:String(r[1]||'').replace(/\s+/g,' ').trim(),has:new Set(keep.map((j,n)=>otMark(r[j+2])?n:-1).filter(n=>n>=0))}));
+  $('otpmsg').textContent=`Read ${OTW.rows.length} parts and ${OTW.cols.length} features. Check them below.`;$('otd').querySelector('.otpaste').open=false;otGrid()};
+$('otgrid').addEventListener('input',e=>{const t=e.target;if(t.dataset.oth!=null){OTW.cols[+t.dataset.oth]=t.value;return}
+  if(t.dataset.otr!=null){const r=OTW.rows[+t.dataset.otr];if(t.dataset.j!=null){const j=+t.dataset.j;if(t.checked)r.has.add(j);else r.has.delete(j)}else r[t.dataset.k]=t.value}});
+$('otgrid').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.otdr!=null){OTW.rows.splice(+t.dataset.otdr,1);otGrid();return}
+  if(t.dataset.otdc!=null){const j=+t.dataset.otdc;OTW.cols.splice(j,1);OTW.rows.forEach(r=>r.has=new Set([...r.has].filter(x=>x!==j).map(x=>x>j?x-1:x)));otGrid()}});
+$('otaddr').onclick=()=>{OTW.rows.push({part:'',desc:'',has:new Set()});otGrid();const l=$('otgrid').querySelectorAll('[data-k=part]');if(l.length)l[l.length-1].focus()};
+$('otaddc').onclick=()=>{OTW.cols.push('');otGrid();const l=$('otgrid').querySelectorAll('[data-oth]');if(l.length)l[l.length-1].focus()};
+$('otcancel').onclick=()=>$('otd').close();
+$('otok').onclick=()=>{const cols=OTW.cols.map(c=>c.trim()),rows=OTW.rows.filter(r=>r.part.trim()||r.desc.trim()||r.has.size),err=m=>{$('oterr').textContent=m;$('oterr').hidden=false};
+  if(!cols.length||cols.some(c=>!c))return err('Every feature column needs a name.');if(new Set(cols).size!==cols.length)return err('Two feature columns have the same name.');
+  if(!rows.length)return err('Add at least one part.');if(rows.some(r=>!r.part.trim()))return err('Every part needs a part number.');
+  if(new Set(rows.map(r=>r.part.trim())).size!==rows.length)return err('Each part number can only be listed once.');
+  RFF.extra[OTW.i].table={cols,rows:rows.map(r=>({part:r.part.trim(),desc:r.desc.trim(),has:[...r.has].sort((a,b)=>a-b)}))};$('otd').close();rfUI();rfTouch()};
+/* copy one new box to other burners */
+let RFCI=-1;
+function rfcOpen(i){const x=RFF.extra[i];if(!String(x.label||'').trim())return toast('Give the box a label first');if(x.type==='table'&&!(x.table&&x.table.rows.length))return toast('Set up the table first');
+  RFCI=i;$('rfcdt').textContent=`Copy “${x.label}” to other burners`;$('rfcq').value='';$('rfcerr').hidden=true;rfcList();$('rfcd').showModal()}
+function rfcList(){const q=$('rfcq').value.trim().toLowerCase(),id=RFF.extra[RFCI].id;
+  $('rfcl').innerHTML=list.filter(b=>(!cur||keyOf(b)!==cur.key)&&(!q||(b.brand+' '+b.name).toLowerCase().includes(q))).sort((a,b)=>(a.brand+a.name).localeCompare(b.brand+b.name))
+    .map(b=>{const has=b.rfqForm&&(b.rfqForm.extra||[]).some(e=>e.id===id);return`<label class="chk"><input type="checkbox" value="${esc(keyOf(b))}"> ${esc(b.brand)} <b>${esc(b.name)}</b>${has?' <span class="u">(has it, will be updated)</span>':''}</label>`}).join('')||'<div class="u">No other burners.</div>'}
+$('rfcq').oninput=()=>{const on=new Set([...$('rfcl').querySelectorAll('input:checked')].map(c=>c.value));rfcList();$('rfcl').querySelectorAll('input').forEach(c=>c.checked=on.has(c.value))};
+$('rfccancel').onclick=()=>$('rfcd').close();
+$('rfcgo').onclick=async()=>{const ks=[...$('rfcl').querySelectorAll('input:checked')].map(c=>c.value);if(!ks.length)return $('rfcd').close();
+  const mine=(rfOut()||{}).extra||[],box=mine.find(e=>e.id===RFF.extra[RFCI].id);if(!box)return;
+  const changes=ks.map(k=>{const base=list.find(b=>keyOf(b)===k),nb=JSON.parse(JSON.stringify(base)),rf=nb.rfqForm=nb.rfqForm||{},ex=rf.extra=rf.extra||[],j=ex.findIndex(e=>e.id===box.id);
+    if(j>=0)ex[j]=JSON.parse(JSON.stringify(box));else ex.push(JSON.parse(JSON.stringify(box)));return{base,burner:nb}});
+  const bad=changes.flatMap(c=>S.check(c.burner).map(m=>`${c.burner.brand} ${c.burner.name}: ${m}`));if(bad.length){$('rfcerr').textContent=bad.slice(0,3).join(' · ');$('rfcerr').hidden=false;return}
+  $('rfcgo').disabled=true;try{const out=await call('POST','/api/burners/bulk',{changes});list=out.burners||list;$('rfcd').close();toast(`“${box.label}” copied to ${ks.length} burner${ks.length===1?'':'s'}`);renderList()}
+  catch(err){$('rfcerr').textContent=err.errors?err.errors.slice(0,3).join(' · '):err.message;$('rfcerr').hidden=false}finally{$('rfcgo').disabled=false}};
+
 $('rfui').addEventListener('input',e=>{const t=e.target;
   if(t.dataset.rflab){(RFF.boxes[t.dataset.rflab]=RFF.boxes[t.dataset.rflab]||{label:'',opt:''}).label=t.value;return}
   if(t.dataset.rfopt){(RFF.boxes[t.dataset.rfopt]=RFF.boxes[t.dataset.rfopt]||{label:'',opt:''}).opt=t.value;return}
@@ -963,6 +1046,8 @@ $('rfui').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.rfshow){if(t.checked)RFF.hide.delete(t.dataset.rfshow);else RFF.hide.add(t.dataset.rfshow);t.closest('tr').classList.toggle('rfoff',!t.checked);rfTouch();return}
   if(t.dataset.rfcopy!==undefined&&t.value){const b=list.find(x=>keyOf(x)===t.value);if(b&&(!rfOut()||confirm(`Replace this burner's RFQ form with the one from ${b.brand} ${b.name}?`))){rfInit(JSON.parse(JSON.stringify(b.rfqForm)));rfTouch();toast(`RFQ form copied from ${b.brand} ${b.name}`)}else t.value='';}});
 $('rfui').addEventListener('click',e=>{const t=e.target;
+  const ob=t.closest('[data-rfot]');if(ob){otOpen(+ob.dataset.rfot);return}
+  if(t.dataset.rfcp!=null){rfcOpen(+t.dataset.rfcp);return}
   if(t.dataset.rfadd!==undefined){RFF.extra.push({id:rfId(),label:'',sec:'config',type:'text',opt:'',hint:''});rfUI();rfTouch();const l=$('rfui').querySelectorAll('[data-k=label]');if(l.length)l[l.length-1].focus();return}
   if(t.dataset.rfdel!=null){RFF.extra.splice(+t.dataset.rfdel,1);rfUI();rfTouch();return}
   if(t.dataset.rfmv){const[i,d]=t.dataset.rfmv.split(':').map(Number),j=i+d;if(j<0||j>=RFF.extra.length)return;[RFF.extra[i],RFF.extra[j]]=[RFF.extra[j],RFF.extra[i]];rfUI();rfTouch();return}

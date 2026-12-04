@@ -97,7 +97,10 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .qfile:hover{border-color:var(--red);background:#fff7f8}.qfile>svg{color:var(--red);flex:none}.qfn{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qdl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
 .qacts{display:flex;gap:16px;padding-top:2px}.qlink{border:0;background:none;padding:0;font:600 13px Montserrat,sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.qlink.danger{color:#b3141f}
-.qform{display:grid;gap:12px}#pbox{display:grid;gap:6px;font-size:13px;border-top:3px solid #1f5fbf}#pbox .qhead{margin-bottom:2px}#pbox p{margin:0;font-size:12.5px}
+.qform{display:grid;gap:12px}.otbl .otb{display:grid;gap:6px;padding:4px 0}.otsum{font-size:12.5px;line-height:1.35}.otsum .u{font-size:12px}
+.otchips{display:flex;flex-wrap:wrap;gap:5px}.otc{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfcfc8;border-radius:14px;padding:3px 10px 3px 7px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;white-space:nowrap}
+.kv .otc input[type=checkbox]{margin:0;width:auto;flex:none;padding:0;border:0;background:none;accent-color:#1f5fbf}.kv label.otc{font:600 11.5px Montserrat,sans-serif;color:#2a2a2a}.kv .otsum{font-size:12px;font-weight:500;color:#1d1d1d}.kv .otbl>div{display:block}.otbl.otq .otsum b{color:#b3141f}.otc:has(input:checked){border-color:#1f5fbf;background:#eef4fb}.otc.inc{border-style:dashed;color:#1f5fbf}.otc.na{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+.sheet.ro .otc{cursor:default}#pbox{display:grid;gap:6px;font-size:13px;border-top:3px solid #1f5fbf}#pbox .qhead{margin-bottom:2px}#pbox p{margin:0;font-size:12.5px}
 .psub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
 .pcfg{display:flex;justify-content:space-between;gap:10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--rule,#ddd);background:#fff;border-radius:5px;padding:7px 9px;font:500 13px Montserrat,sans-serif;cursor:pointer;color:inherit}
 .pcfg b{white-space:nowrap}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
@@ -1131,8 +1134,31 @@ function rfqCfg(raw){const r=raw&&raw.rfqForm||{},S0=window.BurnerSchema||{RFQ_B
 // the burner's own new boxes for one section of the sheet
 const xf=sec=>(FCUR?FCUR.extra:[]).filter(x=>x.sec===sec).map(x=>{const lab=esc(x.label),req=!!x.req,w=x.wide||x.type==='long';
   if(x.type==='dropdown')return dd(x.id,lab,[...x.options,...(x.other?[OTHER]:[])],'',req,w);
+  if(x.type==='table')return`<div class="w otbl${req?' rq':''}" data-otbl="${x.id}"><label>${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><div class="otb"><input type="hidden" id="${x.id}" value="">
+    <div class="otsum"></div><div class="otchips noprint">${x.table.cols.map((c,i)=>`<label class="otc"><input type="checkbox" data-oc="${i}"> <span>${esc(c)}</span></label>`).join('')}</div></div></div>`;
   if(x.type==='long')return`<div class="w${req?' rq':''}"><label for="${x.id}">${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><textarea id="${x.id}" rows="2" placeholder="${esc(x.hint||'')}"></textarea></div>`;
   return`<div class="${w?'w':''}${req?' rq':''}"><label for="${x.id}">${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><input id="${x.id}" type="text"${x.type==='number'?' inputmode="decimal"':''} value="" placeholder="${esc(x.hint||'')}"></div>`}).join('');
+// Option table boxes: ticking features keeps only the parts (rows) that have all of them. Features no remaining part has are
+// greyed out; features every remaining part has are ticked for you (e.g. a 120V alarm brings a flame fail light). The box's
+// value is the smallest part that fits, with what it includes.
+const otDef=id=>((RFQ&&RFQ.raw&&RFQ.raw.rfqForm&&RFQ.raw.rfqForm.extra)||[]).find(x=>x.id===id);
+function otDraw(w,announce){const id=w.dataset.otbl,d=otDef(id);if(!d||!d.table)return;const{cols,rows}=d.table,sel=w._sel||(w._sel=new Set()),inp=$(id);
+  const R=rows.filter(r=>[...sel].every(i=>r.has.includes(i))),min=Math.min(...R.map(r=>r.has.length)),tied=R.filter(r=>r.has.length===min);
+  // two equally small parts that differ (e.g. 24V vs 120V alarm): don't guess, ask for the feature that decides
+  const best=tied.length===1?tied[0]:null,diff=best?[]:cols.map((c,i)=>i).filter(i=>tied.some(r=>r.has.includes(i))&&!tied.every(r=>r.has.includes(i)));
+  w.querySelectorAll('[data-oc]').forEach(c=>{const i=+c.dataset.oc,on=sel.has(i),inR=R.some(r=>r.has.includes(i)),all=R.length&&R.every(r=>r.has.includes(i));
+    c.checked=on||all;c.disabled=!!(RFQ&&RFQ.ro)||(!on&&(!inR||all));const l=c.closest('.otc');l.classList.toggle('inc',!on&&!!all);l.classList.toggle('na',!on&&!inR);
+    l.title=!on&&all?(sel.size?'Comes with what you ticked':'Standard on every option'):!on&&!inR?'Not available with what you ticked':''});
+  const val=sel.size&&best?`${best.part}${best.desc?' – '+best.desc:''} (${best.has.map(i=>cols[i]).join(', ')})`:'';
+  if(inp.value!==val){inp.value=val;if(announce){inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}}
+  const more=R.filter(r=>r!==best).map(r=>r.part);w.classList.toggle('otq',!!(sel.size&&!best&&tied.length));
+  w.querySelector('.otsum').innerHTML=!sel.size?'<span class="u">Tick the features needed and the matching part is picked from the table.</span>'
+    :best?`<b>${esc(best.part)}</b>${best.desc?' – '+esc(best.desc):''}<div class="u">Includes: ${best.has.map(i=>esc(cols[i])).join(', ')}${more.length?`<br>Also fits: ${more.map(esc).join(', ')}`:''}</div>`:tied.length?`<b>${tied.map(r=>esc(r.part)).join(' or ')}?</b> <span class="u">Tick ${diff.map(i=>esc(cols[i])).join(' or ')} to pick one.</span>`:'<span class="u">No part in the table has all of these.</span>'}
+function otInit(){document.querySelectorAll('#sheet [data-otbl]').forEach(w=>{const d=otDef(w.dataset.otbl),v=$(w.dataset.otbl).value;w._sel=new Set();
+  // reopened RFQ: start from the part it was saved with
+  if(d&&v){const r=d.table.rows.find(r=>v===r.part||v.startsWith(r.part+' ')||v.startsWith(r.part+'('));if(r)w._sel=new Set(r.has)}otDraw(w,false)})}
+$('sheet').addEventListener('change',e=>{const c=e.target.closest('[data-oc]');if(!c||(RFQ&&RFQ.ro))return;const w=c.closest('[data-otbl]');const i=+c.dataset.oc;
+  if(c.checked)w._sel.add(i);else w._sel.delete(i);otDraw(w,true)});
 const OTHER='Other (see notes)';
 const tubeLbl=t=>/^[\d\s./-]+$/.test(t)?t.trim()+' in':t; // "9" -> "9 in"; anything with words stays as typed
 const DD={
@@ -1270,7 +1296,8 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
     if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   // fields filled from the matrix filters are fixed; change the filter in the matrix to change them
   if(meta.pre)for(const[k,v]of Object.entries(meta.pre)){const el=$(k);if(el&&v&&/^q-/.test(k)){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}
-  const locks=meta.locks||LOCKABLE.filter(id=>!(meta.pre&&meta.pre[id])&&$(id).value.trim());RFQ.locks=locks;
+  otInit();
+  const locks=meta.locks||LOCKABLE.filter(id=>!(meta.pre&&meta.pre[id])&&$(id)&&$(id).value.trim());RFQ.locks=locks;
   locks.forEach(id=>{const el=$(id);if(el&&el.value.trim()){if(el.tagName==='SELECT')el.disabled=true;else el.readOnly=true;el.dataset.lock='1';el.title='Set by your selections on the matrix page. Change the filter there to change this.'}});
   infoRFQ();
   if(!meta.fields&&meta.note)$('q-notes').value=meta.note;
@@ -1339,8 +1366,8 @@ $('sheet').addEventListener('change',e=>{if(e.target.id==='q-co')setTimeout(rfqC
 // fill a box only if it's empty or was filled by the address book (never over what the rep typed)
 function bookFill(id,val){const el=$(id);if(!el||el.readOnly||!val)return;if(el.value&&!el.dataset.auto)return;el.value=val;el.dataset.auto='1';fitText(el)}
 function bookCo(pickContact){const c=findCo($('q-co').value);if(!c)return;bookFill('q-addr',c.address);
-  if(pickContact&&c.contacts[0]&&(!$('q-ct').value||$('q-ct').dataset.auto)){bookFill('q-ct',c.contacts[0].name);bookCt()}}
-function bookCt(){const c=findCo($('q-co').value);if(!c)return;const p=c.contacts.find(x=>x.name.toLowerCase()===$('q-ct').value.trim().toLowerCase());if(!p)return;
+  if(pickContact&&c.contacts[0]&&$('q-ct')&&(!$('q-ct').value||$('q-ct').dataset.auto)){bookFill('q-ct',c.contacts[0].name);bookCt()}}
+function bookCt(){const c=findCo($('q-co').value);if(!c||!$('q-ct'))return;const p=c.contacts.find(x=>x.name.toLowerCase()===$('q-ct').value.trim().toLowerCase());if(!p)return;
   for(const[id,v]of[['q-ph',p.phone],['q-em',p.email]]){const el=$(id);if(el.dataset.auto)el.value='';bookFill(id,v)}}
 // suggestion dropdown in the site's own style (not the browser's autofill list)
 const AC=document.createElement('div');AC.id='ac';AC.className='ac noprint';AC.hidden=true;AC.setAttribute('role','listbox');document.body.appendChild(AC);
@@ -1363,7 +1390,7 @@ function acPick(i){const it=acItems[i],el=acFor;if(!it||!el)return;el.value=it.v
 AC.addEventListener('mousedown',e=>{e.preventDefault();const it=e.target.closest('.ac-i');if(it)acPick(+it.dataset.i)});
 AC.addEventListener('mousemove',e=>{const it=e.target.closest('.ac-i');if(it&&+it.dataset.i!==acIdx){acIdx=+it.dataset.i;acMark()}});
 addEventListener('resize',acPlace);addEventListener('scroll',acPlace,{passive:true});
-function bookSetup(){acHide();const co=$('q-co'),ct=$('q-ct');if(!co||co.readOnly)return;co.autocomplete=ct.autocomplete='off';co.spellcheck=ct.spellcheck=false;loadCust().then(()=>bookCo(false))}
+function bookSetup(){acHide();const co=$('q-co'),ct=$('q-ct');if(!co||co.readOnly)return;co.autocomplete='off';co.spellcheck=false;if(ct){ct.autocomplete='off';ct.spellcheck=false}loadCust().then(()=>bookCo(false))}
 // opens on click, typing or the down arrow (not on the automatic focus when an RFQ opens)
 $('sheet').addEventListener('mousedown',e=>{const t=e.target;if((t.id==='q-co'||t.id==='q-ct')&&AC.hidden)loadCust().then(()=>{if(document.activeElement===t)acShow(t)})});
 $('sheet').addEventListener('focusout',()=>acHide());
@@ -1379,7 +1406,7 @@ $('sheet').addEventListener('input',e=>{const t=e.target;if(!t.id||t.readOnly)re
   if(t.id==='q-co'){delete t.dataset.auto;if(findCo(t.value))bookCo(true);acShow(t)}
   if(t.id==='q-ct'){delete t.dataset.auto;bookCt();acShow(t)}});
 function lockSheet(){outputMode(true);RFQ.ro=true;RFQ.dirty=false;const sh=$('sheet');sh.classList.add('ro');
-  sh.querySelectorAll('input,textarea').forEach(el=>el.readOnly=true);sh.querySelectorAll('select').forEach(el=>el.disabled=true);rfqStatus()}
+  sh.querySelectorAll('input,textarea').forEach(el=>el.readOnly=true);sh.querySelectorAll('select,input[type=checkbox]').forEach(el=>el.disabled=true);rfqStatus()}
 $('sheet').addEventListener('input',()=>{if(RFQ&&!RFQ.ro){RFQ.dirty=true;rfqStatus()}});
 $('sheet').addEventListener('change',()=>{if(RFQ&&!RFQ.ro){RFQ.dirty=true;rfqStatus()}});
 function rfqStatus(){const on=!!ME;['rfqpdf','rfqsend'].forEach(i=>$(i).hidden=!on||!!(RFQ&&RFQ.offline));
