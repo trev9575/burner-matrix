@@ -78,6 +78,9 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .prt .money{display:flex;align-items:center;gap:3px}.prt .money i{font-style:normal;color:var(--mute);font-weight:700}
 .prt tr.ch td{background:#fff6c7}.prt input.nop{background:#fdecec}
 .prwrap{overflow:auto;border:1px solid var(--rule);border-radius:4px;max-height:calc(100vh - 300px)}
+.prt td.rlw{max-width:280px}.rlb{border:1px solid var(--rule);background:#fff;border-radius:4px;padding:5px 8px;font:500 12.5px Montserrat,sans-serif;cursor:pointer;color:var(--mute);text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rlb.on{color:var(--ink);border-color:#9bb8e0;background:#f2f7fd}.rlb.on b{color:#1f5fbf}
+.prt tr.rlrow td{background:#f7f9fc;padding:10px 12px}.rled{display:grid;gap:8px;font-size:13px}.rled select,.rled input{width:auto;min-height:32px;display:inline-block}.rlc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rlc select[data-r=f]{min-width:200px}.rlc input{min-width:160px}
+.rled .qx{border:0;background:none;cursor:pointer;color:var(--mute);font-size:15px}.rled .qx:hover{color:#b3141f}
 .prbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prbar select{width:auto;min-height:34px}
 #pitems button .nop{color:#b3141f}
 .list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px}
@@ -503,9 +506,16 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 // plus "cost adders": extras put on top of whichever configuration is picked. When a quote is added to an RFQ, the RFQ's choices are
 // matched to the configurations and the price is filled in for the admin; the adders show as tick boxes that add to it.
 let PR={},PCUR=null,PROWS=[],PADD=[],PDIRTY=false,PSAVING=false;
+let PRF=null,POPEN=new Set(); // rule fields from the server; which adders have their rule editor open
+const POPW={is:'is',not:'is not','>':'>','>=':'≥','<':'<','<=':'≤','=':'=',has:'contains',lacks:'doesn’t contain',filled:'is filled in',empty:'is empty'};
+const pRF=f=>(PRF&&PRF.fields||[]).find(x=>x.f===f);
+// the choices a rule can pick for a field: this burner's own for power / Hz / mode / UL class
+const pROpts=(d,ch)=>d.burner?(ch[d.f]||[]):(d.opts||[]);
+const pRVal=(d,v)=>d.src==='sel'?pVal(d.f,v):v;
+const pRuleTxt=r=>!r||!r.conds||!r.conds.length?'':r.conds.map(c=>{const d=pRF(c.f)||{label:c.f};return`${d.label} ${POPW[c.op]||c.op}${c.v!=null&&c.v!==''?' '+(d.type==='text'?`“${c.v}”`:pRVal(d,c.v)):''}`}).join(r.when==='any'?' or ':' and ');
 const P0={configs:[],adders:[]},pClone=o=>JSON.parse(JSON.stringify(o));
 const pTubeOld=c=>{if(c.tube&&!['short','long'].includes(c.tube)){const n=parseFloat(c.tube);c.tube=n>0?(n<=9?'short':'long'):''}return c};
-const pLoad=()=>{const e=PR[PCUR]||P0;PROWS=pClone(e.configs).map(pTubeOld);PADD=pClone(e.adders)};
+const pLoad=()=>{const e=PR[PCUR]||P0;PROWS=pClone(e.configs).map(pTubeOld);PADD=pClone(e.adders);POPEN=new Set()};
 const PMODE={'on/off':'On/Off','low-high-low':'Lo-Hi-Lo','modulating':'Modulating'};
 // long form (names, help) and short form (dropdowns)
 const pVal=(f,v)=>f==='hz'?(v?v+' Hz':''):f==='mode'?PMODE[v]||v:f==='ctl'?{with:'With control',without:'Without control'}[v]||v:f==='tube'?{short:'Tube 9″ or less',long:'Tube over 9″'}[v]||v:v;
@@ -518,7 +528,7 @@ const pAuto=c=>PF.map(([f])=>c[f]?pVal(f,c[f]):'').filter(Boolean).join(' · ')|
 const pBurner=()=>list.find(b=>keyOf(b)===PCUR);
 const pMoney=v=>{const n=Number(v);return isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}):''};
 const pDirty=on=>{PDIRTY=on;const b=$('prsave');if(b)b.textContent=on?'Save pricing (unsaved changes)':'Save pricing';if($('prrev'))$('prrev').disabled=!on};
-async function loadPricing(){try{PR=await call('GET','/api/pricing');if(!list.length)await loadBurners()}catch(err){$('pmain').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
+async function loadPricing(){try{PR=await call('GET','/api/pricing');if(!PRF)PRF=await call('GET','/api/pricing/fields');if(!list.length)await loadBurners()}catch(err){$('pmain').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
   const bs=[...new Set(list.map(b=>b.brand))].sort(),cur=$('pbr').value;$('pbr').innerHTML='<option value="">All</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
   if(PCUR&&!pBurner())PCUR=null;if(!PDIRTY&&PCUR)pLoad();prList();if(!PDIRTY)prDraw()}
 function prList(){const q=$('pq').value.trim().toLowerCase(),br=$('pbr').value;
@@ -551,14 +561,33 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
   ad.hidden=false;
   ad.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Cost adders</h2><button class="btn" type="button" id="adadd">+ Add cost adder</button></div>
     <p class="u" style="margin:0">Extras put on top of whichever configuration is picked, e.g. <i>CSD-1 controls</i>, <i>Extended warranty</i>, <i>Freight</i>. On a quote they show as tick boxes under the price list, and ticking one adds it to the price. Use a minus amount for a deduct.</p>
-    ${PADD.length?`<div class="prwrap" style="max-height:none"><table class="prt"><thead><tr><th>Cost adder</th><th>Amount</th><th>Note</th><th></th></tr></thead><tbody>
-      ${PADD.map((a,i)=>`<tr class="${changed(orig.adders,a)?'ch':''}"><td class="nm"><input type="text" data-a="${i}" data-f="name" value="${esc(a.name||'')}" maxlength="80" placeholder="e.g. CSD-1 controls" aria-label="Cost adder name"></td>
+    ${PADD.length?`<div class="prwrap" style="max-height:none"><table class="prt"><thead><tr><th>Cost adder</th><th>Amount</th><th>Put on</th><th>Note</th><th></th></tr></thead><tbody>
+      ${PADD.map((a,i)=>{const open=POPEN.has(a),r=a.rule||{when:'all',conds:[]},rt=pRuleTxt(a.rule);
+        return`<tr class="${changed(orig.adders,a)?'ch':''}"><td class="nm"><input type="text" data-a="${i}" data-f="name" value="${esc(a.name||'')}" maxlength="80" placeholder="e.g. CSD-1 controls" aria-label="Cost adder name"></td>
         <td class="pr"><span class="money"><i>$</i><input type="text" inputmode="decimal" data-a="${i}" data-f="price" value="${a.price==null?'':esc(a.price)}" placeholder="0" aria-label="Amount"></span></td>
+        <td class="rlw"><button type="button" class="rlb${rt?' on':''}" data-ropen="${i}" aria-expanded="${open}" title="${esc(rt?'Put on automatically when '+rt:'Only added by hand. Click to set up a rule.')}">${rt?'<b>Auto</b> '+esc(rt):'By hand'} <span aria-hidden="true">${open?'▴':'▾'}</span></button></td>
         <td class="nt"><input type="text" data-a="${i}" data-f="note" value="${esc(a.note||'')}" maxlength="300" placeholder="Optional" aria-label="Note"></td>
-        <td class="ac"><button type="button" class="del" data-adel="${i}" title="Delete">✕</button></td></tr>`).join('')}</tbody></table></div>`
+        <td class="ac"><button type="button" class="del" data-adel="${i}" title="Delete">✕</button></td></tr>
+        ${open?`<tr class="rlrow"><td colspan="5"><div class="rled">
+          <div>Put <b>${esc(a.name||'this adder')}</b> on the quote automatically when <select data-a="${i}" data-r="when" aria-label="All or any"><option value="all"${r.when!=='any'?' selected':''}>all</option><option value="any"${r.when==='any'?' selected':''}>any</option></select> of these are true:</div>
+          ${r.conds.map((c,j)=>{const d=pRF(c.f)||PRF.fields[0],ops=PRF.ops[d.type],os=pROpts(d,ch);
+            return`<div class="rlc"><select data-a="${i}" data-c="${j}" data-r="f" aria-label="What to check">${PRF.fields.map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</select>
+              <select data-a="${i}" data-c="${j}" data-r="op" aria-label="How to compare">${ops.map(o=>`<option value="${esc(o)}"${o===c.op?' selected':''}>${POPW[o]}</option>`).join('')}</select>
+              ${d.type==='choice'?`<select data-a="${i}" data-c="${j}" data-r="v" aria-label="Value"><option value="">Pick…</option>${[...new Set([...os,...(c.v&&!os.includes(c.v)?[c.v]:[])])].map(o=>`<option value="${esc(o)}"${o===c.v?' selected':''}>${esc(pRVal(d,o))}</option>`).join('')}</select>`
+                :c.op==='filled'||c.op==='empty'?'':`<input type="text" data-a="${i}" data-c="${j}" data-r="v" value="${esc(c.v??'')}" ${d.type==='number'?'inputmode="decimal" placeholder="number"':'placeholder="words to look for"'} aria-label="Value">`}
+              <button type="button" class="qx" data-cdel="${i}:${j}" title="Remove this condition">✕</button></div>`}).join('')||'<div class="u">No conditions yet, so it’s only added by hand.</div>'}
+          <div class="row" style="gap:10px"><button type="button" class="btn" data-cadd="${i}">+ Add condition</button><span class="u" style="font-size:12.5px">An RFQ that hasn't filled a box in doesn't meet a condition on it. The adder can still be ticked or unticked by hand on the quote.</span></div>
+        </div></td></tr>`:''}`}).join('')}</tbody></table></div>`
       :'<div class="empty" style="padding:14px;border:1px dashed var(--rule);border-radius:4px">No cost adders for this burner.</div>'}
     <p class="u" style="margin:0;font-size:12.5px">Saved with the <b>Save pricing</b> button above.</p>`}
-const pInput=e=>{const t=e.target,f=t.dataset.f;if(!f)return;
+const pInput=e=>{const t=e.target;
+  if(t.dataset.r){const a=PADD[t.dataset.a];if(!a)return;const r=a.rule=a.rule||{when:'all',conds:[]};
+    if(t.dataset.r==='when')r.when=t.value;
+    else{const c=r.conds[t.dataset.c];if(!c)return;
+      if(t.dataset.r==='f'){const d=pRF(t.value);c.f=t.value;c.op=PRF.ops[d.type][0];c.v=''}
+      else if(t.dataset.r==='op')c.op=t.value;else c.v=t.value}
+    if(!PDIRTY)pDirty(true);if(t.dataset.r!=='v'||t.tagName==='SELECT')prDraw();else{const b=$('padd').querySelector(`[data-ropen="${t.dataset.a}"]`);if(b)b.title='Put on automatically when '+pRuleTxt(r)}return}
+  const f=t.dataset.f;if(!f)return;
   if(t.dataset.a!=null){const a=PADD[t.dataset.a];if(!a)return;a[f]=t.value;t.closest('tr').classList.add('ch');if(!PDIRTY)pDirty(true);return}
   const i=t.dataset.i;if(i==null||!PROWS[i])return;PROWS[i][f]=t.value;
   if(f==='price')t.classList.toggle('nop',!t.value.trim());if(f==='power'&&PROWS[i].hz==='50'&&t.value&&!pChoices(pBurner()).hz50.includes(t.value))PROWS[i].hz='';
@@ -572,7 +601,10 @@ $('pmain').addEventListener('change',e=>{if(e.target.id!=='prcopy'||!e.target.va
   pDirty(n+na>0||PDIRTY);prDraw();toast(n+na?`Copied ${n} configuration${n===1?'':'s'}${na?` and ${na} cost adder${na===1?'':'s'}`:''}${cl?` (${cl} setting${cl===1?'':'s'} this burner doesn't have set to Any)`:''}`:'Nothing new to copy')});
 $('padd').addEventListener('click',e=>{const t=e.target;
   if(t.id==='adadd'){PADD.push({id:'',name:'',price:'',note:''});pDirty(true);prDraw();const r=$('padd').querySelectorAll('[data-f=name]');if(r.length)r[r.length-1].focus();return}
-  if(t.dataset.adel!=null){PADD.splice(+t.dataset.adel,1);pDirty(true);prDraw()}});
+  if(t.dataset.adel!=null){POPEN.delete(PADD[+t.dataset.adel]);PADD.splice(+t.dataset.adel,1);pDirty(true);prDraw();return}
+  const ro=t.closest('[data-ropen]');if(ro){const a=PADD[ro.dataset.ropen];if(POPEN.has(a))POPEN.delete(a);else{POPEN.add(a);if(!a.rule||!a.rule.conds.length){a.rule={when:'all',conds:[{f:'alt',op:'>',v:''}]}}}prDraw();return}
+  if(t.dataset.cadd!=null){const a=PADD[t.dataset.cadd];a.rule=a.rule||{when:'all',conds:[]};a.rule.conds.push({f:'alt',op:'>',v:''});pDirty(true);prDraw();return}
+  if(t.dataset.cdel){const[i,j]=t.dataset.cdel.split(':').map(Number),a=PADD[i];a.rule.conds.splice(j,1);if(!a.rule.conds.length)delete a.rule;pDirty(true);prDraw();return}});
 $('pmain').addEventListener('click',async e=>{const t=e.target;
   if(t.id==='pradd'){PROWS.push({id:'',name:'',power:'',hz:'',mode:'',ul:'',ctl:'',tube:'',price:'',note:''});pDirty(true);prDraw();const r=$('pmain').querySelectorAll('.prt [data-f=name]');if(r.length)r[r.length-1].focus();return}
   if(t.dataset.dup!=null){const c={...PROWS[t.dataset.dup],id:'',name:''};PROWS.splice(+t.dataset.dup+1,0,c);pDirty(true);prDraw();return}
@@ -587,7 +619,7 @@ $('pmain').addEventListener('click',async e=>{const t=e.target;
     if(!add.length)return toast(combos.length<=1?'This burner has only one combination of settings':'Every combination is already listed');
     if(add.length>40&&!confirm(`Add ${add.length} configurations?`))return;PROWS.push(...add);pDirty(true);prDraw();toast(`Added ${add.length} configuration${add.length===1?'':'s'}`);return}
   if(t.id==='prsave'){if(!PDIRTY||PSAVING)return;PSAVING=true;t.disabled=true;
-    const out=PROWS.map(c=>({...c,name:String(c.name||'').trim()||pAuto(c)})),adders=PADD.filter(a=>String(a.name||'').trim()||String(a.price??'').trim());
+    const out=PROWS.map(c=>({...c,name:String(c.name||'').trim()||pAuto(c)})),adders=PADD.filter(a=>String(a.name||'').trim()||String(a.price??'').trim()).map(a=>{const r=a.rule&&{...a.rule,conds:a.rule.conds.filter(c=>c.v!==''||c.op==='filled'||c.op==='empty')};const o={...a};if(r&&r.conds.length)o.rule=r;else delete o.rule;return o});
     try{const r=await call('PUT','/api/pricing',{k:PCUR,configs:out,adders,base:PR[PCUR]||P0});if(r.configs.length||r.adders.length)PR[PCUR]=r;else delete PR[PCUR];pLoad();pDirty(false);prList();prDraw();toast('Pricing saved')}
     catch(err){showMsg($('prmsg'),'err',esc(err.message));t.disabled=false}finally{PSAVING=false}}});
 

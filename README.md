@@ -241,6 +241,9 @@ duplicating a row, or by copying another burner's list. Blank names are filled i
 an RFQ, the RFQ's voltage, firing mode, control (the new *Control* dropdown, or else the Controls / Panel text) and air tube length,
 plus the UL class and 50 Hz ticked on the matrix, are matched to the most specific configuration that fits, and its price is filled
 in (with any other configurations that might apply listed next to it). The burner's cost adders show as tick boxes that add to the price.
+Each cost adder can have a *rule* (Put on → click it): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
+*Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. When the rule holds, the adder is ticked on the
+quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
 Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
 
 **Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,

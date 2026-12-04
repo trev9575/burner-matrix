@@ -1101,6 +1101,7 @@ async function api(req, res, url) {
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, getPricing());
+  if (p === '/api/pricing/fields' && m === 'GET') return send(res, 200, { fields: Pricing.RULE_FIELDS, ops: Pricing.OPS });
   if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, configs, adders, base? } (base = what the editor loaded, to catch someone else's save)
     const b = (await readBody(req, 1024 * 1024)) || {}, k = String(b.k || '').toLowerCase(), burner = getBurners().find(x => keyOf(x) === k);
     if (!burner) return send(res, 404, { error: 'That burner no longer exists. Reload the page.' });
@@ -1115,8 +1116,10 @@ async function api(req, res, url) {
   }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
-    const e = getPricing()[k] || { configs: [], adders: [] };
-    return send(res, 200, { ...Pricing.match(e.configs, b.sel, getBurners().find(x => keyOf(x) === k)), adders: e.adders });
+    const e = getPricing()[k] || { configs: [], adders: [] }, r = Pricing.match(e.configs, b.sel, getBurners().find(x => keyOf(x) === k));
+    const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
+    // each adder says whether its rule puts it on this RFQ automatically
+    return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields), why: Pricing.describeRule(a.rule) })) });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
   if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }
