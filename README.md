@@ -233,11 +233,14 @@ it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant 
 `[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
 
 **Pricing (admins only).** Admin → Pricing lists every burner. Each burner can have any number of *configurations*: a mix of its own
-settings (power, 50/60 Hz, firing mode, UL class, air tube; *Any* = doesn't affect the price) with a flat price and an optional note.
+settings (power, 50/60 Hz, firing mode, UL class, with/without control, air tube 9" or less / over 9"; *Any* = doesn't affect the price)
+with a flat price and an optional note. Below them, *cost adders* are extras (or deducts, as a minus amount) put on top of whichever
+configuration is picked.
 Add them one at a time, with *Add every combination* (one row per power / frequency / mode / UL class mix the burner offers), by
 duplicating a row, or by copying another burner's list. Blank names are filled in from the settings. When an admin adds a quote to
-an RFQ, the RFQ's voltage, firing mode and air tube, plus the UL class and 50 Hz ticked on the matrix, are matched to the most
-specific configuration that fits, and its price is filled in (with any other configurations that might apply listed next to it).
+an RFQ, the RFQ's voltage, firing mode, control (the new *Control* dropdown, or else the Controls / Panel text) and air tube length,
+plus the UL class and 50 Hz ticked on the matrix, are matched to the most specific configuration that fits, and its price is filled
+in (with any other configurations that might apply listed next to it). The burner's cost adders show as tick boxes that add to the price.
 Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
 
 **Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,

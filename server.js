@@ -366,7 +366,9 @@ function cleanRanges(list) {
   return { list: out };
 }
 // burner pricing (admin only): { "<brand>|<name>": [configuration, ...] }, see lib/pricing.js
-const getPricing = () => { const o = readJSON(F.pricing, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
+const getPricing = () => { const o = readJSON(F.pricing, {}), out = {};
+  if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) out[k] = Pricing.entry(v); // { configs, adders }
+  return out; };
 const getXref = () => { const l = readJSON(F.xref, []); return Array.isArray(l) ? l.filter(x => x && x.id && x.brand && x.model && Array.isArray(x.to)) : []; };
 const cleanXref = b => {
   const str = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -619,7 +621,7 @@ async function api(req, res, url) {
       ['Follow-up due', 13], ['Days idle', 9, 'number'], ['Emailed on', 11, 'date'], ['Emailed to', 28],
       ['Company', 28], ['Contact', 20], ['Phone', 15], ['Email', 26], ['Project / job', 28], ['Site address', 34], ['Quantity', 9], ['Required by', 13], ['Customer ref / PO', 16],
       ['Burner brand', 12], ['Burner model', 16], ['Fuel', 6], ['Appliance make / model', 24], ['Appliance type', 20], ['Required input', 20], ['Fuel type', 18], ['Power on site', 18],
-      ['Voltage', 16], ['Firing mode', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Controls / panel', 20], ['Other options', 20], ['Notes', 40],
+      ['Voltage', 16], ['Firing mode', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Controls / panel', 20], ['Other options', 20], ['Notes', 40],
       ['Quote #', 14], ['Quoted by', 18], ['Quoted on', 11, 'date'], ['Comments', 10, 'number'],
     ].map(([header, width, type]) => ({ header, width, type }));
     const rows = all.map(r => { const s = rfqSummary(r), last = (r.sends || []).slice(-1)[0];
@@ -628,7 +630,7 @@ async function api(req, res, url) {
         s.followUp ? 'Yes' : '', st === 'sent' || st === 'quoted' ? s.idleDays : '', last ? last.at : '', last ? last.to.join(', ') : '',
         F_(r, 'q-co'), F_(r, 'q-ct'), F_(r, 'q-ph'), F_(r, 'q-em'), F_(r, 'q-job'), F_(r, 'q-addr'), F_(r, 'q-qty'), F_(r, 'q-need'), F_(r, 'q-po'),
         r.burner.brand, r.burner.name, r.burner.fuel, F_(r, 'q-app'), F_(r, 'q-type'), F_(r, 'q-rate'), F_(r, 'q-fuel'), F_(r, 'q-pwr'),
-        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctl'), F_(r, 'q-opt'), F_(r, 'q-notes'),
+        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-ctl'), F_(r, 'q-opt'), F_(r, 'q-notes'),
         r.quote ? r.quote.no || '' : '', r.quote ? r.quote.byFull || r.quote.by : '', r.quote ? r.quote.at : '', (r.comments || []).length]; });
     const name = `RFQs-${new Date().toISOString().slice(0, 10)}.xlsx`;
     return send(res, 200, XLSX.build({ sheet: 'RFQs', cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1099,19 +1101,22 @@ async function api(req, res, url) {
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, getPricing());
-  if (p === '/api/pricing' && m === 'PUT') { // one burner's configurations: { k, configs, base? } (base = what the editor loaded, to catch someone else's save)
+  if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, configs, adders, base? } (base = what the editor loaded, to catch someone else's save)
     const b = (await readBody(req, 1024 * 1024)) || {}, k = String(b.k || '').toLowerCase(), burner = getBurners().find(x => keyOf(x) === k);
     if (!burner) return send(res, 404, { error: 'That burner no longer exists. Reload the page.' });
-    const all = getPricing();
-    if (b.base !== undefined && JSON.stringify(all[k] || []) !== JSON.stringify(b.base || [])) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
+    const all = getPricing(), cur = all[k] || { configs: [], adders: [] };
+    if (b.base !== undefined && JSON.stringify(cur) !== JSON.stringify(Pricing.entry(b.base || []))) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
     const out = Pricing.clean(burner, b.configs); if (out.error) return send(res, 422, { error: out.error });
-    if (out.list.length) all[k] = out.list; else delete all[k];
-    writeJSON(F.pricing, all); act(`Saved pricing for ${burner.brand} ${burner.name} (${out.list.length} configuration${out.list.length === 1 ? '' : 's'})`);
-    return send(res, 200, out.list);
+    const ad = Pricing.cleanAdders(b.adders === undefined ? cur.adders : b.adders); if (ad.error) return send(res, 422, { error: ad.error });
+    if (out.list.length || ad.list.length) all[k] = { configs: out.list, adders: ad.list }; else delete all[k];
+    writeJSON(F.pricing, all);
+    act(`Saved pricing for ${burner.brand} ${burner.name} (${out.list.length} configuration${out.list.length === 1 ? '' : 's'}${ad.list.length ? `, ${ad.list.length} cost adder${ad.list.length === 1 ? '' : 's'}` : ''})`);
+    return send(res, 200, { configs: out.list, adders: ad.list });
   }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
-    return send(res, 200, Pricing.match(getPricing()[k] || [], b.sel, getBurners().find(x => keyOf(x) === k)));
+    const e = getPricing()[k] || { configs: [], adders: [] };
+    return send(res, 200, { ...Pricing.match(e.configs, b.sel, getBurners().find(x => keyOf(x) === k)), adders: e.adders });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
   if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }

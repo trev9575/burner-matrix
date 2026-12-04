@@ -97,7 +97,7 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .qfile:hover{border-color:var(--red);background:#fff7f8}.qfile>svg{color:var(--red);flex:none}.qfn{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qdl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
 .qacts{display:flex;gap:16px;padding-top:2px}.qlink{border:0;background:none;padding:0;font:600 13px Montserrat,sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.qlink.danger{color:#b3141f}
-.qform{display:grid;gap:12px}.qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
+.qform{display:grid;gap:12px}.qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qpla{display:grid;gap:4px;border-top:1px solid #b9cde8;padding-top:6px}.qpla label{font-weight:500;cursor:pointer}.qpla input{margin:0 4px 0 0;vertical-align:-2px}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
 .qform input[type=text],.qform textarea{font:500 14px Montserrat,sans-serif;padding:9px 11px;border:1px solid #b9b9b2;border-radius:4px;width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
 .qform input[type=text]:focus,.qform textarea:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:-1px}.qform textarea{resize:vertical;min-height:64px}
 .qmoney{display:flex;align-items:stretch}.qmoney i{font-style:normal;font-weight:700;display:flex;align-items:center;padding:0 10px;background:#f1f1ed;border:1px solid #b9b9b2;border-right:0;border-radius:4px 0 0 4px;color:#55554f}
@@ -1148,6 +1148,7 @@ const GLOSS={
   service:['Service','How easy the burner is for a technician to service: Easy, Medium or Hard.'],
   chamber:['Combustion chamber','The inside of the appliance where the flame burns: length × width × height in inches. The flame has to fit in it, so the appliance maker’s figures (or a measurement) help the factory confirm the burner and head.'],
   tube:['Air tube length','The tube that carries air and the flame from the burner into the appliance. It must be long enough to reach the insertion depth the appliance maker asks for. Pick from this burner’s available lengths, or choose “Other” and explain in Notes.'],
+  ctl:['Control','Whether the burner ships <b>with</b> its primary control (or burner management control) fitted, or <b>without</b> one because the appliance supplies its own. Say which control or panel in <b>Controls / Panel</b>.'],
   ins:['Insertion depth','How far the end of the air tube must reach into the appliance, as the appliance maker specifies. Usually measured from the face of the burner mounting plate. Too short or too long can cause poor combustion, so ask for the maker’s figure.'],
   mount:['Mounting','<b>Adjustable flange</b>: slides along the air tube and is tightened on site, so the insertion can be set on the job. <b>Welded flange</b>: fixed at the factory at a set insertion, for a known appliance.'],
   oilsup:['Oil supply','How the oil gets from the tank to the burner. <b>One-pipe</b>: a single supply line, normal when the tank is level with or above the burner. <b>Two-pipe</b>: a supply and a return line, usually needed when the tank is below the burner (lift). A <b>deaerator</b> lets a one-pipe line work like two-pipe.'],
@@ -1157,7 +1158,7 @@ const GLOSS={
   ctl:['Controls / Panel','Extra controls the job needs, for example the primary control (the burner’s safety control), a control panel, or <b>CSD-1</b> (a safety-controls code for automatically fired boilers that many states require on commercial boilers).']};
 const infoB=k=>GLOSS[k]?`<button type="button" class="infob" data-i="${k}" aria-label="What is ${esc(GLOSS[k][0].replace(/<[^>]+>/g,''))}?" aria-expanded="false"></button>`:'';
 function addInfo(el,k){if(el&&GLOSS[k]&&!el.querySelector(':scope>.infob'))el.insertAdjacentHTML('beforeend',infoB(k))}
-function infoRFQ(){const ids={'q-rate':'rate','q-of':'overfire','q-ch':'chamber','q-alt':'alt','q-ol':'oilsup','q-vent':'vent','q-gp':'gp','q-pwr':'power','q-v':'power','q-m':'mode','q-mount':'mount','q-tube':'tube','q-ins':'ins','q-ctl':'ctl'};
+function infoRFQ(){const ids={'q-rate':'rate','q-of':'overfire','q-ch':'chamber','q-alt':'alt','q-ol':'oilsup','q-vent':'vent','q-gp':'gp','q-pwr':'power','q-v':'power','q-m':'mode','q-mount':'mount','q-tube':'tube','q-ins':'ins','q-ctlw':'ctl','q-ctl':'ctl'};
   for(const[id,k]of Object.entries(ids))addInfo(document.querySelector(`#sheet label[for="${id}"]`),k);
   const kt={'Firing modes':'mode','Turndown':'turndown','Max overfire':'overfire','Min. chamber at max rate':'minch','Fuel ratings':'bio','Chassis dimensions':'dims','Air tube lengths':'tube'};
   document.querySelectorAll('#sheet .sh-burner .k').forEach(s=>addInfo(s,kt[s.textContent.trim()]))}
@@ -1229,7 +1230,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <h3 class="cfgh">Configuration requested</h3>
   <div class="kv">${dd('q-v','Voltage',pOpts,siteKeys.length||pOpts.length===1?pDefault:'',1)}${dd('q-m','Firing mode',mOpts,mOpts.length===1?mOpts[0]:'',1)}
     ${dd('q-mount','Mounting',DD.mount,'',1)}${x.tubes.length?dd('q-tube','Air Tube Length',[...x.tubes.map(t=>tubeLbl(t)+(t===x.tubeStd?' (std)':'')),OTHER],x.tubeStd?tubeLbl(x.tubeStd)+' (std)':''):inp('q-tube','Air Tube Length','','inches')}
-    ${inp('q-ins','Insertion Depth','','inches')}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
+    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',['With control','Without control'])}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
     ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}</div>
   <div class="noprint rqnote" id="rqnote"><span class="rqm">*</span> Required before the RFQ can be emailed</div>
   ${RFQ.xfmr?`<div class="xfmr" id="q-xfmr" title="Added automatically because of the power selected on the matrix page. It can’t be edited or removed."><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="#f2b705"/><path d="M12 9v5m0 3v.5" stroke="#1c1c1c" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Step-down transformer required</b><br>${esc(RFQ.xfmr)}</div></div>`:''}
@@ -1614,7 +1615,7 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
     <div class="msg err" id="qerr" hidden></div>
     <div class="qbtns"><button type="button" class="qlink" id="qtsave" title="Save this price and note to reuse on other quotes">Save as template</button><span style="flex:1"></span><button type="button" class="btn" id="qcancel">Cancel</button><button class="btn pri" type="submit" id="qsave">${q?'Save quote':'Add quote'}</button></div></form>`}
   qb.innerHTML=h;
-  if(cq&&QEDIT&&ME.role==='admin'){if(!$('qform').elements.value.value)PAUTO=null;priceHint(!q)}
+  if(cq&&QEDIT&&ME.role==='admin'){if(!$('qform').elements.value.value){PAUTO=null;PADDON=new Set();PADDSUM=0}priceHint(!q)}
   // comments
   const cs=RFQ.comments||[],mineRFQ=RFQ.by===ME.name;
   $('clist').innerHTML=cs.map(c=>`<div class="cm${c.by===ME.name?' me':''}" data-id="${esc(c.id)}"><div class="ch"><b>${esc(c.byFull||c.by)}</b><span>${fmtD(c.at)} ${new Date(c.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>${c.by===ME.name||ME.role==='admin'?'<button type="button" class="cdel">Delete</button>':''}</div><div class="ct">${esc(c.text)}</div></div>`).join('')||'<div class="sm">No comments yet.</div>';
@@ -1625,19 +1626,29 @@ let TPL=null;
 function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>String(v||'').replace(/\s*\(std\)\s*$/,'').trim();
   const power=(raw.power||[]).find(p=>PW[p]&&vlabel(PW[p])===st(f['q-v']))||'',code=PW[power];
   const tube=st(f['q-tube']);
-  return{power,hz:!power?'':(sel.hz50||[]).includes(code)?'50':'60',mode:(raw.modes||[]).find(m=>MODEW[MW[m]]===st(f['q-m']))||'',ul:sel.ul||'',tube:tube===OTHER?'':tube}}
+  return{power,hz:!power?'':(sel.hz50||[]).includes(code)?'50':'60',mode:(raw.modes||[]).find(m=>MODEW[MW[m]]===st(f['q-m']))||'',ul:sel.ul||'',
+    ctl:f['q-ctlw']||f['q-ctl']||'',tube:tube===OTHER?'':tube}} // the server turns the tube length into 9" or less / over 9", and reads with/without control
+let PADDON=new Set(),PADDSUM=0; // cost adders ticked on the open quote form, and their total (already included in the price box)
 let PAUTO=null; // the price last filled in from the price list (replaced again if the RFQ's choices change and it wasn't edited)
 async function priceHint(fill){const box=$('qpl');if(!box||!RFQ.raw)return;let r;
   try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel()})}catch{return}
   if(!$('qpl')||$('qpl')!==box)return;
   const use=c=>c.price!=null?`<button type="button" class="qlink" data-pp="${c.price}" data-pn="${esc(c.name)}">Use</button>`:'<span class="u">no price</span>';
   const line=c=>`<div class="qplr"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><span class="qplr"><span class="qplp">${c.price!=null?money(c.price):'–'}</span>${use(c)}</span></div>`;
-  if(!r.total){box.innerHTML='<span class="u">No price list for this burner yet. Add one in Admin → Pricing.</span>';box.hidden=false;return}
-  if(r.match){box.innerHTML=`<b>Price list</b>${line(r.match)}${r.alts&&r.alts.length?`<span class="u">Could also be:</span>${r.alts.map(line).join('')}`:''}`;box.hidden=false;
-    const v=$('qform')&&$('qform').elements.value;if(fill&&v&&(!v.value.trim()||v.value===PAUTO)&&r.match.price!=null&&!(r.alts&&r.alts.length)){v.value=PAUTO=String(r.match.price);box.insertAdjacentHTML('beforeend','<span class="u">Filled in from the price list.</span>')}return}
-  box.innerHTML=r.candidates.length?`<b>Price list</b> <span class="u">${r.tie?'More than one configuration fits this RFQ:':'No exact match; closest configurations:'}</span>${r.candidates.map(line).join('')}`:'<span class="u">None of this burner’s priced configurations fits what’s on this RFQ.</span>';box.hidden=false}
-$('sheet').addEventListener('change',e=>{if(['q-v','q-m','q-tube'].includes(e.target.id)&&QEDIT&&$('qpl'))priceHint(true)});
-$('qbox').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(!b)return;const v=$('qform')&&$('qform').elements.value;if(v){v.value=b.dataset.pp;v.focus();toast(`Price from “${b.dataset.pn}”`)}});
+  const ads=(r.adders||[]).filter(a=>a&&a.id);PADDON=new Set([...PADDON].filter(id=>ads.some(a=>a.id===id)));PADDSUM=ads.filter(a=>PADDON.has(a.id)).reduce((t,a)=>t+a.price,0);
+  const adH=ads.length?`<div class="qpla"><b>Cost adders</b>${ads.map(a=>`<label class="qplr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}"${PADDON.has(a.id)?' checked':''}> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''}</span><span class="qplp">${a.price<0?'−':'+'}${money(Math.abs(a.price))}</span></label>`).join('')}</div>`:'';
+  box.dataset.adders=JSON.stringify(ads);
+  if(!r.total){box.innerHTML='<span class="u">No price list for this burner yet. Add one in Admin → Pricing.</span>'+adH;box.hidden=false;return}
+  if(r.match){box.innerHTML=`<b>Price list</b>${line(r.match)}${r.alts&&r.alts.length?`<span class="u">Could also be:</span>${r.alts.map(line).join('')}`:''}${adH}`;box.hidden=false;
+    const v=$('qform')&&$('qform').elements.value;if(fill&&v&&(!v.value.trim()||v.value===PAUTO)&&r.match.price!=null&&!(r.alts&&r.alts.length)){v.value=PAUTO=String(Math.round((r.match.price+PADDSUM)*100)/100);box.insertAdjacentHTML('beforeend','<span class="u">Filled in from the price list.</span>')}return}
+  box.innerHTML=r.candidates.length?`<b>Price list</b> <span class="u">${r.tie?'More than one configuration fits this RFQ:':'No exact match; closest configurations:'}</span>${r.candidates.map(line).join('')}`:'<span class="u">None of this burner’s priced configurations fits what’s on this RFQ.</span>';box.innerHTML+=adH;box.hidden=false}
+$('sheet').addEventListener('change',e=>{if(['q-v','q-m','q-tube','q-ctlw','q-ctl'].includes(e.target.id)&&QEDIT&&$('qpl'))priceHint(true)});
+$('qbox').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(!b)return;const v=$('qform')&&$('qform').elements.value;if(v){v.value=PAUTO=String(Math.round((Number(b.dataset.pp)+PADDSUM)*100)/100);v.focus();toast(`Price from “${b.dataset.pn}”${PADDSUM?' plus cost adders':''}`)}});
+// ticking a cost adder adds it to (or takes it off) whatever is in the price box
+$('qbox').addEventListener('change',e=>{const c=e.target.closest('[data-pad]');if(!c)return;const box=$('qpl'),v=$('qform')&&$('qform').elements.value;if(!box||!v)return;
+  const a=JSON.parse(box.dataset.adders||'[]').find(x=>x.id===c.dataset.pad);if(!a)return;
+  if(c.checked)PADDON.add(a.id);else PADDON.delete(a.id);const d=c.checked?a.price:-a.price;PADDSUM+=d;
+  const cur=Number(String(v.value).replace(/[$,\s]/g,''));v.value=PAUTO=String(Math.round(((isFinite(cur)?cur:0)+d)*100)/100)});
 $('qbox').addEventListener('change',e=>{if(e.target.id!=='qtpl')return;const t=(TPL||[]).find(x=>x.id===e.target.value),f=$('qform');$('qtdel').hidden=!t;if(!t||!f)return;
   if(t.value!=null)f.elements.value.value=String(t.value);if(t.note)f.elements.note.value=t.note;toast(`Filled in from “${t.name}”`)});
 $('qbox').addEventListener('click',async e=>{const t=e.target;
