@@ -1119,10 +1119,10 @@ async function api(req, res, url) {
   }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
-    const e = getPricing()[k] || { configs: [], adders: [] }, r = Pricing.match(e.configs, b.sel, getBurners().find(x => keyOf(x) === k));
+    const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r = Pricing.match(e.configs, b.sel, bu);
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
     // each adder says whether its rule puts it on this RFQ automatically
-    return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields), why: Pricing.describeRule(a.rule) })) });
+    return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })) });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
   if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }

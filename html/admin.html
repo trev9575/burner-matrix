@@ -79,7 +79,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .rft tr.rfoff td.rfn{color:var(--mute);text-decoration:line-through}.rft tr.rfoff input[type=text],.rft tr.rfoff textarea{opacity:.5}
 .rfsm{font-size:12px;margin-top:2px}
 .otd{border:0;border-radius:6px;padding:20px;width:min(1100px,96vw);max-height:92vh}.otd::backdrop{background:rgba(0,0,0,.35)}.otdf{display:grid;gap:10px}
-.otpaste summary{cursor:pointer}.otpaste textarea{width:100%;font:12px ui-monospace,monospace}
+.otdrop{display:grid;gap:3px;border:2px dashed #9bb8e0;background:#f5f9fe;border-radius:6px;padding:10px 12px;font-size:13px;cursor:text}.otdrop:focus{outline:none;border-color:#1f5fbf;background:#eaf2fd}.otdrop kbd{font:600 11px ui-monospace,monospace;border:1px solid #c9c9c2;border-bottom-width:2px;border-radius:3px;padding:0 4px;background:#fff}.otpmsg{font-weight:700;color:#1f5fbf}
 .otgw{overflow:auto;max-height:55vh;border:1px solid var(--rule);border-radius:4px}
 .ott{border-collapse:separate;border-spacing:0;font-size:12.5px;background:#fff}.ott th{position:sticky;top:0;background:#f2f2ef;z-index:1;padding:4px;border-bottom:1px solid var(--rule);text-align:left;font-size:11.5px;color:var(--ink);text-transform:none;letter-spacing:0}
 .ott td{border-bottom:1px solid var(--rule);padding:2px 4px}.ott input[type=text]{min-height:28px;padding:2px 5px;font:inherit;width:100%}.ott th.otp{min-width:90px}.ott th.otdsc{min-width:240px}
@@ -489,10 +489,10 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <dialog id="otd" class="otd" aria-labelledby="otdt">
       <form method="dialog" class="otdf" id="otdf">
         <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="otdt" style="margin:0">Option table</h2><span class="u" id="otdc"></span></div>
-        <details class="otpaste"><summary><b>Paste from Excel</b> <span class="u">copy the whole table, header row included, and paste it here</span></summary>
-          <p class="u" style="margin:6px 0">Columns: <b>part #</b>, <b>description</b>, then one column per feature. Any mark (●, x, 1, yes) in a cell means the part has that feature; blank means it doesn't.</p>
-          <textarea id="otpaste" rows="4" placeholder="Paste here"></textarea>
-          <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn" id="otparse">Use the pasted table</button><span class="u" id="otpmsg"></span></div></details>
+        <div class="otdrop" id="otdrop" tabindex="0" role="button" aria-label="Paste a table from Excel here">
+          <div><b>Paste from Excel:</b> copy the table in Excel (header row included), click here and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. It fills the table below.</div>
+          <span class="u">Columns: part #, description, then one per feature; any mark (●, x, 1, yes) means the part has it.</span>
+          <span class="otpmsg" id="otpmsg"></span></div>
         <div class="otgw" id="otgrid"></div>
         <div class="row" style="gap:8px"><button type="button" class="btn" id="otaddr">+ Add part</button><button type="button" class="btn" id="otaddc">+ Add feature</button></div>
         <p class="u" style="margin:0;font-size:12.5px">On the RFQ the rep ticks features. Only parts that have every ticked feature stay possible, features they can't get are greyed out, and features that come with their choice are ticked for them. The smallest part that fits is written on the RFQ.</p>
@@ -550,10 +550,16 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 // matched to the configurations and the price is filled in for the admin; the adders show as tick boxes that add to it.
 let PR={},PCUR=null,PROWS=[],PADD=[],PDIRTY=false,PSAVING=false;
 let PRF=null,POPEN=new Set(); // rule fields from the server; which adders have their rule editor open
-const POPW={is:'is',not:'is not','>':'>','>=':'≥','<':'<','<=':'≤','=':'=',has:'contains',lacks:'doesn’t contain',filled:'is filled in',empty:'is empty'};
-const pRF=f=>(PRF&&PRF.fields||[]).find(x=>x.f===f);
+const POPW={inc:'includes',exc:'doesn’t include',is:'is',not:'is not','>':'>','>=':'≥','<':'<','<=':'≤','=':'=',has:'contains',lacks:'doesn’t contain',filled:'is filled in',empty:'is empty'};
+// every RFQ box this burner has can be used in a rule: the standard ones plus its own (Admin → Burners → RFQ form)
+const PBT={dropdown:'choice',number:'number',text:'text',long:'text',table:'table'};
+const pBoxes=()=>{const b=PCUR&&pBurner(),x=(b&&b.rfqForm&&b.rfqForm.extra)||[];
+  return x.map(e=>({f:e.id,label:e.label,type:PBT[e.type]||'text',own:true,opts:e.type==='dropdown'?[...e.options,...(e.other?['Other (see notes)']:[])]:[],parts:e.table?e.table.rows.map(r=>r.part):[],cols:e.table?e.table.cols:[]}))};
+const pFields=()=>{const b=PCUR&&pBurner(),hide=new Set((b&&b.rfqForm&&b.rfqForm.hide)||[]);return[...(PRF&&PRF.fields||[]).filter(d=>!d.q||!hide.has(d.q)),...pBoxes()]};
+const pRF=f=>pFields().find(x=>x.f===f)||(PRF&&PRF.fields||[]).find(x=>x.f===f);
 // the choices a rule can pick for a field: this burner's own for power / Hz / mode / UL class
-const pROpts=(d,ch)=>d.burner?(ch[d.f]||[]):(d.opts||[]);
+const pROpts=(d,ch,op)=>{if(d.type==='table')return op==='inc'||op==='exc'?d.cols:d.parts;if(d.burner)return ch[d.f]||[];
+  const b=PCUR&&pBurner(),ov=d.q&&b&&b.rfqForm&&b.rfqForm.boxes&&b.rfqForm.boxes[d.q];return ov&&ov.options?ov.options:(d.opts||[])}; // a burner's own dropdown choices for a standard box win
 const pRVal=(d,v)=>d.src==='sel'?pVal(d.f,v):v;
 const pRuleTxt=r=>!r||!r.conds||!r.conds.length?'':r.conds.map(c=>{const d=pRF(c.f)||{label:c.f};return`${d.label} ${POPW[c.op]||c.op}${c.v!=null&&c.v!==''?' '+(d.type==='text'?`“${c.v}”`:pRVal(d,c.v)):''}`}).join(r.when==='any'?' or ':' and ');
 const P0={configs:[],adders:[]},pClone=o=>JSON.parse(JSON.stringify(o));
@@ -613,10 +619,10 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
         <td class="ac"><button type="button" class="del" data-adel="${i}" title="Delete">✕</button></td></tr>
         ${open?`<tr class="rlrow"><td colspan="5"><div class="rled">
           <div>Put <b>${esc(a.name||'this adder')}</b> on the quote automatically when <select data-a="${i}" data-r="when" aria-label="All or any"><option value="all"${r.when!=='any'?' selected':''}>all</option><option value="any"${r.when==='any'?' selected':''}>any</option></select> of these are true:</div>
-          ${r.conds.map((c,j)=>{const d=pRF(c.f)||PRF.fields[0],ops=PRF.ops[d.type],os=pROpts(d,ch);
-            return`<div class="rlc"><select data-a="${i}" data-c="${j}" data-r="f" aria-label="What to check">${PRF.fields.map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</select>
+          ${r.conds.map((c,j)=>{const d=pRF(c.f)||PRF.fields[0],ops=PRF.ops[d.type]||['is','not'],os=pROpts(d,ch,c.op),own=pBoxes();
+            return`<div class="rlc"><select data-a="${i}" data-c="${j}" data-r="f" aria-label="What to check"><optgroup label="Standard">${pFields().filter(x=>!x.own).map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</optgroup>${own.length?`<optgroup label="This burner’s RFQ boxes">${own.map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</optgroup>`:''}</select>
               <select data-a="${i}" data-c="${j}" data-r="op" aria-label="How to compare">${ops.map(o=>`<option value="${esc(o)}"${o===c.op?' selected':''}>${POPW[o]}</option>`).join('')}</select>
-              ${d.type==='choice'?`<select data-a="${i}" data-c="${j}" data-r="v" aria-label="Value"><option value="">Pick…</option>${[...new Set([...os,...(c.v&&!os.includes(c.v)?[c.v]:[])])].map(o=>`<option value="${esc(o)}"${o===c.v?' selected':''}>${esc(pRVal(d,o))}</option>`).join('')}</select>`
+              ${d.type==='choice'||d.type==='table'?`<select data-a="${i}" data-c="${j}" data-r="v" aria-label="Value"><option value="">Pick…</option>${[...new Set([...os,...(c.v&&!os.includes(c.v)?[c.v]:[])])].map(o=>`<option value="${esc(o)}"${o===c.v?' selected':''}>${esc(pRVal(d,o))}</option>`).join('')}</select>`
                 :c.op==='filled'||c.op==='empty'?'':`<input type="text" data-a="${i}" data-c="${j}" data-r="v" value="${esc(c.v??'')}" ${d.type==='number'?'inputmode="decimal" placeholder="number"':'placeholder="words to look for"'} aria-label="Value">`}
               <button type="button" class="qx" data-cdel="${i}:${j}" title="Remove this condition">✕</button></div>`}).join('')||'<div class="u">No conditions yet, so it’s only added by hand.</div>'}
           <div class="row" style="gap:10px"><button type="button" class="btn" data-cadd="${i}">+ Add condition</button><span class="u" style="font-size:12.5px">An RFQ that hasn't filled a box in doesn't meet a condition on it. The adder can still be ticked or unticked by hand on the quote.</span></div>
@@ -627,8 +633,8 @@ const pInput=e=>{const t=e.target;
   if(t.dataset.r){const a=PADD[t.dataset.a];if(!a)return;const r=a.rule=a.rule||{when:'all',conds:[]};
     if(t.dataset.r==='when')r.when=t.value;
     else{const c=r.conds[t.dataset.c];if(!c)return;
-      if(t.dataset.r==='f'){const d=pRF(t.value);c.f=t.value;c.op=PRF.ops[d.type][0];c.v=''}
-      else if(t.dataset.r==='op')c.op=t.value;else c.v=t.value}
+      if(t.dataset.r==='f'){const d=pRF(t.value);c.f=t.value;c.op=(PRF.ops[d.type]||['is'])[0];c.v=''}
+      else if(t.dataset.r==='op'){const d=pRF(c.f);if(d&&d.type==='table'&&(['inc','exc'].includes(c.op)!==['inc','exc'].includes(t.value)))c.v='';c.op=t.value}else c.v=t.value}
     if(!PDIRTY)pDirty(true);if(t.dataset.r!=='v'||t.tagName==='SELECT')prDraw();else{const b=$('padd').querySelector(`[data-ropen="${t.dataset.a}"]`);if(b)b.title='Put on automatically when '+pRuleTxt(r)}return}
   const f=t.dataset.f;if(!f)return;
   if(t.dataset.a!=null){const a=PADD[t.dataset.a];if(!a)return;a[f]=t.value;t.closest('tr').classList.add('ch');if(!PDIRTY)pDirty(true);return}
@@ -988,8 +994,8 @@ const rfTouch=()=>{dirty=true;$('dirty').hidden=false};
 /* option table editor */
 let OTW=null; // {i, cols:[...], rows:[{part,desc,has:Set}]}
 function otOpen(i){const x=RFF.extra[i],t=x.table||{cols:[],rows:[]};OTW={i,cols:t.cols.slice(),rows:t.rows.map(r=>({part:r.part,desc:r.desc||'',has:new Set(r.has)}))};
-  $('otdt').textContent=`Option table: ${x.label||'new box'}`;$('otpaste').value='';$('otpmsg').textContent='';$('oterr').hidden=true;
-  $('otd').querySelector('.otpaste').open=!OTW.rows.length;otGrid();$('otd').showModal()}
+  $('otdt').textContent=`Option table: ${x.label||'new box'}`;$('otpmsg').textContent='';$('oterr').hidden=true;
+  otGrid();$('otd').showModal();if(!OTW.rows.length)$('otdrop').focus()}
 function otGrid(){const{cols,rows}=OTW;$('otdc').textContent=`${rows.length} part${rows.length===1?'':'s'} × ${cols.length} feature${cols.length===1?'':'s'}`;
   $('otgrid').innerHTML=cols.length||rows.length?`<table class="ott"><thead><tr><th class="otp">Part #</th><th class="otdsc">Description</th>${cols.map((c,j)=>`<th class="otf"><div class="otfh"><input type="text" data-oth="${j}" value="${esc(c)}" maxlength="60" aria-label="Feature ${j+1}"><button type="button" data-otdc="${j}" title="Remove this feature">✕</button></div></th>`).join('')}<th></th></tr></thead>
     <tbody>${rows.map((r,k)=>`<tr><td><input type="text" data-otr="${k}" data-k="part" value="${esc(r.part)}" maxlength="40" aria-label="Part number"></td><td><input type="text" data-otr="${k}" data-k="desc" value="${esc(r.desc)}" maxlength="160" aria-label="Description"></td>
@@ -1002,11 +1008,22 @@ function tsv(t){const rows=[];let row=[],cell='',q=false;t=String(t).replace(/\r
     else if(c==='"'&&cell==='')q=true;else if(c==='\t'){row.push(cell);cell=''}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else cell+=c}
   if(cell!==''||row.length){row.push(cell);rows.push(row)}return rows.filter(r=>r.some(c=>c.trim()))}
 const otMark=v=>{v=String(v||'').trim().toLowerCase();return!!v&&!['0','no','n','-','–','false','none'].includes(v)};
-$('otparse').onclick=()=>{const g=tsv($('otpaste').value);if(g.length<2){$('otpmsg').textContent='Copy the header row and at least one part.';return}
-  const head=g[0],cols=head.slice(2).map(c=>c.replace(/\s+/g,' ').trim()),keep=cols.map((c,j)=>c?j:-1).filter(j=>j>=0);
-  if(!keep.length){$('otpmsg').textContent='No feature columns found after the part # and description columns.';return}
-  OTW.cols=keep.map(j=>cols[j]);OTW.rows=g.slice(1).filter(r=>String(r[0]||'').trim()).map(r=>({part:r[0].trim(),desc:String(r[1]||'').replace(/\s+/g,' ').trim(),has:new Set(keep.map((j,n)=>otMark(r[j+2])?n:-1).filter(n=>n>=0))}));
-  $('otpmsg').textContent=`Read ${OTW.rows.length} parts and ${OTW.cols.length} features. Check them below.`;$('otd').querySelector('.otpaste').open=false;otGrid()};
+// pasting a block of cells (tabs or line breaks in it) anywhere in the editor fills the table; a single value pastes as usual
+function otFromGrid(g){if(g.length<2)return 'Copy the header row and at least one part.';
+  const head=g[0],cols=head.slice(2).map(c=>String(c||'').replace(/\s+/g,' ').trim()),keep=cols.map((c,j)=>c?j:-1).filter(j=>j>=0);
+  if(!keep.length)return 'No feature columns found after the part # and description columns.';
+  const rows=g.slice(1).filter(r=>String(r[0]||'').trim());if(!rows.length)return 'No parts found under the header row.';
+  if(OTW.rows.length&&!confirm('Replace the table with the one you pasted?'))return '';
+  OTW.cols=keep.map(j=>cols[j]);OTW.rows=rows.map(r=>({part:String(r[0]).trim(),desc:String(r[1]||'').replace(/\s+/g,' ').trim(),has:new Set(keep.map((j,n)=>otMark(r[j+2])?n:-1).filter(n=>n>=0))}));
+  otGrid();return `Pasted ${OTW.rows.length} parts and ${OTW.cols.length} features. Check them below.`}
+// Excel also puts an HTML table on the clipboard; use it when it's there (merged and multi-line header cells come through cleanly)
+function htmlGrid(h){try{const d=new DOMParser().parseFromString(h,'text/html'),t=d.querySelector('table');if(!t)return null;
+  return[...t.rows].map(r=>{const out=[];[...r.cells].forEach(c=>{out.push(c.innerText!==undefined&&c.innerText!==''?c.innerText:c.textContent);for(let k=1;k<(c.colSpan||1);k++)out.push('')});return out}).filter(r=>r.some(c=>String(c).trim()))}catch{return null}}
+$('otd').addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd)return;const txt=cd.getData('text/plain')||'',html=cd.getData('text/html')||'';
+  if(!/[\t\n]/.test(txt.trim())&&!/<table/i.test(html))return; // one value: normal paste into the box
+  e.preventDefault();let g=/<table/i.test(html)?htmlGrid(html):null;if(!g||g.length<2)g=tsv(txt);
+  const m=otFromGrid(g);if(m)$('otpmsg').textContent=m});
+$('otdrop').addEventListener('click',()=>$('otdrop').focus());
 $('otgrid').addEventListener('input',e=>{const t=e.target;if(t.dataset.oth!=null){OTW.cols[+t.dataset.oth]=t.value;return}
   if(t.dataset.otr!=null){const r=OTW.rows[+t.dataset.otr];if(t.dataset.j!=null){const j=+t.dataset.j;if(t.checked)r.has.add(j);else r.has.delete(j)}else r[t.dataset.k]=t.value}});
 $('otgrid').addEventListener('click',e=>{const t=e.target;

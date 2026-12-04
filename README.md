@@ -242,8 +242,9 @@ saved inside the burner (so it's in History / Undo), and each RFQ keeps the form
 *Copy as text* and in the RFQ spreadsheet export (*Burner-specific boxes* column).
 
 An *Option table* box is for things like control panels: rows are parts (part #, description), columns are features, and each
-part has the features it comes with. Set it up with *Set up the table…* (paste the table straight from Excel, header row included;
-any mark such as ● or x counts) or edit it by hand. On the RFQ the rep ticks features; only parts with every ticked feature stay
+part has the features it comes with. Set it up with *Set up the table…*: copy the table in Excel (header row included), click the paste area and press Ctrl+V
+(any mark such as ● or x counts), or edit it by hand. On the RFQ the rep can also just pick the part from the Part dropdown, which fills in
+its features. On the RFQ the rep ticks features; only parts with every ticked feature stay
 possible, features no remaining part has are greyed out, and features that every remaining part has are ticked automatically
 (e.g. 120V Alarm brings Flame Fail Light). The smallest part that fits is written on the RFQ; if two equally small parts fit, it
 asks for the feature that decides. Use ⇉ on a new box to copy it to other burners (adds it, or updates their copy).
@@ -260,6 +261,8 @@ in (with any other configurations that might apply listed next to it). The burne
 Each cost adder can have a *rule* (Put on → click it): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
 *Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. When the rule holds, the adder is ticked on the
 quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
+Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ boxes*): a dropdown's choice, a number, text,
+or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
 Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
 
 **Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
