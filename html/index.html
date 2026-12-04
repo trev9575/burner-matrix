@@ -1110,13 +1110,29 @@ async function nextSeq(){const date=ymd();
 // Model code for the RFQ number: the first word with a digit in it (LC1500 Nighthawk → LC1500, Comet PCG-050 → PCG050)
 const modelCode=name=>{const w=String(name).split(/\s+/).filter(Boolean);return(w.find(t=>/\d/.test(t))||w[0]||'').replace(/[^A-Za-z0-9]+/g,'').toUpperCase()};
 const rfqNo=(x,n)=>`${ymd()}-${String(n).padStart(2,'0')}${modelCode(x.n)}`;
-const inp=(id,label,val='',ph='',wide,req)=>`<div class="${wide?'w':''}${req?' rq':''}"><label for="${id}">${label}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><input id="${id}" type="text" value="${esc(val)}" placeholder="${esc(ph)}"></div>`;
+// FCUR: the burner's own RFQ form settings while its sheet is being drawn (hidden / renamed boxes, dropdown choices)
+let FCUR=null;
+const fcHidden=id=>!!(FCUR&&FCUR.hide.has(id)),fcLabel=(id,l)=>FCUR&&FCUR.lab[id]?esc(FCUR.lab[id]):l;
+const inp=(id,label,val='',ph='',wide,req)=>{if(fcHidden(id))return '';if(FCUR&&FCUR.opts[id])return dd(id,label,FCUR.opts[id],val,req,wide);label=fcLabel(id,label);
+  return`<div class="${wide?'w':''}${req?' rq':''}"><label for="${id}">${label}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><input id="${id}" type="text" value="${esc(val)}" placeholder="${esc(ph)}"></div>`};
 const LOCKABLE=['q-rate','q-pwr','q-ch','q-of'];
-const REQ={'q-co':'Company','q-ct':'Contact','q-ph':'Phone','q-v':'Voltage','q-m':'Firing mode','q-mount':'Mounting'};
+const REQ0={'q-co':'Company','q-ct':'Contact','q-ph':'Phone','q-v':'Voltage','q-m':'Firing mode','q-mount':'Mounting'};
+let REQ={...REQ0}; // per RFQ: hidden boxes drop out, the burner's own required boxes are added
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const sel=(id,label,opts,val)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
 // dropdown that starts blank; "Select…" never prints or goes out in a PDF
-const dd=(id,label,opts,val='',req)=>`<div${req?' class="rq"':''}><label for="${id}">${label}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><select id="${id}" class="dd"><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+const dd=(id,label,opts,val='',req,wide)=>{if(fcHidden(id))return '';label=fcLabel(id,label);if(FCUR&&FCUR.opts[id]&&!FCUR.fixed.has(id))opts=FCUR.opts[id];if(val&&!opts.includes(val))opts=[...opts,val];
+  return`<div class="${wide?'w':''}${req?' rq':''}"><label for="${id}">${label}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><select id="${id}" class="dd"><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`};
+// a burner's RFQ form settings, ready to draw with
+function rfqCfg(raw){const r=raw&&raw.rfqForm||{},S0=window.BurnerSchema||{RFQ_BOXES:[]};
+  return{hide:new Set(r.hide||[]),lab:Object.fromEntries(Object.entries(r.boxes||{}).filter(([,c])=>c.label).map(([k,c])=>[k,c.label])),
+    opts:Object.fromEntries(Object.entries(r.boxes||{}).filter(([,c])=>c.options).map(([k,c])=>[k,c.options])),
+    fixed:new Set(S0.RFQ_BOXES.filter(b=>b.fixed).map(b=>b.id)),extra:Array.isArray(r.extra)?r.extra:[],title:r.title||'Additional details'}}
+// the burner's own new boxes for one section of the sheet
+const xf=sec=>(FCUR?FCUR.extra:[]).filter(x=>x.sec===sec).map(x=>{const lab=esc(x.label),req=!!x.req,w=x.wide||x.type==='long';
+  if(x.type==='dropdown')return dd(x.id,lab,[...x.options,...(x.other?[OTHER]:[])],'',req,w);
+  if(x.type==='long')return`<div class="w${req?' rq':''}"><label for="${x.id}">${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><textarea id="${x.id}" rows="2" placeholder="${esc(x.hint||'')}"></textarea></div>`;
+  return`<div class="${w?'w':''}${req?' rq':''}"><label for="${x.id}">${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><input id="${x.id}" type="text"${x.type==='number'?' inputmode="decimal"':''} value="" placeholder="${esc(x.hint||'')}"></div>`}).join('');
 const OTHER='Other (see notes)';
 const tubeLbl=t=>/^[\d\s./-]+$/.test(t)?t.trim()+' in':t; // "9" -> "9 in"; anything with words stays as typed
 const DD={
@@ -1205,18 +1221,21 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   const dims=Array.isArray(x.dim)?dimLWH(x)+' in (L × W × H)':x.dim==='spec'?'See spec sheet':'Not published';
   const fk=RFQ.fit,fitTxt=fk?`<span class="sh-fit ${fk==='max'||fk==='min'?'edge':fk==='ok'?'ok':'out'}">${{ok:'Sweet spot',max:'Near MAX',min:'Near MIN',out:'Outside range'}[fk]||''}</span>`:'';
   const logos=[...document.querySelectorAll('.brand img')].map(i=>`<img src="${i.currentSrc||i.src}" alt="${esc(i.alt)}">`).join('');
+  // this burner's own RFQ form (from the copy saved with the RFQ, so older RFQs keep the form they were made with)
+  FCUR=rfqCfg(RFQ.raw);
+  REQ=Object.fromEntries([...Object.entries(REQ0).filter(([k])=>!FCUR.hide.has(k)).map(([k,v])=>[k,FCUR.lab[k]||v]),...FCUR.extra.filter(e=>e.req).map(e=>[e.id,e.label])]);
   $('sheet').innerHTML=`
   <div class="sh-top">${logos?`<div class="lg">${logos}</div>`:''}<div><h1>Burner Request for Quotation</h1><div style="font-size:12px;color:#66665f">Specification sheet</div></div>
     <div class="meta"><b>${esc(RFQ.no)}</b><br>${fmtD(RFQ.date)}</div></div>
   <h3>Customer &amp; job</h3>
   <div class="dupw noprint" id="dupw" hidden></div>
-  <div class="kv">${inp('q-co','Company','','','w',1)}${inp('q-ct','Contact','','','',1)}${inp('q-ph','Phone','','','',1)}${inp('q-em','Email','','','w')}${inp('q-job','Project / job name','','','w')}${inp('q-addr','Site address','','',true)}${inp('q-qty','Quantity','1')}${inp('q-need','Required by date')}${inp('q-po','Customer ref / PO','','','w')}</div>
+  <div class="kv">${inp('q-co','Company','','','w',1)}${inp('q-ct','Contact','','','',1)}${inp('q-ph','Phone','','','',1)}${inp('q-em','Email','','','w')}${inp('q-job','Project / job name','','','w')}${inp('q-addr','Site address','','',true)}${inp('q-qty','Quantity','1')}${inp('q-need','Required by date')}${inp('q-po','Customer ref / PO','','','w')}${xf('customer')}</div>
   <h3>Application</h3>
   <div class="kv">${inp('q-app','Appliance make / model','','e.g. boiler make & model')}${dd('q-type','Appliance type',DD.type)}
     ${inp('q-rate','Required input',rateTxt,x.f==='oil'?'GPH or MBH':'MBH')}${dd('q-fuel','Fuel',x.f==='oil'?DD.oil:DD.gas)}
     ${site?inp('q-pwr','Power available on site',site):dd('q-pwr','Power available on site',DD.pwr)}${inp('q-ch','Combustion chamber L × W × H',(S.cl||S.cw||S.chh)?`${S.cl||'?'} × ${S.cw||'?'} × ${S.chh||'?'}`:'','inches')}
     ${inp('q-of','Overfire pressure',S.op?`${S.op} in. WC`:'','in. WC')}${inp('q-alt','Altitude','','ft above sea level')}
-    ${x.f==='gas'?inp('q-gp','Gas supply pressure','','in. WC min / max'):dd('q-ol','Oil supply',DD.oilsup)}${dd('q-vent','Venting / draft',DD.vent)}</div>
+    ${x.f==='gas'?inp('q-gp','Gas supply pressure','','in. WC min / max'):dd('q-ol','Oil supply',DD.oilsup)}${dd('q-vent','Venting / draft',DD.vent)}${xf('application')}</div>
   <h3>Selected burner</h3>
   <div class="sh-burner"><div class="kv" style="grid-template-columns:minmax(0,1fr)">
     ${ro('Brand / model',`${esc(x.b)} ${esc(x.n)}`)}
@@ -1238,13 +1257,15 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <div class="kv">${dd('q-v','Voltage',pOpts,siteKeys.length||pOpts.length===1?pDefault:'',1)}${dd('q-m','Firing mode',mOpts,mOpts.length===1?mOpts[0]:'',1)}
     ${dd('q-mount','Mounting',DD.mount,'',1)}${x.tubes.length?dd('q-tube','Air Tube Length',[...x.tubes.map(t=>tubeLbl(t)+(t===x.tubeStd?' (std)':'')),OTHER],x.tubeStd?tubeLbl(x.tubeStd)+' (std)':''):inp('q-tube','Air Tube Length','','inches')}
     ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',['With control','Without control'])}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
-    ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}</div>
+    ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}${xf('config')}</div>
+  ${FCUR.extra.some(e=>e.sec==='extra')?`<h3>${esc(FCUR.title)}</h3><div class="kv">${xf('extra')}</div>`:''}
   <div class="noprint rqnote" id="rqnote"><span class="rqm">*</span> Required before the RFQ can be emailed</div>
   ${RFQ.xfmr?`<div class="xfmr" id="q-xfmr" title="Added automatically because of the power selected on the matrix page. It can’t be edited or removed."><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="#f2b705"/><path d="M12 9v5m0 3v.5" stroke="#1c1c1c" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Step-down transformer required</b><br>${esc(RFQ.xfmr)}</div></div>`:''}
   <h3>Notes</h3>
   <textarea id="q-notes" aria-label="Notes" placeholder="Anything else the quote needs to cover"></textarea>
   <div class="kv" style="margin-top:12px">${inp('q-rep','Prepared by',mineSheet?repName():(meta.byFull||meta.by||''))}${inp('q-repp','Rep phone',mineSheet?repPhone():'')}${inp('q-repe','Rep email',mineSheet?repEmail():'','','w')}</div>
   <div class="sh-foot">Specifications from the Burner Selection Matrix (${fmtD(RFQ.date)}). Confirm against the current manufacturer spec sheet and the appliance maker's burner specification before quoting.</div>`;
+  FCUR=null;
   if(meta.fields)for(const[k,v]of Object.entries(meta.fields)){const el=$(k);if(!el||!/^q-/.test(k))continue;
     if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   // fields filled from the matrix filters are fixed; change the filter in the matrix to change them
@@ -1440,7 +1461,7 @@ const rfqText=()=>{const L=[],sh=$('sheet');
   sh.querySelectorAll('h3').forEach(h=>{L.push('','== '+h.textContent.toUpperCase()+' ==');const n=h.nextElementSibling;
     if(n&&n.tagName==='TEXTAREA'){L.push(n.value||'-');return}
     const box=n&&n.classList.contains('sh-burner')?n.querySelector('.kv'):n;
-    if(box)box.querySelectorAll(':scope>div').forEach(r=>{const k=((r.querySelector('label,.k')||{}).textContent||'').replace(/\s*\*$/,'');const f=r.querySelector('input,select');const v=f?f.value:((r.querySelector('.v')||{}).textContent||'');L.push(`${k}: ${v||'-'}`)})});
+    if(box)box.querySelectorAll(':scope>div').forEach(r=>{const k=((r.querySelector('label,.k')||{}).textContent||'').replace(/\s*\*$/,'');const f=r.querySelector('input,select,textarea');const v=f?f.value:((r.querySelector('.v')||{}).textContent||'');L.push(`${k}: ${v||'-'}`)})});
   if(RFQ.xfmr){const i=L.indexOf('== NOTES ==');L.splice(i<0?L.length:i-1,0,'','!! STEP-DOWN TRANSFORMER REQUIRED: '+RFQ.xfmr)}
   const reps=['q-rep','q-repp','q-repe'].map(i=>$(i).value).filter(Boolean).join(' · ');if(reps)L.push('','Prepared by: '+reps);
   L.push('','Confirm against the current manufacturer spec sheet before quoting.');return L.join('\n')};
@@ -1457,7 +1478,7 @@ $('rfqpdf').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const t=b.
     const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download=('RFQ-'+RFQ.no+'.pdf').replace(/[^A-Za-z0-9._-]/g,'');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
   catch(err){toast(err.message)}finally{b.disabled=false;b.textContent=t}};
 const missingReq=()=>Object.keys(REQ).filter(id=>{const el=$(id);return !el||!el.value.trim()});
-function flagMissing(){const miss=missingReq();document.querySelectorAll('#sheet .kv .rq').forEach(d=>d.classList.toggle('miss',miss.includes(d.querySelector('input,select').id)));return miss}
+function flagMissing(){const miss=missingReq();document.querySelectorAll('#sheet .kv .rq').forEach(d=>d.classList.toggle('miss',miss.includes(d.querySelector('input,select,textarea').id)));return miss}
 $('sheet').addEventListener('change',e=>{if(e.target.closest('.rq.miss'))flagMissing()});$('sheet').addEventListener('input',e=>{if(e.target.closest('.rq.miss'))flagMissing()});
 $('rfqsend').onclick=()=>{const miss=flagMissing();
   if(miss.length){const el=$(miss[0]);el.scrollIntoView({block:'center',behavior:'smooth'});if(!el.disabled)el.focus({preventScroll:true});

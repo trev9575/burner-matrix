@@ -232,6 +232,15 @@ both). The matrix still shows one burner; with a UL box ticked, a voltage only c
 it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant is 208-240 VAC). Stored as `variants`:
 `[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
 
+**RFQ form per burner.** In Admin → Burners, each burner has an *RFQ form* section. Untick a built-in box to leave it off that
+burner's RFQ (hidden required boxes stop being required), rename it, or type choices (one per line) to turn a text box into a
+dropdown or replace a dropdown's standard choices (boxes filled from the burner or the matrix, like Voltage, keep their own
+choices). *+ Add a box* adds a brand-new box: label, section (Customer & job, Application, Configuration requested, or a new
+section at the end with its own title), type (text, number, dropdown, long text), dropdown choices (optionally with "Other"),
+a hint, required, and full width; reorder with the arrows. Copy a form from another burner, or go *Back to standard*. The form is
+saved inside the burner (so it's in History / Undo), and each RFQ keeps the form it was made with. New boxes are included in
+*Copy as text* and in the RFQ spreadsheet export (*Burner-specific boxes* column).
+
 **Pricing (admins only).** Admin → Pricing lists every burner. Each burner can have any number of *configurations*: a mix of its own
 settings (power, 50/60 Hz, firing mode, UL class, with/without control, air tube 9" or less / over 9"; *Any* = doesn't affect the price)
 with a flat price and an optional note. Below them, *cost adders* are extras (or deducts, as a minus amount) put on top of whichever

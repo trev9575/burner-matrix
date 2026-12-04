@@ -9,7 +9,61 @@
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
   const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
+  // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
+  // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
+  // Fixed ones get their choices from the burner or the matrix, so only their label can change; Company can't be hidden.
+  const RFQ_BOXES = [
+    { id: 'q-co', label: 'Company', sec: 'customer', keep: true }, { id: 'q-ct', label: 'Contact', sec: 'customer' }, { id: 'q-ph', label: 'Phone', sec: 'customer' },
+    { id: 'q-em', label: 'Email', sec: 'customer' }, { id: 'q-job', label: 'Project / job name', sec: 'customer' }, { id: 'q-addr', label: 'Site address', sec: 'customer' },
+    { id: 'q-qty', label: 'Quantity', sec: 'customer' }, { id: 'q-need', label: 'Required by date', sec: 'customer' }, { id: 'q-po', label: 'Customer ref / PO', sec: 'customer' },
+    { id: 'q-app', label: 'Appliance make / model', sec: 'application' }, { id: 'q-type', label: 'Appliance type', sec: 'application', dd: true },
+    { id: 'q-rate', label: 'Required input', sec: 'application', fixed: true }, { id: 'q-fuel', label: 'Fuel', sec: 'application', dd: true },
+    { id: 'q-pwr', label: 'Power available on site', sec: 'application', fixed: true }, { id: 'q-ch', label: 'Combustion chamber L × W × H', sec: 'application', fixed: true },
+    { id: 'q-of', label: 'Overfire pressure', sec: 'application', fixed: true }, { id: 'q-alt', label: 'Altitude', sec: 'application' },
+    { id: 'q-gp', label: 'Gas supply pressure (gas burners)', sec: 'application' }, { id: 'q-ol', label: 'Oil supply (oil burners)', sec: 'application', dd: true },
+    { id: 'q-vent', label: 'Venting / draft', sec: 'application', dd: true },
+    { id: 'q-v', label: 'Voltage', sec: 'config', fixed: true }, { id: 'q-m', label: 'Firing mode', sec: 'config', fixed: true },
+    { id: 'q-mount', label: 'Mounting', sec: 'config', dd: true }, { id: 'q-tube', label: 'Air Tube Length', sec: 'config', fixed: true },
+    { id: 'q-ins', label: 'Insertion Depth', sec: 'config' }, { id: 'q-ctlw', label: 'Control', sec: 'config', dd: true },
+    { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
+  ];
+  const RFQ_SECS = ['customer', 'application', 'config', 'extra'];
+  const RFQ_TYPES = ['text', 'number', 'dropdown', 'long'];
+  function checkForm(r) {
+    const e = [], ok = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= n;
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return ['rfqForm: must be an object'];
+    for (const k of Object.keys(r)) if (!['hide', 'boxes', 'extra', 'title'].includes(k)) e.push(`rfqForm: unknown setting "${k}"`);
+    const ids = RFQ_BOXES.map(b => b.id), opts = l => Array.isArray(l) && l.length > 0 && l.length <= 60 && l.every(o => ok(o, 80)) && new Set(l).size === l.length;
+    if ('hide' in r && !(Array.isArray(r.hide) && r.hide.every(id => ids.includes(id) && id !== 'q-co') && new Set(r.hide).size === r.hide.length)) e.push('rfqForm: the hidden boxes must be built-in boxes (Company can’t be hidden)');
+    if ('boxes' in r) {
+      if (!r.boxes || typeof r.boxes !== 'object' || Array.isArray(r.boxes)) e.push('rfqForm: boxes must be an object');
+      else for (const [id, c] of Object.entries(r.boxes)) {
+        const d = RFQ_BOXES.find(b => b.id === id); if (!d) { e.push(`rfqForm: unknown box ${id}`); continue; }
+        if (!c || typeof c !== 'object') { e.push(`rfqForm: ${d.label} settings must be an object`); continue; }
+        for (const k of Object.keys(c)) if (!['label', 'options'].includes(k)) e.push(`rfqForm: ${d.label}: unknown setting "${k}"`);
+        if ('label' in c && !ok(c.label, 60)) e.push(`rfqForm: ${d.label}: the new label must be 1–60 characters`);
+        if ('options' in c && (d.fixed || !opts(c.options))) e.push(d.fixed ? `rfqForm: ${d.label}: its choices come from the burner and can’t be changed` : `rfqForm: ${d.label}: dropdown choices must be 1–60 different entries, each up to 80 characters`);
+      }
+    }
+    if ('extra' in r) {
+      if (!Array.isArray(r.extra) || r.extra.length > 40) e.push('rfqForm: extra must be a list of up to 40 boxes');
+      else { const seen = new Set();
+        r.extra.forEach((x, i) => { const n = x && ok(x.label, 60) ? x.label : `new box ${i + 1}`;
+          if (!x || typeof x !== 'object') return e.push(`rfqForm: ${n} must be an object`);
+          for (const k of Object.keys(x)) if (!['id', 'label', 'sec', 'type', 'options', 'other', 'req', 'wide', 'hint'].includes(k)) e.push(`rfqForm: ${n}: unknown setting "${k}"`);
+          if (!(typeof x.id === 'string' && /^q-x[a-z0-9]{3,12}$/.test(x.id)) || seen.has(x.id)) e.push(`rfqForm: ${n}: bad or repeated id`); seen.add(x.id);
+          if (!ok(x.label, 60)) e.push(`rfqForm: new box ${i + 1} needs a label (up to 60 characters)`);
+          if (!RFQ_SECS.includes(x.sec)) e.push(`rfqForm: ${n}: section must be one of ${RFQ_SECS.join(', ')}`);
+          if (!RFQ_TYPES.includes(x.type)) e.push(`rfqForm: ${n}: type must be one of ${RFQ_TYPES.join(', ')}`);
+          if (x.type === 'dropdown' ? !opts(x.options) : 'options' in x) e.push(x.type === 'dropdown' ? `rfqForm: ${n}: a dropdown needs 1–60 different choices` : `rfqForm: ${n}: only dropdowns have choices`);
+          for (const k of ['other', 'req', 'wide']) if (k in x && x[k] !== true) e.push(`rfqForm: ${n}: ${k} must be true or left out`);
+          if ('hint' in x && !ok(x.hint, 80)) e.push(`rfqForm: ${n}: the hint must be 1–80 characters`);
+        }); }
+    }
+    if ('title' in r && !ok(r.title, 60)) e.push('rfqForm: the extra section title must be 1–60 characters');
+    return e;
+  }
   const PARTS = ['best', 'good', 'bad'];
   const SERVICE = ['easy', 'medium', 'hard'];
 
@@ -82,6 +136,7 @@
       }
     } else if (Array.isArray(b.approvals) && b.approvals.includes('UL Listed') && b.approvals.includes('UL Recognized')) e.push('approvals: a burner is either UL Listed or UL Recognized, not both (use variants if it comes both ways)');
     if ('discontinued' in b && b.discontinued !== true) e.push('discontinued: use true, or remove the field');
+    if ('rfqForm' in b) e.push(...checkForm(b.rfqForm));
     return e;
   }
 
@@ -99,6 +154,6 @@
     return out;
   }
 
-  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, check, checkAll };
+  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

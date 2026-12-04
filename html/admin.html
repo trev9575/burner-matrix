@@ -69,6 +69,15 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .bkt td.na{background:repeating-linear-gradient(45deg,#f6f6f3,#f6f6f3 4px,#fff 4px,#fff 8px)}.bkt tr.sel .st,.bkt tr.sel .st2{background:#eef4fb}
 .bkt .err{color:#b3141f;cursor:help;margin-left:4px}
 .ed{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.rfbar{gap:8px;align-items:center}.rfbar select{width:auto;min-height:34px}.rfsum{font-size:13px}
+.rfwrap{overflow:auto;border:1px solid var(--rule);border-radius:4px;margin-top:4px}
+.rft{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;background:#fff}.rft th{background:#f2f2ef;color:var(--ink);font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0;text-align:left;padding:5px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.rft td{border-bottom:1px solid var(--rule);padding:3px 5px;vertical-align:middle}.rft input[type=text],.rft select,.rft textarea{min-height:30px;padding:3px 6px;font:inherit;width:100%;min-width:0}.rft textarea{resize:vertical;min-height:30px}
+.rft td.rfc{width:44px;text-align:center}.rft td.rfn{white-space:nowrap;font-weight:600;width:1%}.rft td.rfa{width:84px;white-space:nowrap;text-align:right}
+.rft td.rfa button{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 5px;color:var(--mute)}.rft td.rfa button:disabled{opacity:.3;cursor:default}.rft td.rfa button.del:hover{color:#b3141f}
+.rft tr.rfsec td{background:#f7f7f4;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:5px 6px}
+.rft tr.rfoff td.rfn{color:var(--mute);text-decoration:line-through}.rft tr.rfoff input[type=text],.rft tr.rfoff textarea{opacity:.5}
+.rfsm{font-size:12px;margin-top:2px}.rfbi{margin-top:12px}.rfbi summary{cursor:pointer;font-weight:700;font-size:13.5px}
 .prt{border-collapse:separate;border-spacing:0;font-size:13px;background:#fff;width:100%}
 .prt th{position:sticky;top:0;background:#f2f2ef;color:var(--ink);text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:700;padding:6px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap;z-index:1}
 .prt td{border-bottom:1px solid var(--rule);padding:3px 4px;vertical-align:middle}
@@ -263,6 +272,9 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
             <label class="f">Ease of service<select name="service"><option value="">Not set</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
             </div>
             <label class="f">Selling note<textarea name="notes"></textarea></label>
+          </section>
+          <section class="bsec"><h3>RFQ form <span class="u">change the RFQ sheet for this burner only: hide or rename boxes, turn boxes into dropdowns, add new boxes</span></h3>
+            <div id="rfui"></div>
           </section>
           <section class="bsec"><h3>Photo</h3>
             <div class="pic"><img id="pimg" alt=""><div style="display:grid;gap:8px;flex:1;min-width:220px">
@@ -878,7 +890,7 @@ function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true
   E.dh.value=pub?o.dims[0]:'';E.dw.value=pub?o.dims[1]:'';E.dd.value=pub?o.dims[2]:'';
   $('ft').textContent=b&&!isCopy?`${o.brand} ${o.name}`:'New burner';$('del').hidden=!cur.key;$('dup').hidden=!cur.key;$('cancel').textContent=cur.key?'Discard changes':'Cancel';
   const vs={};(o.variants||[]).forEach(v=>vs[v.ul]={on:true,p:v.power});E.varOn.checked=Array.isArray(o.variants);
-  hzUI();ulUI();varsUI(vs);units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
+  rfInit(o.rfqForm);hzUI();ulUI();varsUI(vs);units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
 f.addEventListener('input',e=>{dirty=true;$('dirty').hidden=false;if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI();if(e.target===E.image)pic()});
 f.addEventListener('change',e=>{if(e.target.name==='power'){hzUI();varsUI()}if(e.target.name==='varOn')varsUI();if(e.target.name==='varUl'){e.target.closest('.varr').classList.toggle('off',!e.target.checked);varSync()}if(e.target.name==='approvals')ulUI(e);if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
 function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Number(E[k].value),o={};
@@ -898,8 +910,65 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   const at=[...f.querySelectorAll('[name=tubeOpt]:checked')].map(x=>x.value).sort(tubeSort);if(at.length){o.airTubes=at;if(E.airTubeStd.value&&at.includes(E.airTubeStd.value))o.airTubeStd=E.airTubeStd.value}
   if(E.parts.value)o.parts=E.parts.value;if(E.service.value)o.service=E.service.value;
   o.notes=t('notes');o.link=t('link');if(t('image'))o.image=t('image');
+  const rf=rfOut();if(rf)o.rfqForm=rf;
   for(const k of Object.keys(o))if(o[k]===undefined||o[k]==='')delete o[k];return o}
-const LBL={name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
+/* ---------- per-burner RFQ form ---------- */
+// RFF: the form being edited. hide = built-in boxes left off; boxes = {id:{label, opt (choices, one per line)}}; extra = new boxes
+let RFF={hide:new Set(),boxes:{},extra:[],title:''};
+const RFSEC={customer:'Customer & job',application:'Application',config:'Configuration requested',extra:'New section at the end'};
+const RFTYPE={text:'Text',number:'Number',dropdown:'Dropdown',long:'Long text'};
+const rfLines=t=>[...new Set(String(t||'').split('\n').map(x=>x.trim()).filter(Boolean))];
+const rfId=()=>'q-x'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
+function rfInit(r){r=r||{};RFF={hide:new Set(r.hide||[]),boxes:{},extra:(r.extra||[]).map(x=>({...x,opt:(x.options||[]).join('\n')})),title:r.title||''};
+  for(const[id,c]of Object.entries(r.boxes||{}))RFF.boxes[id]={label:c.label||'',opt:(c.options||[]).join('\n')};rfUI()}
+function rfOut(){const o={};if(RFF.hide.size)o.hide=[...RFF.hide];
+  const bx={};for(const[id,c]of Object.entries(RFF.boxes)){const d=S.RFQ_BOXES.find(b=>b.id===id),e={};if(!d)continue;if(c.label.trim()&&c.label.trim()!==d.label)e.label=c.label.trim();const op=rfLines(c.opt);if(op.length&&!d.fixed)e.options=op;if(Object.keys(e).length)bx[id]=e}
+  if(Object.keys(bx).length)o.boxes=bx;
+  if(RFF.extra.length)o.extra=RFF.extra.map(x=>{const e={id:x.id,label:String(x.label||'').trim(),sec:x.sec,type:x.type};if(x.type==='dropdown'){e.options=rfLines(x.opt);if(x.other)e.other=true}if(x.req)e.req=true;if(x.wide&&x.type!=='long')e.wide=true;if(String(x.hint||'').trim()&&x.type!=='dropdown')e.hint=String(x.hint).trim();return e});
+  if(RFF.title.trim()&&RFF.extra.some(x=>x.sec==='extra'))o.title=RFF.title.trim();
+  return Object.keys(o).length?o:undefined}
+function rfUI(){const el=$('rfui');if(!el)return;const others=list.filter(b=>b.rfqForm&&(!cur||keyOf(b)!==cur.key)).sort((a,b)=>(a.brand+a.name).localeCompare(b.brand+b.name));
+  const nh=RFF.hide.size,nd=Object.values(RFF.boxes).filter(c=>rfLines(c.opt).length).length,nr=Object.entries(RFF.boxes).filter(([id,c])=>c.label.trim()&&c.label.trim()!==(S.RFQ_BOXES.find(b=>b.id===id)||{}).label).length,nx=RFF.extra.length;
+  const sum=[nh&&`${nh} hidden`,nr&&`${nr} renamed`,nd&&`${nd} with dropdown choices`,nx&&`${nx} new box${nx===1?'':'es'}`].filter(Boolean).join(' · ')||'Standard RFQ form';
+  const bi=sec=>S.RFQ_BOXES.filter(b=>b.sec===sec).map(b=>{const c=RFF.boxes[b.id]||{label:'',opt:''},off=RFF.hide.has(b.id);
+    return`<tr class="${off?'rfoff':''}"><td class="rfc"><input type="checkbox" data-rfshow="${b.id}"${off?'':' checked'}${b.keep?' disabled title="Company is always on the RFQ"':''} aria-label="Show ${esc(b.label)}"></td>
+      <td class="rfn">${esc(b.label)}</td><td><input type="text" data-rflab="${b.id}" value="${esc(c.label)}" placeholder="${esc(b.label)}" maxlength="60" aria-label="New label for ${esc(b.label)}"></td>
+      <td>${b.fixed?'<span class="u">Choices come from the burner / matrix</span>':`<textarea data-rfopt="${b.id}" rows="1" placeholder="${b.dd?'Standard choices (one per line to replace)':'Text box (one choice per line = dropdown)'}" aria-label="Dropdown choices for ${esc(b.label)}">${esc(c.opt)}</textarea>`}</td></tr>`}).join('');
+  const ex=RFF.extra.map((x,i)=>`<tr><td><input type="text" data-rfx="${i}" data-k="label" value="${esc(x.label||'')}" maxlength="60" placeholder="Label on the RFQ" aria-label="Label"></td>
+      <td><select data-rfx="${i}" data-k="sec" aria-label="Section">${Object.entries(RFSEC).map(([k,l])=>`<option value="${k}"${x.sec===k?' selected':''}>${l}</option>`).join('')}</select></td>
+      <td><select data-rfx="${i}" data-k="type" aria-label="Type">${Object.entries(RFTYPE).map(([k,l])=>`<option value="${k}"${x.type===k?' selected':''}>${l}</option>`).join('')}</select></td>
+      <td>${x.type==='dropdown'?`<textarea data-rfx="${i}" data-k="opt" rows="2" placeholder="One choice per line" aria-label="Choices">${esc(x.opt||'')}</textarea><label class="chk rfsm"><input type="checkbox" data-rfx="${i}" data-k="other"${x.other?' checked':''}> add “Other (see notes)”</label>`
+        :`<input type="text" data-rfx="${i}" data-k="hint" value="${esc(x.hint||'')}" maxlength="80" placeholder="Hint shown in the empty box (optional)" aria-label="Hint">`}</td>
+      <td class="rfc"><input type="checkbox" data-rfx="${i}" data-k="req"${x.req?' checked':''} aria-label="Required" title="Required before the RFQ can be emailed"></td>
+      <td class="rfc">${x.type==='long'?'<span class="u" title="Long text is always full width">✓</span>':`<input type="checkbox" data-rfx="${i}" data-k="wide"${x.wide?' checked':''} aria-label="Full width" title="Use the full width of the sheet">`}</td>
+      <td class="rfa"><button type="button" data-rfmv="${i}:-1"${i?'':' disabled'} title="Move up">↑</button><button type="button" data-rfmv="${i}:1"${i<RFF.extra.length-1?'':' disabled'} title="Move down">↓</button><button type="button" class="del" data-rfdel="${i}" title="Delete">✕</button></td></tr>`).join('');
+  el.innerHTML=`<div class="row rfbar"><b class="rfsum">${esc(sum)}</b><span style="flex:1"></span>
+      ${others.length?`<select data-rfcopy aria-label="Copy the RFQ form from another burner"><option value="">Copy from another burner…</option>${others.map(b=>`<option value="${esc(keyOf(b))}">${esc(b.brand+' '+b.name)}</option>`).join('')}</select>`:''}
+      <button type="button" class="btn" data-rfreset${sum==='Standard RFQ form'?' disabled':''}>Back to standard</button></div>
+    <div class="sl" style="margin-top:8px">New boxes</div>
+    ${RFF.extra.length?`<div class="rfwrap"><table class="rft"><thead><tr><th>Label</th><th>Section</th><th>Type</th><th>Choices / hint</th><th title="Required">Req.</th><th title="Full width">Wide</th><th></th></tr></thead><tbody>${ex}</tbody></table></div>`:'<div class="u">No new boxes yet.</div>'}
+    <div class="row" style="gap:10px;margin-top:6px"><button type="button" class="btn" data-rfadd>+ Add a box</button>
+      ${RFF.extra.some(x=>x.sec==='extra')?`<label class="f" style="flex:1;max-width:340px"><span>Title of the new section</span><input type="text" data-rftitle value="${esc(RFF.title)}" maxlength="60" placeholder="Additional details"></label>`:''}</div>
+    <details class="rfbi"${nh||nd||nr?' open':''}><summary>Built-in boxes <span class="u">untick to hide, rename, or give choices</span></summary>
+      <div class="rfwrap"><table class="rft"><thead><tr><th>Show</th><th>Box</th><th>Label on this burner’s RFQ</th><th>Dropdown choices</th></tr></thead><tbody>
+      ${['customer','application','config'].map(sec=>`<tr class="rfsec"><td colspan="4">${RFSEC[sec]}</td></tr>${bi(sec)}`).join('')}</tbody></table></div>
+      <p class="u" style="margin:6px 0 0;font-size:12.5px">Hidden required boxes (Contact, Phone, Voltage, Firing mode, Mounting) aren't required any more. RFQs already made keep the form they were made with.</p></details>`}
+const rfTouch=()=>{dirty=true;$('dirty').hidden=false};
+$('rfui').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.rflab){(RFF.boxes[t.dataset.rflab]=RFF.boxes[t.dataset.rflab]||{label:'',opt:''}).label=t.value;return}
+  if(t.dataset.rfopt){(RFF.boxes[t.dataset.rfopt]=RFF.boxes[t.dataset.rfopt]||{label:'',opt:''}).opt=t.value;return}
+  if(t.dataset.rftitle!==undefined){RFF.title=t.value;return}
+  if(t.dataset.rfx!=null){const x=RFF.extra[t.dataset.rfx],k=t.dataset.k;if(!x)return;x[k]=t.type==='checkbox'?t.checked:t.value;if(k==='type'||k==='sec')rfUI()}});
+$('rfui').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.rfshow){if(t.checked)RFF.hide.delete(t.dataset.rfshow);else RFF.hide.add(t.dataset.rfshow);t.closest('tr').classList.toggle('rfoff',!t.checked);rfTouch();return}
+  if(t.dataset.rfcopy!==undefined&&t.value){const b=list.find(x=>keyOf(x)===t.value);if(b&&(!rfOut()||confirm(`Replace this burner's RFQ form with the one from ${b.brand} ${b.name}?`))){rfInit(JSON.parse(JSON.stringify(b.rfqForm)));rfTouch();toast(`RFQ form copied from ${b.brand} ${b.name}`)}else t.value='';}});
+$('rfui').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.rfadd!==undefined){RFF.extra.push({id:rfId(),label:'',sec:'config',type:'text',opt:'',hint:''});rfUI();rfTouch();const l=$('rfui').querySelectorAll('[data-k=label]');if(l.length)l[l.length-1].focus();return}
+  if(t.dataset.rfdel!=null){RFF.extra.splice(+t.dataset.rfdel,1);rfUI();rfTouch();return}
+  if(t.dataset.rfmv){const[i,d]=t.dataset.rfmv.split(':').map(Number),j=i+d;if(j<0||j>=RFF.extra.length)return;[RFF.extra[i],RFF.extra[j]]=[RFF.extra[j],RFF.extra[i]];rfUI();rfTouch();return}
+  if(t.dataset.rfreset!==undefined&&confirm('Put this burner back on the standard RFQ form?')){rfInit(null);rfTouch()}});
+
+const LBL={rfqForm:'RFQ form',name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
 const nice=m=>{let k=m.match(/^Missing "(\w+)"$/);if(k)return`${LBL[k[1]]||k[1]}: required`;k=m.match(/^(\w+):(.*)$/);return k&&LBL[k[1]]?LBL[k[1]]+':'+k[2]:m};
 const showMsg=(el,kind,html)=>{el.className='msg '+kind;el.innerHTML=html;el.hidden=false};
 f.onsubmit=async e=>{e.preventDefault();const b=read();const errs=S.check(b);
