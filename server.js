@@ -12,6 +12,7 @@ const XLSX = require('./lib/xlsx.js');
 const Push = require('./lib/push.js');
 const Specs = require('./lib/specs.js');
 const Manuals = require('./lib/manuals.js');
+const Pricing = require('./lib/pricing.js');
 
 const PORT = +process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || '/data';
@@ -40,6 +41,7 @@ const F = {
   customers: path.join(DATA, 'customers.json'),
   xref: path.join(DATA, 'xref.json'),
   ranges: path.join(DATA, 'ranges.json'),
+  pricing: path.join(DATA, 'pricing.json'),
   xmiss: path.join(DATA, 'xref-misses.json'),
   quotes: path.join(DATA, 'quotes'),
   vapid: path.join(DATA, '.vapid.json'),
@@ -363,6 +365,8 @@ function cleanRanges(list) {
   }
   return { list: out };
 }
+// burner pricing (admin only): { "<brand>|<name>": [configuration, ...] }, see lib/pricing.js
+const getPricing = () => { const o = readJSON(F.pricing, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
 const getXref = () => { const l = readJSON(F.xref, []); return Array.isArray(l) ? l.filter(x => x && x.id && x.brand && x.model && Array.isArray(x.to)) : []; };
 const cleanXref = b => {
   const str = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -748,6 +752,9 @@ async function api(req, res, url) {
     // step-down transformer note: set once when the RFQ is made, never changed afterwards (PUT ignores it)
     const xf = typeof b.xfmr === 'string' ? b.xfmr.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 400) : '';
     if (xf) r.xfmr = xf;
+    // what was ticked on the matrix that the RFQ form doesn't ask again (used to match a price): UL class and 50 Hz supplies
+    const sl = b.sel && typeof b.sel === 'object' ? b.sel : {};
+    r.sel = { ul: Schema.UL_CLASSES.includes(sl.ul) ? sl.ul : '', hz50: Array.isArray(sl.hz50) ? sl.hz50.filter(v => ['120', '240'].includes(v)).slice(0, 2) : [] };
     writeJSON(rfqFile(r.id), r);
     return send(res, 200, r);
   }
@@ -1024,7 +1031,7 @@ async function api(req, res, url) {
       if (m) { a.h = m.id; used.add(m.id); }
     }
     const all = [...acts, ...hist.filter(h => !used.has(h.id)).map(h => ({ at: h.at, by: h.by, t: h.action, h: h.id }))].sort((x, y) => String(y.at).localeCompare(String(x.at)));
-    const kindOf = a => a.h || /burner|firing range|cross-reference/i.test(a.t) ? 'burners' : /RFQ|quote|^Quoted|^Marked|archived|^Claimed|follow/i.test(a.t) ? 'rfqs'
+    const kindOf = a => a.h || /burner|firing range|cross-reference|^Saved pricing/i.test(a.t) ? 'burners' : /RFQ|quote|^Quoted|^Marked|archived|^Claimed|follow/i.test(a.t) ? 'rfqs'
       : /customer/i.test(a.t) ? 'customers' : /spec/i.test(a.t) ? 'specs' : /user|setting/i.test(a.t) ? 'people' : 'other';
     const list = all.filter(a => (!who || a.by === who) && (!kind || kindOf(a) === kind) && (!q || (a.t + ' ' + (names.get(a.by) || a.by)).toLowerCase().includes(q)));
     return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || (n === 'system' ? 'Automatic' : n) })),
@@ -1085,9 +1092,26 @@ async function api(req, res, url) {
       const rs = getRanges(); let rc = false; // and firing ranges
       for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
       if (rc) writeJSON(F.ranges, rs, true);
+      const pr = getPricing(); if (pr[ok] && !pr[nk]) { pr[nk] = pr[ok]; delete pr[ok]; writeJSON(F.pricing, pr); } // and its prices
     }
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });
+  }
+  if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
+  if (p === '/api/pricing' && m === 'GET') return send(res, 200, getPricing());
+  if (p === '/api/pricing' && m === 'PUT') { // one burner's configurations: { k, configs, base? } (base = what the editor loaded, to catch someone else's save)
+    const b = (await readBody(req, 1024 * 1024)) || {}, k = String(b.k || '').toLowerCase(), burner = getBurners().find(x => keyOf(x) === k);
+    if (!burner) return send(res, 404, { error: 'That burner no longer exists. Reload the page.' });
+    const all = getPricing();
+    if (b.base !== undefined && JSON.stringify(all[k] || []) !== JSON.stringify(b.base || [])) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
+    const out = Pricing.clean(burner, b.configs); if (out.error) return send(res, 422, { error: out.error });
+    if (out.list.length) all[k] = out.list; else delete all[k];
+    writeJSON(F.pricing, all); act(`Saved pricing for ${burner.brand} ${burner.name} (${out.list.length} configuration${out.list.length === 1 ? '' : 's'})`);
+    return send(res, 200, out.list);
+  }
+  if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
+    const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
+    return send(res, 200, Pricing.match(getPricing()[k] || [], b.sel, getBurners().find(x => keyOf(x) === k)));
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
   if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }

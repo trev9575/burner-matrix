@@ -69,6 +69,17 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .bkt td.na{background:repeating-linear-gradient(45deg,#f6f6f3,#f6f6f3 4px,#fff 4px,#fff 8px)}.bkt tr.sel .st,.bkt tr.sel .st2{background:#eef4fb}
 .bkt .err{color:#b3141f;cursor:help;margin-left:4px}
 .ed{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.prt{border-collapse:separate;border-spacing:0;font-size:13px;background:#fff;width:100%}
+.prt th{position:sticky;top:0;background:#f2f2ef;color:var(--ink);text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:700;padding:6px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap;z-index:1}
+.prt td{border-bottom:1px solid var(--rule);padding:3px 4px;vertical-align:middle}
+.prt input,.prt select{min-height:32px;padding:3px 6px;font:inherit;width:100%;min-width:0}
+.prt td.nm{min-width:170px}.prt select[data-f=power]{min-width:150px}.prt td.pr{width:120px}.prt td.nt{min-width:150px}.prt td.ac{width:70px;white-space:nowrap;text-align:right}
+.prt td.ac button{border:0;background:none;cursor:pointer;font-size:15px;padding:4px 6px;color:var(--mute)}.prt td.ac button:hover{color:var(--ink)}.prt td.ac button.del:hover{color:#b3141f}
+.prt .money{display:flex;align-items:center;gap:3px}.prt .money i{font-style:normal;color:var(--mute);font-weight:700}
+.prt tr.ch td{background:#fff6c7}.prt input.nop{background:#fdecec}
+.prwrap{overflow:auto;border:1px solid var(--rule);border-radius:4px;max-height:calc(100vh - 300px)}
+.prbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prbar select{width:auto;min-height:34px}
+#pitems button .nop{color:#b3141f}
 .list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px}
 .items{overflow:auto;border-top:1px solid var(--rule);margin:0 -18px -18px;flex:1}
 .items button{display:flex;width:100%;text-align:left;gap:8px;align-items:baseline;padding:9px 18px;border:0;border-bottom:1px solid var(--rule);background:#fff;font:600 14px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
@@ -165,6 +176,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <button role="tab" data-t="burners" aria-selected="true">Burners</button>
     <button role="tab" data-t="xref" aria-selected="false">Cross-reference</button>
     <button role="tab" data-t="ranges" aria-selected="false">Firing ranges</button>
+    <button role="tab" data-t="pricing" aria-selected="false" id="prtab">Pricing</button>
     <button role="tab" data-t="history" aria-selected="false">History</button>
     <button role="tab" data-t="check" aria-selected="false">Data check</button>
     <button role="tab" data-t="users" aria-selected="false" id="usertab">Users</button>
@@ -327,6 +339,15 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
       </div>
     </section>
 
+    <section id="t-pricing" class="ed" hidden>
+      <div class="panel list">
+        <div class="row"><input type="text" id="pq" placeholder="Search burners" aria-label="Search burners" style="flex:1"><select id="pbr" aria-label="Manufacturer" style="width:auto"><option value="">All</option></select></div>
+        <div class="u" id="pcnt"></div>
+        <div class="items" id="pitems"></div>
+      </div>
+      <div class="panel" style="display:grid;gap:12px" id="pmain"></div>
+    </section>
+
     <section id="t-history" hidden>
       <div class="panel" style="display:grid;gap:12px">
         <div class="row" style="justify-content:space-between"><h2>History</h2><span class="row" style="gap:8px"><button class="btn" id="loc" type="button" title="Download any photo that still points at a website and store it on this server">Store web photos on server</button><a class="btn" id="exp" download="burners.json" href="#">Download burners.json</a></span></div>
@@ -470,12 +491,78 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').hidden=true;
   catch(err){$('lerr').textContent=err.message;$('lerr').hidden=false}};
 $('out').onclick=async()=>{await call('POST','/api/logout',{});me=null;showLogin('Signed out.')};
 async function boot(){try{me=await call('GET','/api/me');start()}catch(e){showLogin()}}
-function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/');return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=`${me.name} (${me.role})`;$('usertab').hidden=me.role!=='admin';$('settab').hidden=me.role!=='admin';tab('burners');loadBurners()}
+function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/');return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=`${me.name} (${me.role})`;$('usertab').hidden=me.role!=='admin';$('prtab').hidden=me.role!=='admin';$('settab').hidden=me.role!=='admin';tab('burners');loadBurners()}
 
 /* ---------- tabs ---------- */
-function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['burners','xref','ranges','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
+function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  ['burners','xref','ranges','pricing','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='pricing')loadPricing();if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+
+/* ---------- pricing (admins) ---------- */
+// each burner gets "configurations": a set of its own settings (power, Hz, firing mode, UL class, air tube; blank = any) with a flat price.
+// When a quote is added to an RFQ, the RFQ's choices are matched to these and the price is filled in for the admin.
+let PR={},PCUR=null,PROWS=[],PDIRTY=false,PSAVING=false;
+const PMODE={'on/off':'On/Off','low-high-low':'Lo-Hi-Lo','modulating':'Modulating'};
+const pVal=(f,v)=>f==='hz'?(v?v+' Hz':''):f==='mode'?PMODE[v]||v:f==='tube'?(/^[\d\s./-]+$/.test(v)?v+' in tube':v):v;
+function pChoices(b){const power=(b.power||[]).filter(p=>p!=='no power'),hz50=b.hz50===true?power.filter(p=>['120 VAC','208-240 VAC 1P'].includes(p)):Array.isArray(b.hz50)?b.hz50:[];
+  return{power,hz:hz50.length?['60','50']:[],hz50,mode:(b.modes||[]).slice(),ul:Array.isArray(b.variants)&&b.variants.length?b.variants.map(v=>v.ul):['UL Listed','UL Recognized','Non-UL'],tube:Array.isArray(b.airTubes)?b.airTubes.slice():[]}}
+const PF=[['power','Power'],['hz','Frequency'],['mode','Firing mode'],['ul','UL class'],['tube','Air tube']];
+const pSig=c=>PF.map(([f])=>c[f]||'').join('|');
+const pAuto=c=>PF.map(([f])=>c[f]?pVal(f,c[f]):'').filter(Boolean).join(' · ')||'Any configuration';
+const pBurner=()=>list.find(b=>keyOf(b)===PCUR);
+const pDirty=on=>{PDIRTY=on;const b=$('prsave');if(b)b.textContent=on?'Save pricing (unsaved changes)':'Save pricing'};
+async function loadPricing(){try{PR=await call('GET','/api/pricing');if(!list.length)await loadBurners()}catch(err){$('pmain').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
+  const bs=[...new Set(list.map(b=>b.brand))].sort(),cur=$('pbr').value;$('pbr').innerHTML='<option value="">All</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
+  if(PCUR&&!pBurner())PCUR=null;if(!PDIRTY&&PCUR)PROWS=JSON.parse(JSON.stringify(PR[PCUR]||[]));prList();if(!PDIRTY)prDraw()}
+function prList(){const q=$('pq').value.trim().toLowerCase(),br=$('pbr').value;
+  const rows=list.filter(b=>(!br||b.brand===br)&&(!q||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(q))).sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const priced=list.filter(b=>(PR[keyOf(b)]||[]).length).length;$('pcnt').textContent=`${priced} of ${list.length} burners have prices`;
+  $('pitems').innerHTML=rows.map(b=>{const k=keyOf(b),n=(PR[k]||[]).length,np=(PR[k]||[]).filter(c=>c.price==null).length;
+    return`<button type="button" class="${b.fuel}" data-k="${esc(k)}" aria-current="${PCUR===k}"><b>${esc(b.name)}</b> <span class="u">${esc(b.brand)}</span><small${!n?' class="nop"':''}>${n?`${n} config${n===1?'':'s'}${np?` · ${np} unpriced`:''}`:'No prices'}</small></button>`}).join('')||'<div class="empty">No matches</div>'}
+$('pq').oninput=prList;$('pbr').onchange=prList;
+$('pitems').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.dataset.k===PCUR)return;if(PDIRTY&&!confirm('Discard your unsaved pricing changes?'))return;
+  PCUR=b.dataset.k;PROWS=JSON.parse(JSON.stringify(PR[PCUR]||[]));pDirty(false);prList();prDraw()};
+function prDraw(){const m=$('pmain'),b=PCUR&&pBurner();
+  if(!b){m.innerHTML=`<h2>Pricing</h2><p class="u" style="margin:0">Pick a burner on the left to set its prices. Each burner can have several <b>configurations</b>, built from the burner's own settings (power, 50/60 Hz, firing mode, UL class and air tube), each with its own price. Leave a setting on <i>Any</i> when it doesn't change the price.</p><p class="u" style="margin:0">When an admin adds a quote to an RFQ, the RFQ's choices are matched to the closest configuration and its price is filled in automatically. Prices are only visible to admins.</p>`;return}
+  const ch=pChoices(b),cols=PF.filter(([f])=>ch[f].length),others=list.filter(x=>keyOf(x)!==PCUR&&(PR[keyOf(x)]||[]).length).sort((x,y)=>(x.brand+x.name).localeCompare(y.brand+y.name));
+  const sel=(i,f,c)=>{const opts=ch[f].slice();if(c[f]&&!opts.includes(c[f]))opts.push(c[f]);return`<select data-i="${i}" data-f="${f}" aria-label="${esc(PF.find(x=>x[0]===f)[1])}"><option value="">Any</option>${opts.map(o=>`<option value="${esc(o)}"${c[f]===o?' selected':''}${f==='hz'&&o==='50'&&c.power&&!ch.hz50.includes(c.power)?' disabled':''}>${esc(pVal(f,o))}</option>`).join('')}</select>`};
+  const orig=PR[PCUR]||[],changed=c=>{const o=orig.find(x=>x.id===c.id);return!o||JSON.stringify(o)!==JSON.stringify(c)};
+  m.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${esc(b.brand)} ${esc(b.name)} <span class="u" style="font-weight:500;font-size:14px">${fmt(b)}</span></h2><span class="row" style="gap:8px"><button class="btn" type="button" id="prrev"${PDIRTY?'':' disabled'}>Undo changes</button><button class="btn pri" type="button" id="prsave">${PDIRTY?'Save pricing (unsaved changes)':'Save pricing'}</button></span></div>
+    <div class="prbar"><button class="btn" type="button" id="pradd">+ Add configuration</button><button class="btn" type="button" id="prgen" title="Add a row for every mix of this burner's power, frequency, firing mode and UL class that isn't listed yet">Add every combination</button>
+      ${others.length?`<select id="prcopy" aria-label="Copy configurations from another burner"><option value="">Copy from another burner…</option>${others.map(x=>`<option value="${esc(keyOf(x))}">${esc(x.brand+' '+x.name)} (${PR[keyOf(x)].length})</option>`).join('')}</select>`:''}</div>
+    <div id="prmsg" class="msg" hidden></div>
+    ${PROWS.length?`<div class="prwrap"><table class="prt"><thead><tr><th>Configuration</th>${cols.map(([,l])=>`<th>${l}</th>`).join('')}<th>Price</th><th>Note</th><th></th></tr></thead><tbody>
+      ${PROWS.map((c,i)=>`<tr class="${changed(c)?'ch':''}"><td class="nm"><input type="text" data-i="${i}" data-f="name" value="${esc(c.name||'')}" placeholder="${esc(pAuto(c))}" maxlength="80" aria-label="Configuration name"></td>
+        ${cols.map(([f])=>`<td>${sel(i,f,c)}</td>`).join('')}
+        <td class="pr"><span class="money"><i>$</i><input type="text" inputmode="decimal" data-i="${i}" data-f="price" value="${c.price==null?'':esc(c.price)}" placeholder="—" aria-label="Price"${c.price==null||c.price===''?' class="nop"':''}></span></td>
+        <td class="nt"><input type="text" data-i="${i}" data-f="note" value="${esc(c.note||'')}" maxlength="300" placeholder="Optional" aria-label="Note"></td>
+        <td class="ac"><button type="button" data-dup="${i}" title="Duplicate">⧉</button><button type="button" class="del" data-del="${i}" title="Delete">✕</button></td></tr>`).join('')}</tbody></table></div>`
+      :'<div class="empty" style="padding:18px;border:1px dashed var(--rule);border-radius:4px">No configurations yet. Click <b>+ Add configuration</b>, <b>Add every combination</b>, or copy them from another burner.</div>'}
+    <p class="u" style="margin:0;font-size:12.5px">Settings left on <i>Any</i> match every RFQ. When more than one configuration fits an RFQ, the most specific one wins (e.g. “120 VAC · On/Off” beats “120 VAC”). A blank name is filled in from the settings when you save.</p>`}
+$('pmain').addEventListener('input',e=>{const t=e.target,i=t.dataset.i,f=t.dataset.f;if(i==null||!f||!PROWS[i])return;PROWS[i][f]=t.value;
+  if(f==='price')t.classList.toggle('nop',!t.value.trim());if(f==='power'&&PROWS[i].hz==='50'&&t.value&&!pChoices(pBurner()).hz50.includes(t.value))PROWS[i].hz='';
+  t.closest('tr').classList.add('ch');if(f!=='name'){const n=t.closest('tr').querySelector('[data-f=name]');n.placeholder=pAuto(PROWS[i])}
+  if(!PDIRTY){pDirty(true);$('prrev').disabled=false}if(f==='power')prDraw()});
+$('pmain').addEventListener('change',e=>{if(e.target.id!=='prcopy'||!e.target.value)return;const src=PR[e.target.value]||[],ch=pChoices(pBurner()),have=new Set(PROWS.map(pSig));let n=0,cl=0;
+  for(const c0 of src){const c={...c0,id:''};for(const[f]of PF)if(c[f]&&!ch[f].includes(c[f])){c[f]='';cl++}if(c.hz==='50'&&c.power&&!ch.hz50.includes(c.power)){c.hz='';cl++}
+    if(have.has(pSig(c)))continue;have.add(pSig(c));PROWS.push(c);n++}
+  pDirty(n>0||PDIRTY);prDraw();toast(n?`Copied ${n} configuration${n===1?'':'s'}${cl?` (${cl} setting${cl===1?'':'s'} this burner doesn't have set to Any)`:''}`:'Nothing new to copy')});
+$('pmain').addEventListener('click',async e=>{const t=e.target;
+  if(t.id==='pradd'){PROWS.push({id:'',name:'',power:'',hz:'',mode:'',ul:'',tube:'',price:'',note:''});pDirty(true);prDraw();const r=$('pmain').querySelectorAll('.prt [data-f=name]');if(r.length)r[r.length-1].focus();return}
+  if(t.dataset.dup!=null){const c={...PROWS[t.dataset.dup],id:'',name:''};PROWS.splice(+t.dataset.dup+1,0,c);pDirty(true);prDraw();return}
+  if(t.dataset.del!=null){PROWS.splice(+t.dataset.del,1);pDirty(true);prDraw();return}
+  if(t.id==='prrev'){PROWS=JSON.parse(JSON.stringify(PR[PCUR]||[]));pDirty(false);prDraw();return}
+  if(t.id==='prgen'){const ch=pChoices(pBurner()),vary=[['power',ch.power],['mode',ch.mode]];if(ch.hz.length)vary.push(['hz',ch.hz]);
+    if(Array.isArray(pBurner().variants)&&pBurner().variants.length>1)vary.push(['ul',ch.ul]);
+    let combos=[{}];for(const[f,vs]of vary)if(vs.length>1)combos=combos.flatMap(c=>vs.map(v=>({...c,[f]:v})));
+    combos=combos.filter(c=>!(c.hz==='50'&&c.power&&!ch.hz50.includes(c.power))&&!(c.ul&&c.power&&(pBurner().variants||[]).some(v=>v.ul===c.ul&&!v.power.includes(c.power))));
+    const have=new Set(PROWS.map(pSig)),add=combos.map(c=>({id:'',name:'',power:'',hz:'',mode:'',ul:'',tube:'',price:'',note:'',...c})).filter(c=>!have.has(pSig(c)));
+    if(!add.length)return toast(combos.length<=1?'This burner has only one combination of settings':'Every combination is already listed');
+    if(add.length>40&&!confirm(`Add ${add.length} configurations?`))return;PROWS.push(...add);pDirty(true);prDraw();toast(`Added ${add.length} configuration${add.length===1?'':'s'}`);return}
+  if(t.id==='prsave'){if(!PDIRTY||PSAVING)return;PSAVING=true;t.disabled=true;
+    const out=PROWS.map(c=>({...c,name:String(c.name||'').trim()||pAuto(c)}));
+    try{const r=await call('PUT','/api/pricing',{k:PCUR,configs:out,base:PR[PCUR]||[]});if(r.length)PR[PCUR]=r;else delete PR[PCUR];PROWS=JSON.parse(JSON.stringify(r));pDirty(false);prList();prDraw();toast('Pricing saved')}
+    catch(err){showMsg($('prmsg'),'err',esc(err.message));t.disabled=false}finally{PSAVING=false}}});
 
 /* ---------- firing ranges ---------- */
 let RG=[],RGO=new Set();
@@ -615,7 +702,7 @@ $('bkxl').onclick=async()=>{const b=$('bkxl');b.disabled=true;
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Export failed');
     const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=(r.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)?.[1]||'Burners.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   }catch(err){showMsg($('bkmsg'),'err',esc(err.message))}finally{b.disabled=false}};
-addEventListener('beforeunload',e=>{if(BK.some(bkChanged)||$('rgsave').textContent!=='Save ranges'){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(BK.some(bkChanged)||PDIRTY||$('rgsave').textContent!=='Save ranges'){e.preventDefault();e.returnValue=''}});
 
 /* ---------- burner manuals (Settings) ---------- */
 let MAN={items:[]},manPoll=null;

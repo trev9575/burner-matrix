@@ -97,7 +97,7 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .qfile:hover{border-color:var(--red);background:#fff7f8}.qfile>svg{color:var(--red);flex:none}.qfn{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qdl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
 .qacts{display:flex;gap:16px;padding-top:2px}.qlink{border:0;background:none;padding:0;font:600 13px Montserrat,sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.qlink.danger{color:#b3141f}
-.qform{display:grid;gap:12px}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
+.qform{display:grid;gap:12px}.qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
 .qform input[type=text],.qform textarea{font:500 14px Montserrat,sans-serif;padding:9px 11px;border:1px solid #b9b9b2;border-radius:4px;width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
 .qform input[type=text]:focus,.qform textarea:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:-1px}.qform textarea{resize:vertical;min-height:64px}
 .qmoney{display:flex;align-items:stretch}.qmoney i{font-style:normal;font-weight:700;display:flex;align-items:center;padding:0 10px;background:#f1f1ed;border:1px solid #b9b9b2;border-right:0;border-radius:4px 0 0 4px;color:#55554f}
@@ -1185,6 +1185,8 @@ let RFQ=null;
 // meta: {no, date?, id?, raw?, fit?, fields?, sends?, by?, from?}
 function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name;const r=reqMBH();const[a,b]=mb(x);$('sheet').classList.remove('ro');
   RFQ={offline:!!meta.offline,oid:meta.oid||'',ymd:meta.ymd||'',ro:!!meta.ro,id:meta.id||null,no:meta.offline?'Offline draft':meta.no,date:meta.date||new Date().toISOString(),raw:meta.raw||rawOf(x),sends:meta.sends||[],by:meta.by||'',byFull:meta.byFull||'',from:meta.from||'matrix',xfmr:typeof meta.xfmr==='string'?meta.xfmr.replace(/\s*This will increase the cost of the burner\.?/,''):'',dirty:false};
+  // matrix choices the RFQ form doesn't ask again (UL class, 50 Hz), kept so the office's price list can be matched
+  RFQ.sel=meta.sel||(meta.id||meta.raw?{ul:'',hz50:[]}:{ul:S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':'',hz50:S.hz50.slice()});
   const fz0=fit(x,r);RFQ.fit=meta.fit!==undefined?meta.fit:(fz0==='edge'?where(x,r):fz0||'');
   const rateTxt=r==null?'':(S.unit==='gph'?`${S.rate} GPH (≈ ${Math.round(r).toLocaleString()} MBH)`:`${Number(S.rate).toLocaleString()} MBH${x.f==='oil'?` (≈ ${(r/G).toFixed(2)} GPH)`:''}`);
   const siteKeys=S.volt.filter(v=>x.v.includes(v));const site=siteKeys.map(vlabel).join(', ');
@@ -1372,7 +1374,7 @@ const rfqFields=()=>{const f={};$('sheet').querySelectorAll('input[id^="q-"],sel
 const J=async(method,url,body)=>{const r=await fetch(url,{method,credentials:'same-origin',headers:body!==undefined?{'Content-Type':'application/json','X-BM':'1'}:{'X-BM':'1'},body:body!==undefined?JSON.stringify(body):undefined});
   if(r.status===401){rescueRFQ();location.replace('login');throw new Error('Signed out')}let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'HTTP '+r.status);return j};
 async function saveRFQ(quiet){if(!ME||!RFQ)return null;if(RFQ.offline){if(RFQ.dirty||!RFQ.saved)saveOffline(quiet);return null}if(RFQ.id&&(!RFQ.dirty||RFQ.ro))return RFQ.id;
-  const rec=RFQ.id?await J('PUT','api/rfqs/'+RFQ.id,{fields:rfqFields()}):await J('POST','api/rfqs',{no:RFQ.no,burner:RFQ.raw,fit:RFQ.fit,locks:RFQ.locks||[],xfmr:RFQ.xfmr||'',fields:rfqFields()});
+  const rec=RFQ.id?await J('PUT','api/rfqs/'+RFQ.id,{fields:rfqFields()}):await J('POST','api/rfqs',{no:RFQ.no,burner:RFQ.raw,fit:RFQ.fit,locks:RFQ.locks||[],xfmr:RFQ.xfmr||'',sel:RFQ.sel,fields:rfqFields()});
   const first=!RFQ.id;RFQ.id=rec.id;RFQ.dirty=false;RFQ.date=rec.date;rfqStatus();if(first)rxRender();if(!quiet)toast('RFQ saved');return RFQ.id}
 async function closeRFQ(){if(RFQ&&RFQ.dirty&&ME){try{await saveRFQ(true);toast('RFQ saved')}catch(e){toast('Could not save: '+e.message);return}}
   $('rfqv').hidden=true;if(RFQ&&RFQ.from==='list'){RFQ=null;return openList()}if(RFQ&&RFQ.from==='won'){RFQ=null;return openWon()}if(RFQ&&RFQ.from==='hist'&&HIST){RFQ=null;return openHistory(HIST.company)}RFQ=null;$('matrixv').hidden=false;if(rfqB){const t=$('r-'+rfqB.n.replace(/\W/g,''));if(t)t.scrollIntoView({block:'center'})}}
@@ -1437,7 +1439,7 @@ const rfqText=()=>{const L=[],sh=$('sheet');
 $('rfqcopy').onclick=async()=>{try{if(ME)await saveRFQ(true);await navigator.clipboard.writeText(rfqText());toast('RFQ copied')}catch(e){toast('Copy blocked by browser')}};
 $('rfqdup').onclick=async e=>{const b=e.currentTarget;if(!RFQ)return;b.disabled=true;
   try{const f=rfqFields(),raw=RFQ.raw,fk=RFQ.fit,from=RFQ.from,locks=RFQ.locks||[];delete f['q-rep'];delete f['q-repp'];delete f['q-repe'];
-    const xfmr=RFQ.xfmr||'';const x=toRec(raw);await newRFQ(x,{raw,fit:fk,fields:f,from,locks,xfmr});if(!RFQ.offline)toast('New RFQ '+RFQ.no+' – make your changes, then save or email it')}
+    const xfmr=RFQ.xfmr||'',sel=RFQ.sel;const x=toRec(raw);await newRFQ(x,{raw,fit:fk,fields:f,from,locks,xfmr,sel});if(!RFQ.offline)toast('New RFQ '+RFQ.no+' – make your changes, then save or email it')}
   catch(err){toast(err.message)}finally{b.disabled=false}};
 $('rfqdel').onclick=async e=>{try{if(await delRFQ(RFQ.id,e.currentTarget,RFQ.sends.length>0)){const from=RFQ.from;RFQ=null;$('rfqv').hidden=true;from==='list'?openList():from==='won'?openWon():from==='hist'&&HIST?openHistory(HIST.company):($('matrixv').hidden=false)}}catch(err){toast(err.message)}};
 $('rfqsave').onclick=async()=>{try{await saveRFQ()}catch(e){toast('Could not save: '+e.message)}};
@@ -1601,6 +1603,7 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
   if(cq&&QEDIT&&TPL===null){TPL=[];J('GET','api/quote-templates').then(l=>{TPL=Array.isArray(l)?l:[];if(QEDIT&&$('qform')&&!$('qtpl')&&TPL.length)rxRender()}).catch(()=>{})}
   if(cq&&QEDIT){const repName=esc(RFQ.byFull||RFQ.by||'the rep'),bk=RFQ.raw?(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase():'',tl=[...(TPL||[])].sort((a,b)=>(b.burner===bk)-(a.burner===bk)||a.name.localeCompare(b.name));
     h+=`<form class="qform" id="qform" novalidate>${tl.length?`<label class="qf qtplf"><span>Start from a template</span><span class="qtplrow"><select id="qtpl"><option value="">Choose a template…</option>${tl.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.burner===bk?' (this burner)':''}${t.value!=null?' – '+money(t.value):''}</option>`).join('')}</select><button type="button" class="qlink danger" id="qtdel" hidden>Delete</button></span></label>`:''}
+    ${ME.role==='admin'?'<div class="qpl" id="qpl" hidden></div>':''}
     <label class="qf"><span>Price</span><span class="qmoney"><i>$</i><input type="text" name="value" inputmode="decimal" value="${q&&q.value!=null?q.value:''}" autocomplete="off" placeholder="12,500"></span></label>
     <label class="qf"><span>Quote number</span><input type="text" name="no" maxlength="40" value="${esc(q&&q.no||'')}" autocomplete="off" placeholder="e.g. Q-2041"></label>
     <div class="qf"><span>Quote PDF</span>
@@ -1611,12 +1614,30 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
     <div class="msg err" id="qerr" hidden></div>
     <div class="qbtns"><button type="button" class="qlink" id="qtsave" title="Save this price and note to reuse on other quotes">Save as template</button><span style="flex:1"></span><button type="button" class="btn" id="qcancel">Cancel</button><button class="btn pri" type="submit" id="qsave">${q?'Save quote':'Add quote'}</button></div></form>`}
   qb.innerHTML=h;
+  if(cq&&QEDIT&&ME.role==='admin'){if(!$('qform').elements.value.value)PAUTO=null;priceHint(!q)}
   // comments
   const cs=RFQ.comments||[],mineRFQ=RFQ.by===ME.name;
   $('clist').innerHTML=cs.map(c=>`<div class="cm${c.by===ME.name?' me':''}" data-id="${esc(c.id)}"><div class="ch"><b>${esc(c.byFull||c.by)}</b><span>${fmtD(c.at)} ${new Date(c.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>${c.by===ME.name||ME.role==='admin'?'<button type="button" class="cdel">Delete</button>':''}</div><div class="ct">${esc(c.text)}</div></div>`).join('')||'<div class="sm">No comments yet.</div>';
   const can=!!RFQ.id;$('cform').hidden=!can;$('cnote').hidden=can;
   $('cnotl').hidden=!ME.mail;$('cnott').textContent=mineRFQ?'Email the office':`Email ${RFQ.byFull||RFQ.by||'the rep'}`}
 let TPL=null;
+// price list (admins): match the RFQ's power / Hz / mode / UL class / air tube to the burner's priced configurations
+function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>String(v||'').replace(/\s*\(std\)\s*$/,'').trim();
+  const power=(raw.power||[]).find(p=>PW[p]&&vlabel(PW[p])===st(f['q-v']))||'',code=PW[power];
+  const tube=st(f['q-tube']);
+  return{power,hz:!power?'':(sel.hz50||[]).includes(code)?'50':'60',mode:(raw.modes||[]).find(m=>MODEW[MW[m]]===st(f['q-m']))||'',ul:sel.ul||'',tube:tube===OTHER?'':tube}}
+let PAUTO=null; // the price last filled in from the price list (replaced again if the RFQ's choices change and it wasn't edited)
+async function priceHint(fill){const box=$('qpl');if(!box||!RFQ.raw)return;let r;
+  try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel()})}catch{return}
+  if(!$('qpl')||$('qpl')!==box)return;
+  const use=c=>c.price!=null?`<button type="button" class="qlink" data-pp="${c.price}" data-pn="${esc(c.name)}">Use</button>`:'<span class="u">no price</span>';
+  const line=c=>`<div class="qplr"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><span class="qplr"><span class="qplp">${c.price!=null?money(c.price):'–'}</span>${use(c)}</span></div>`;
+  if(!r.total){box.innerHTML='<span class="u">No price list for this burner yet. Add one in Admin → Pricing.</span>';box.hidden=false;return}
+  if(r.match){box.innerHTML=`<b>Price list</b>${line(r.match)}${r.alts&&r.alts.length?`<span class="u">Could also be:</span>${r.alts.map(line).join('')}`:''}`;box.hidden=false;
+    const v=$('qform')&&$('qform').elements.value;if(fill&&v&&(!v.value.trim()||v.value===PAUTO)&&r.match.price!=null&&!(r.alts&&r.alts.length)){v.value=PAUTO=String(r.match.price);box.insertAdjacentHTML('beforeend','<span class="u">Filled in from the price list.</span>')}return}
+  box.innerHTML=r.candidates.length?`<b>Price list</b> <span class="u">${r.tie?'More than one configuration fits this RFQ:':'No exact match; closest configurations:'}</span>${r.candidates.map(line).join('')}`:'<span class="u">None of this burner’s priced configurations fits what’s on this RFQ.</span>';box.hidden=false}
+$('sheet').addEventListener('change',e=>{if(['q-v','q-m','q-tube'].includes(e.target.id)&&QEDIT&&$('qpl'))priceHint(true)});
+$('qbox').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(!b)return;const v=$('qform')&&$('qform').elements.value;if(v){v.value=b.dataset.pp;v.focus();toast(`Price from “${b.dataset.pn}”`)}});
 $('qbox').addEventListener('change',e=>{if(e.target.id!=='qtpl')return;const t=(TPL||[]).find(x=>x.id===e.target.value),f=$('qform');$('qtdel').hidden=!t;if(!t||!f)return;
   if(t.value!=null)f.elements.value.value=String(t.value);if(t.note)f.elements.note.value=t.note;toast(`Filled in from “${t.name}”`)});
 $('qbox').addEventListener('click',async e=>{const t=e.target;
@@ -1651,7 +1672,7 @@ $('ctext').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.meta
 $('clist').addEventListener('click',async e=>{const b=e.target.closest('.cdel');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000);return}
   try{const s=await J('DELETE','api/rfqs/'+RFQ.id+'/comments',{id:b.closest('.cm').dataset.id});RFQ.comments=s.comments;rxRender()}catch(x){toast(x.message)}});
 async function openSaved(id,from){const rec=await J('GET','api/rfqs/'+id);
-  openRFQ(toRec(rec.burner),{id:rec.id,no:rec.no,date:rec.date,raw:rec.burner,fit:rec.fit||'',fields:rec.fields,sends:rec.sends||[],by:rec.by,byFull:rec.byFull,from,locks:rec.locks||[],xfmr:rec.xfmr||'',
+  openRFQ(toRec(rec.burner),{id:rec.id,no:rec.no,date:rec.date,raw:rec.burner,fit:rec.fit||'',fields:rec.fields,sends:rec.sends||[],by:rec.by,byFull:rec.byFull,from,locks:rec.locks||[],xfmr:rec.xfmr||'',sel:rec.sel,
     ro:PDFMODE||(rec.sends||[]).length>0||!ME||rec.by!==ME.name});
   RFQ.quote=rec.quote?{...rec.quote,file:!!rec.quote.file}:null;RFQ.comments=rec.comments||[];RFQ.claim=rec.claim||null;RFQ.archived=!!rec.archived;QEDIT=false;rxRender();rfqStatus();
   if(ME&&!PDFMODE&&((rec.comments||[]).length||rec.quote))J('POST','api/rfqs/'+id+'/seen',{}).then(()=>{const l=LIST.find(x=>x.id===id);if(l){l.unread=0;l.newQuote=false}quoteBadge()}).catch(()=>{})} // drafts stay editable for the rep who made them until emailed
@@ -1943,14 +1964,14 @@ const setOutbox=a=>{try{localStorage.setItem(OUTBOX,JSON.stringify(a))}catch(e){
 async function newRFQ(x,meta={}){try{const n=await nextSeq();openRFQ(x,{...meta,no:rfqNo(x,n)})}
   catch(err){if(!err.offline)throw err;openRFQ(x,{...meta,offline:true,oid:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ymd:ymd()});toast('No connection – this RFQ will be saved on this device and numbered when you’re back online.')}}
 function saveOffline(quiet){const ob=getOutbox().filter(o=>o.oid!==RFQ.oid);
-  ob.push({oid:RFQ.oid,ymd:RFQ.ymd,date:RFQ.date,model:modelCode(rfqB.n),raw:RFQ.raw,fit:RFQ.fit,locks:RFQ.locks||[],xfmr:RFQ.xfmr||'',fields:rfqFields(),by:ME&&ME.name});
+  ob.push({oid:RFQ.oid,ymd:RFQ.ymd,date:RFQ.date,model:modelCode(rfqB.n),raw:RFQ.raw,fit:RFQ.fit,locks:RFQ.locks||[],xfmr:RFQ.xfmr||'',sel:RFQ.sel,fields:rfqFields(),by:ME&&ME.name});
   setOutbox(ob);RFQ.dirty=false;RFQ.saved=true;rfqStatus();if(!quiet)toast('Saved on this device');offlineNote()}
 let syncing=false;
 async function syncOutbox(){if(syncing||!ME||!navigator.onLine)return;const ob=getOutbox().filter(o=>!o.by||o.by===ME.name);if(!ob.length)return;syncing=true;let done=0;
   try{for(const o of ob){let n;
       try{const r=await fetch('api/rfq-seq',{method:'POST',headers:{'Content-Type':'application/json','X-BM':'1'},body:JSON.stringify({date:o.ymd})});if(!r.ok)break;n=(await r.json()).n}catch(e){break}
       const no=`${o.ymd}-${String(n).padStart(2,'0')}${o.model}`;let rec;
-      try{rec=await J('POST','api/rfqs',{no,burner:o.raw,fit:o.fit,locks:o.locks,xfmr:o.xfmr||'',fields:o.fields})}catch(e){toast('Could not upload an offline RFQ: '+e.message);break}
+      try{rec=await J('POST','api/rfqs',{no,burner:o.raw,fit:o.fit,locks:o.locks,xfmr:o.xfmr||'',sel:o.sel,fields:o.fields})}catch(e){toast('Could not upload an offline RFQ: '+e.message);break}
       setOutbox(getOutbox().filter(x=>x.oid!==o.oid));done++;
       if(RFQ&&RFQ.offline&&RFQ.oid===o.oid){RFQ.offline=false;RFQ.id=rec.id;RFQ.no=rec.no;RFQ.date=rec.date;const m=$('sheet').querySelector('.meta b');if(m)m.textContent=rec.no;
         if(RFQ.dirty){RFQ.dirty=false;await saveRFQ(true).catch(()=>{})}rfqStatus()}}}
@@ -1959,7 +1980,7 @@ async function syncOutbox(){if(syncing||!ME||!navigator.onLine)return;const ob=g
 function offlineNote(){const el=$('lout');if(!el)return;const ob=ME?getOutbox().filter(o=>!o.by||o.by===ME.name):[];el.hidden=!ob.length;
   el.innerHTML=ob.length?`<b>${ob.length} RFQ${ob.length>1?'s':''} saved on this device</b> ${navigator.onLine?'– uploading…':'– will upload when you’re back online'}: `+ob.map(o=>`<a href="#" data-oid="${esc(o.oid)}">${esc(o.fields['q-co']||'(no company)')} – ${esc(o.raw.brand+' '+o.raw.name)}</a>`).join(', '):''}
 $('lout').onclick=e=>{const a=e.target.closest('a[data-oid]');if(!a)return;e.preventDefault();const o=getOutbox().find(x=>x.oid===a.dataset.oid);if(!o)return;
-  openRFQ(toRec(o.raw),{offline:true,oid:o.oid,ymd:o.ymd,date:o.date,raw:o.raw,fit:o.fit,locks:o.locks,xfmr:o.xfmr||'',fields:o.fields,from:'list'});RFQ.saved=true;rfqStatus()};
+  openRFQ(toRec(o.raw),{offline:true,oid:o.oid,ymd:o.ymd,date:o.date,raw:o.raw,fit:o.fit,locks:o.locks,xfmr:o.xfmr||'',sel:o.sel,fields:o.fields,from:'list'});RFQ.saved=true;rfqStatus()};
 function netState(){$('offl').hidden=navigator.onLine;if(navigator.onLine)syncOutbox();offlineNote()}
 addEventListener('online',netState);addEventListener('offline',netState);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncOutbox();if(!PDFMODE&&navigator.onLine)refreshFollow()}});

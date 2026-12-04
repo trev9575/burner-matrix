@@ -232,6 +232,14 @@ both). The matrix still shows one burner; with a UL box ticked, a voltage only c
 it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant is 208-240 VAC). Stored as `variants`:
 `[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
 
+**Pricing (admins only).** Admin → Pricing lists every burner. Each burner can have any number of *configurations*: a mix of its own
+settings (power, 50/60 Hz, firing mode, UL class, air tube; *Any* = doesn't affect the price) with a flat price and an optional note.
+Add them one at a time, with *Add every combination* (one row per power / frequency / mode / UL class mix the burner offers), by
+duplicating a row, or by copying another burner's list. Blank names are filled in from the settings. When an admin adds a quote to
+an RFQ, the RFQ's voltage, firing mode and air tube, plus the UL class and 50 Hz ticked on the matrix, are matched to the most
+specific configuration that fits, and its price is filled in (with any other configurations that might apply listed next to it).
+Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
+
 **Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
 from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
 *Best*, *Custom* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
