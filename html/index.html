@@ -196,7 +196,7 @@ input[type=number],select{font:500 16px Montserrat,Helvetica,Arial,sans-serif;he
 .rsec .nm{font-weight:800;font-size:13px;padding:3px 0 3px 6px;line-height:1.25}.rsec .nm small{white-space:nowrap}.rsec .nm small{font-weight:500;color:var(--mute);margin-left:6px}
 .rsec .track{height:28px}.rband{position:absolute;top:5px;bottom:5px;background:rgba(0,0,0,.1);border-left:2px solid var(--ink);border-right:2px solid var(--ink)}
 .tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;border-radius:3px;padding:1px 5px;margin-right:6px;vertical-align:1px;color:#fff}
-.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-best{background:#2f7d32}
+.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-best{background:#2f7d32}.tier.t-custom{background:#1f5fbf}
 .trng{margin-top:3px;white-space:nowrap}.lgrp h3{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:baseline}.lgrp h3 small{font-weight:500;color:var(--mute);font-size:12.5px}
 .grid{position:absolute;top:0;bottom:0;width:1px;background:var(--rule)}
 .req{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--line);z-index:2;pointer-events:none}
@@ -466,7 +466,7 @@ tr.fu td{background:#fffaf2 !important}
 <style>/* Dark mode inverts the light theme on screen (never on paper or PDFs), then turns photos and the already-dark or brand-red bars back */
 @media screen{html.dark{filter:invert(1) hue-rotate(180deg);background:#fff;color-scheme:dark;--panel:#f1f1ee}
 html.dark img,html.dark .util,html.dark .brand,html.dark footer.band,html.dark .top,html.dark #pic,html.dark .sh-top .lg,html.dark .tabs,html.dark .band.hero{filter:invert(1) hue-rotate(180deg) saturate(1.9)}
-html.dark .tier{filter:invert(1) hue-rotate(180deg)} /* keep best green, better yellow, good red */
+html.dark .tier{filter:invert(1) hue-rotate(180deg)} /* keep best green, better yellow, good red, custom blue */
 html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.band img,html.dark #pic img,html.dark .sh-top .lg img{filter:none}}</style>
 </head>
 <body>
@@ -795,7 +795,7 @@ const L0=Math.log10(15),L1=Math.log10(15000);
 const pos=v=>(Math.log10(v)-L0)/(L1-L0)*100;
 // firing ranges set up in Admin (name, fuel, min/max in the fuel's unit: GPH oil, MBH gas), each with its burners rated good / better / best
 let RANGES=[];
-const TIERL={good:'Good',better:'Better',best:'Best'},bkey=x=>(x.b+'|'+x.n).toLowerCase();
+const TIERL={good:'Good',better:'Better',best:'Best',custom:'Custom'},bkey=x=>(x.b+'|'+x.n).toLowerCase();
 const rUnit=f=>f==='oil'?'GPH':'MBH',rTxt=r=>{const n=v=>+(+v).toFixed(2);return r.max==null?`${n(r.min)}+ ${rUnit(r.fuel)}`:r.min>0?`${n(r.min)}–${n(r.max)} ${rUnit(r.fuel)}`:`up to ${n(r.max)} ${rUnit(r.fuel)}`};
 const inRange=(x,r)=>r.fuel===x.f&&r.burners.some(o=>o.k===bkey(x)),tierIn=(x,r)=>(r.burners.find(o=>o.k===bkey(x))||{}).tier||'';
 const tierTag=t=>t?`<span class="tier t-${t}">${TIERL[t]}</span>`:'';
@@ -871,7 +871,7 @@ function render(){
         // with firing ranges set up for this fuel, the rows are split into one section per range (a shaded band marks the range), then the rest
         const rs=RANGES.filter(q=>q.fuel===g.f);if(!rs.length)return rows.map(x=>row(x,'')).join('');
         const lo=10**sc.l0,hi=10**sc.l1,sec=(name,txt,band,xs,q)=>`<div class="rsec"><div class="nm">${esc(name)}${txt?`<small>${esc(txt)}</small>`:''}</div><div class="track">${band}</div></div>`+xs.map(x=>row(x,q?tierIn(x,q):'')).join('');
-        const TO={best:0,better:1,good:2,'':3};
+        const TO={best:0,better:1,good:2,custom:3,'':4};
         const secs=rs.map(q=>{const xs=rows.filter(x=>inRange(x,q)).sort((a,b)=>TO[tierIn(a,q)]-TO[tierIn(b,q)]);if(!xs.length)return '';
           const a=Math.min(Math.max(q.min||lo,lo),hi),b=q.max==null?hi:Math.min(Math.max(q.max,lo),hi);
           return sec(q.name,rTxt(q),b>a?`<div class="rband" style="left:${P(a)}%;width:${P(b)-P(a)}%"></div>`:'',xs,q)}).join('');

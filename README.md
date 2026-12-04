@@ -232,9 +232,9 @@ both). The matrix still shows one burner; with a UL box ticked, a voltage only c
 it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant is 208-240 VAC). Stored as `variants`:
 `[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
 
-**Firing ranges (good / better / best).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
+**Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
 from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
-*Best* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
+*Best*, *Custom* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
 order listed. On the matrix, each chart is split into a section per range (the range is shaded across the scale), best
 first, then *Not in a range*; the rating shows as a tag before the burner's name in the chart, and under its name in the
 table with the range's name (with a required rate entered, only ranges that contain it). A burner can be in several

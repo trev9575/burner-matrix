@@ -334,8 +334,8 @@ const allRfqs = () => {
   return out;
 };
 // cross-reference: another maker's (or an old) burner model -> the Beckett/Wayne burner(s) to replace it with
-// firing-rate ranges (e.g. "Gas up to 200 MBH"), in display order; each lists its burners with an optional good / better / best rating
-const TIERS = ['good', 'better', 'best'];
+// firing-rate ranges (e.g. "Gas up to 200 MBH"), in display order; each lists its burners with an optional good / better / best / custom rating
+const TIERS = ['good', 'better', 'best', 'custom'];
 const getRanges = () => {
   const l = readJSON(F.ranges, []); if (!Array.isArray(l)) return [];
   // ranges saved before ids were fixed have none: give them one (and save) instead of hiding them

@@ -91,7 +91,7 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .rgc{border:1px solid var(--rule);border-radius:4px;background:#fff}.rgc>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;cursor:pointer;list-style:none}.rgc>summary::-webkit-details-marker{display:none}
 .rgc>summary b{font-size:15px}.rgc>summary .u{flex:1}.rgc .in{padding:0 12px 12px;display:grid;gap:10px}.rgc .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .rgt{width:100%;border-collapse:collapse;font-size:13.5px}.rgt td{padding:4px 6px;border-top:1px solid var(--rule)}.rgt tr.ov td:first-child b{color:var(--ink)}.rgt tr:not(.on) td{color:var(--mute)}.rgt select{min-height:32px;padding:2px 6px;width:auto}
-.tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-best{background:#2f7d32}
+.tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-custom{background:#1f5fbf}.tier.t-best{background:#2f7d32}
 .vars{display:grid;gap:6px;margin-top:6px}.varr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;background:#f7f7f4;border-radius:4px;padding:6px 10px}.varr>.chk:first-child{min-width:150px;font-weight:700}.varr .vv{display:flex;flex-wrap:wrap;gap:2px 12px}.varr .vv .chk{font-size:13px;min-height:28px}.varr.off .vv{opacity:.4;pointer-events:none}
 .bsec .grid .mcf{grid-column:span 2;display:flex;flex-direction:column;gap:4px}
 .dimf{flex:1;min-width:0;display:grid;gap:3px}.dimf input{width:100%}.dimf span{font-size:12px;font-weight:600;color:var(--mute)}
@@ -135,7 +135,7 @@ details.ms>div{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:2p
 <style>/* Dark mode inverts the light theme on screen (never on paper or PDFs), then turns photos and the already-dark or brand-red bars back */
 @media screen{html.dark{filter:invert(1) hue-rotate(180deg);background:#fff;color-scheme:dark;--panel:#f1f1ee}
 html.dark img,html.dark .util,html.dark .brand,html.dark footer.band,html.dark .top,html.dark #pic,html.dark .sh-top .lg,html.dark .tabs,html.dark .band.hero{filter:invert(1) hue-rotate(180deg) saturate(1.9)}
-html.dark .tier{filter:invert(1) hue-rotate(180deg)} /* keep best green, better yellow, good red */
+html.dark .tier{filter:invert(1) hue-rotate(180deg)} /* keep best green, better yellow, good red, custom blue */
 html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.band img,html.dark #pic img,html.dark .sh-top .lg img{filter:none}}</style>
 </head>
 <body>
@@ -321,7 +321,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <section id="t-ranges" hidden>
       <div class="panel" style="display:grid;gap:14px">
         <div class="row" style="justify-content:space-between"><h2>Firing ranges</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="rgadd">+ Add a range</button><button class="btn pri" type="button" id="rgsave">Save ranges</button></span></div>
-        <p class="u" style="margin:0">Group burners by the firing rate they're sold for, e.g. <b>Gas up to 200 MBH</b>, and rate each one <b>Good</b>, <b>Better</b> or <b>Best</b> for that range. On the matrix page each range is its own section of the chart (with the range shaded), and the rating shows next to the burner's name in the chart and the table. A burner can be in more than one range. Oil ranges are in GPH, gas in MBH. Ranges show in this order.</p>
+        <p class="u" style="margin:0">Group burners by the firing rate they're sold for, e.g. <b>Gas up to 200 MBH</b>, and rate each one <b>Good</b>, <b>Better</b>, <b>Best</b> or <b>Custom</b> for that range. On the matrix page each range is its own section of the chart (with the range shaded), and the rating shows next to the burner's name in the chart and the table. A burner can be in more than one range. Oil ranges are in GPH, gas in MBH. Ranges show in this order.</p>
         <div id="rgmsg" class="msg" hidden></div>
         <div id="rglist" style="display:grid;gap:12px"></div>
       </div>
@@ -480,7 +480,7 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 /* ---------- firing ranges ---------- */
 let RG=[],RGO=new Set();
 const rgDirty=on=>{$('rgsave').textContent=on?'Save ranges (unsaved changes)':'Save ranges'};
-const RGUNIT=f=>f==='oil'?'GPH':'MBH',RGT={'':'In range',good:'Good',better:'Better',best:'Best'};
+const RGUNIT=f=>f==='oil'?'GPH':'MBH',RGT={'':'In range',good:'Good',better:'Better',best:'Best',custom:'Custom'};
 async function loadRanges(){if($('rgsave').textContent!=='Save ranges')return rgDraw();try{RG=await call('GET','/api/ranges');if(!list.length)await loadBurners()}catch(err){return showMsg($('rgmsg'),'err',esc(err.message))}$('rgmsg').hidden=true;rgDraw()}
 function rgDraw(dirty){if(dirty)rgDirty(true);
   $('rglist').innerHTML=RG.length?RG.map((r,i)=>{const bs=list.filter(b=>b.fuel===r.fuel).sort((a,b)=>a.min-b.min),U=v=>r.fuel==='oil'?v:v,on=new Map(r.burners.map(x=>[x.k,x.tier]));
