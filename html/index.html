@@ -97,7 +97,13 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .qfile:hover{border-color:var(--red);background:#fff7f8}.qfile>svg{color:var(--red);flex:none}.qfn{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qdl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
 .qacts{display:flex;gap:16px;padding-top:2px}.qlink{border:0;background:none;padding:0;font:600 13px Montserrat,sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.qlink.danger{color:#b3141f}
-.qform{display:grid;gap:12px}.qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qpla{display:grid;gap:4px;border-top:1px solid #b9cde8;padding-top:6px}.qpla label{font-weight:500;cursor:pointer}.qpla input{margin:0 4px 0 0;vertical-align:-2px}.qauto{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;color:#1f5fbf;border:1px solid #9bb8e0;border-radius:3px;padding:0 4px;margin-left:2px;cursor:help}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
+.qform{display:grid;gap:12px}#pbox{display:grid;gap:6px;font-size:13px;border-top:3px solid #1f5fbf}#pbox .qhead{margin-bottom:2px}#pbox p{margin:0;font-size:12.5px}
+.psub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
+.pcfg{display:flex;justify-content:space-between;gap:10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--rule,#ddd);background:#fff;border-radius:5px;padding:7px 9px;font:500 13px Montserrat,sans-serif;cursor:pointer;color:inherit}
+.pcfg b{white-space:nowrap}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
+.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
+.ptot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule,#ddd);padding-top:8px;margin-top:6px;font-weight:700}.ptot b{font-size:20px}
+.qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qpla{display:grid;gap:4px;border-top:1px solid #b9cde8;padding-top:6px}.qpla label{font-weight:500;cursor:pointer}.qpla input{margin:0 4px 0 0;vertical-align:-2px}.qauto{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;color:#1f5fbf;border:1px solid #9bb8e0;border-radius:3px;padding:0 4px;margin-left:2px;cursor:help}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
 .qform input[type=text],.qform textarea{font:500 14px Montserrat,sans-serif;padding:9px 11px;border:1px solid #b9b9b2;border-radius:4px;width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
 .qform input[type=text]:focus,.qform textarea:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:-1px}.qform textarea{resize:vertical;min-height:64px}
 .qmoney{display:flex;align-items:stretch}.qmoney i{font-style:normal;font-weight:700;display:flex;align-items:center;padding:0 10px;background:#f1f1ed;border:1px solid #b9b9b2;border-right:0;border-radius:4px 0 0 4px;color:#55554f}
@@ -583,6 +589,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
   </div>
   <div class="rfqwrap" id="rfqwrap"><div class="sheet" id="sheet"></div>
   <aside class="rx noprint" id="rfqx" hidden aria-label="Quote and comments">
+    <div class="rxp" id="pbox" hidden aria-label="Price"></div>
     <div class="rxp" id="qbox"></div>
     <div class="rxp" id="cbox">
       <h3>Comments <span class="sm">between the rep and the office; never on the PDF</span></h3>
@@ -1604,7 +1611,6 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
   if(cq&&QEDIT&&TPL===null){TPL=[];J('GET','api/quote-templates').then(l=>{TPL=Array.isArray(l)?l:[];if(QEDIT&&$('qform')&&!$('qtpl')&&TPL.length)rxRender()}).catch(()=>{})}
   if(cq&&QEDIT){const repName=esc(RFQ.byFull||RFQ.by||'the rep'),bk=RFQ.raw?(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase():'',tl=[...(TPL||[])].sort((a,b)=>(b.burner===bk)-(a.burner===bk)||a.name.localeCompare(b.name));
     h+=`<form class="qform" id="qform" novalidate>${tl.length?`<label class="qf qtplf"><span>Start from a template</span><span class="qtplrow"><select id="qtpl"><option value="">Choose a template…</option>${tl.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.burner===bk?' (this burner)':''}${t.value!=null?' – '+money(t.value):''}</option>`).join('')}</select><button type="button" class="qlink danger" id="qtdel" hidden>Delete</button></span></label>`:''}
-    ${ME.role==='admin'?'<div class="qpl" id="qpl" hidden></div>':''}
     <label class="qf"><span>Price</span><span class="qmoney"><i>$</i><input type="text" name="value" inputmode="decimal" value="${q&&q.value!=null?q.value:''}" autocomplete="off" placeholder="12,500"></span></label>
     <label class="qf"><span>Quote number</span><input type="text" name="no" maxlength="40" value="${esc(q&&q.no||'')}" autocomplete="off" placeholder="e.g. Q-2041"></label>
     <div class="qf"><span>Quote PDF</span>
@@ -1615,7 +1621,7 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
     <div class="msg err" id="qerr" hidden></div>
     <div class="qbtns"><button type="button" class="qlink" id="qtsave" title="Save this price and note to reuse on other quotes">Save as template</button><span style="flex:1"></span><button type="button" class="btn" id="qcancel">Cancel</button><button class="btn pri" type="submit" id="qsave">${q?'Save quote':'Add quote'}</button></div></form>`}
   qb.innerHTML=h;
-  if(cq&&QEDIT&&ME.role==='admin'){if(!$('qform').elements.value.value){PAUTO=null;PMAN=new Map();PADDSUM=0;PEFF=0}priceHint(!q)}
+  if(ME.role==='admin')pricePanel();else $('pbox').hidden=true;
   // comments
   const cs=RFQ.comments||[],mineRFQ=RFQ.by===ME.name;
   $('clist').innerHTML=cs.map(c=>`<div class="cm${c.by===ME.name?' me':''}" data-id="${esc(c.id)}"><div class="ch"><b>${esc(c.byFull||c.by)}</b><span>${fmtD(c.at)} ${new Date(c.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>${c.by===ME.name||ME.role==='admin'?'<button type="button" class="cdel">Delete</button>':''}</div><div class="ct">${esc(c.text)}</div></div>`).join('')||'<div class="sm">No comments yet.</div>';
@@ -1628,37 +1634,47 @@ function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>Stri
   const tube=st(f['q-tube']);
   return{power,hz:!power?'':(sel.hz50||[]).includes(code)?'50':'60',mode:(raw.modes||[]).find(m=>MODEW[MW[m]]===st(f['q-m']))||'',ul:sel.ul||'',
     ctl:f['q-ctlw']||f['q-ctl']||'',tube:tube===OTHER?'':tube}} // the server turns the tube length into 9" or less / over 9", and reads with/without control
-// cost adders on the open quote form: each is on if its rule matches the RFQ (auto) unless ticked / unticked by hand (PMAN)
-let PMAN=new Map(),PEFF=0,PADDSUM=0; // PEFF = total of the adders that are on; PADDSUM = the part of that already in the price box
-let PAUTO=null; // the price last filled in from the price list (replaced again if the RFQ's choices change and it wasn't edited)
-const r2=n=>String(Math.round(n*100)/100),pnum=v=>{const n=Number(String(v).replace(/[$,\s]/g,''));return String(v).trim()&&isFinite(n)?n:null};
-async function priceHint(fill){const box=$('qpl');if(!box||!RFQ.raw)return;let r;
+// Live price panel (admins): the configuration that matches the RFQ, its cost adders (ticked by their rules, or by hand) and
+// the total, updated as the RFQ is filled in. With the quote form open, the total is copied into its Price box unless a
+// different price has been typed there.
+let PST={key:'',pick:'',man:new Map(),total:null},PAUTO=null,PSEQ=0;
+const r2=n=>Math.round(n*100)/100;
+async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!ME||ME.role!=='admin'){box.hidden=true;return}
+  const key=RFQ.id||RFQ.no||'new';if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null};PAUTO=null}
+  const seq=++PSEQ;let r;
   try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields()})}catch{return}
-  if(!$('qpl')||$('qpl')!==box)return;
-  const v=$('qform')&&$('qform').elements.value;
-  const use=c=>c.price!=null?`<button type="button" class="qlink" data-pp="${c.price}" data-pn="${esc(c.name)}">Use</button>`:'<span class="u">no price</span>';
-  const line=c=>`<div class="qplr"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><span class="qplr"><span class="qplp">${c.price!=null?money(c.price):'–'}</span>${use(c)}</span></div>`;
-  const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>PMAN.has(a.id)?PMAN.get(a.id):!!a.auto;
-  for(const id of [...PMAN.keys()])if(!ads.some(a=>a.id===id))PMAN.delete(id);
-  PEFF=ads.filter(on).reduce((t,a)=>t+a.price,0);
-  // the rules changed what's on: keep a price we filled in up to date (a price typed by hand is left alone)
-  if(v&&v.value===PAUTO&&pnum(v.value)!=null&&PEFF!==PADDSUM){v.value=PAUTO=r2(pnum(v.value)+PEFF-PADDSUM);PADDSUM=PEFF}
-  const tag=a=>a.auto?`<span class="qauto" title="${esc('Rule: '+(a.why||''))}">${PMAN.has(a.id)&&!PMAN.get(a.id)?'rule (off by hand)':'auto'}</span>`:'';
-  const adH=ads.length?`<div class="qpla"><b>Cost adders</b>${ads.map(a=>`<label class="qplr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}"${on(a)?' checked':''}> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><span class="qplp">${a.price<0?'−':'+'}${money(Math.abs(a.price))}</span></label>`).join('')}</div>`:'';
-  box.dataset.adders=JSON.stringify(ads);
-  if(!r.total){box.innerHTML='<span class="u">No price list for this burner yet. Add one in Admin → Pricing.</span>'+adH;box.hidden=false;return}
-  if(r.match){box.innerHTML=`<b>Price list</b>${line(r.match)}${r.alts&&r.alts.length?`<span class="u">Could also be:</span>${r.alts.map(line).join('')}`:''}${adH}`;box.hidden=false;
-    if(fill&&v&&(!v.value.trim()||v.value===PAUTO)&&r.match.price!=null&&!(r.alts&&r.alts.length)){v.value=PAUTO=r2(r.match.price+PEFF);PADDSUM=PEFF;box.insertAdjacentHTML('beforeend',`<span class="u">Filled in from the price list${PEFF?' plus the cost adders that are ticked':''}.</span>`)}return}
-  box.innerHTML=r.candidates.length?`<b>Price list</b> <span class="u">${r.tie?'More than one configuration fits this RFQ:':'No exact match; closest configurations:'}</span>${r.candidates.map(line).join('')}`:'<span class="u">None of this burner’s priced configurations fits what’s on this RFQ.</span>';box.innerHTML+=adH;box.hidden=false}
-// any change on the RFQ can change the matching configuration or an adder's rule
-$('sheet').addEventListener('change',e=>{if(/^q-/.test(e.target.id||'')&&QEDIT&&$('qpl'))priceHint(true)});
-$('qbox').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(!b)return;const v=$('qform')&&$('qform').elements.value;if(v){v.value=PAUTO=r2(Number(b.dataset.pp)+PEFF);PADDSUM=PEFF;v.focus();toast(`Price from “${b.dataset.pn}”${PEFF?' plus cost adders':''}`)}});
-// ticking a cost adder by hand adds it to (or takes it off) whatever is in the price box
-$('qbox').addEventListener('change',e=>{const c=e.target.closest('[data-pad]');if(!c)return;const box=$('qpl'),v=$('qform')&&$('qform').elements.value;if(!box||!v)return;
-  const a=JSON.parse(box.dataset.adders||'[]').find(x=>x.id===c.dataset.pad);if(!a)return;
-  if(c.checked===!!a.auto)PMAN.delete(a.id);else PMAN.set(a.id,c.checked);const d=c.checked?a.price:-a.price;PEFF+=d;
-  const cur=pnum(v.value);if(cur!=null||!v.value.trim()){v.value=PAUTO=r2((cur||0)+d);PADDSUM=cur!=null?PADDSUM+d:d}
-  const t=c.closest('label').querySelector('.qauto');if(t)t.textContent=PMAN.has(a.id)&&!PMAN.get(a.id)?'rule (off by hand)':'auto'});
+  if(seq!==PSEQ)return; // a newer update is on its way
+  const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>PST.man.has(a.id)?PST.man.get(a.id):!!a.auto;
+  for(const id of [...PST.man.keys()])if(!ads.some(a=>a.id===id))PST.man.delete(id);
+  // the configuration priced: one picked by hand (while it still fits), else the exact match
+  const all=[...(r.match?[r.match]:[]),...(r.alts||[]),...(r.candidates||[])],byId=id=>all.find(c=>c.id===id);
+  if(PST.pick&&!byId(PST.pick))PST.pick='';
+  const base=PST.pick?byId(PST.pick):r.match&&!(r.alts&&r.alts.length)?r.match:null;
+  const addSum=ads.filter(on).reduce((t,a)=>t+a.price,0),total=base&&base.price!=null?r2(base.price+addSum):null;PST.total=total;
+  const opt=c=>`<button type="button" class="pcfg${base&&c.id===base.id?' on':''}" data-pick="${esc(c.id)}" title="Price this RFQ with this configuration"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><b>${c.price!=null?money(c.price):'no price'}</b></button>`;
+  let cfg,listed=0;
+  if(!r.total)cfg='<p class="u">No price list for this burner yet. Add one in Admin → Pricing.</p>';
+  else{const seen=new Set(),list=[r.match,...(r.alts||[]),...(r.match?[]:r.candidates||[])].filter(c=>c&&!seen.has(c.id)&&seen.add(c.id));
+    listed=list.length;cfg=list.length?`<div class="psub">${r.match&&!(r.alts&&r.alts.length)?'Matching configuration':r.match?'Matches, but could also be':r.tie?'More than one configuration fits, pick one':'No exact match, closest configurations'}</div>${list.map(opt).join('')}`
+      :'<p class="u">None of this burner’s priced configurations fits what’s on this RFQ.</p>'}
+  const tag=a=>a.auto?`<span class="qauto" title="${esc((PST.man.has(a.id)&&!PST.man.get(a.id)?'Its rule matches, but it was unticked by hand. ':'')+'Rule: '+(a.why||''))}">${PST.man.has(a.id)&&!PST.man.get(a.id)?'auto · off':'auto'}</span>`:'';
+  const adH=ads.length?`<div class="psub">Cost adders</div>${ads.map(a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}"${on(a)?' checked':''}> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`).join('')}`:'';
+  const qf=$('qform'),v=qf&&qf.elements.value;
+  box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
+    <div class="ptot"><span>Total</span><b>${total!=null?money(total):'–'}</b></div>
+    ${total==null&&listed?'<p class="u" style="margin:4px 0 0">Pick a configuration above to see the total.</p>':''}
+    ${v&&total!=null&&String(total)!==v.value?`<button type="button" class="qlink" id="puse">Put ${money(total)} in the quote</button>`:''}`;
+  box.hidden=false;
+  // keep the quote form's price in step, unless someone typed a different one
+  if(v&&total!=null&&(!v.value.trim()||v.value===PAUTO)){v.value=PAUTO=String(total);const b=$('puse');if(b)b.remove()}}
+$('sheet').addEventListener('change',e=>{if(/^q-/.test(e.target.id||''))pricePanel()});
+let PTM=0;$('sheet').addEventListener('input',e=>{if(/^q-/.test(e.target.id||'')&&e.target.tagName!=='SELECT'){clearTimeout(PTM);PTM=setTimeout(pricePanel,500)}});
+$('pbox').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){PST.pick=p.dataset.pick;pricePanel();return}
+  if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);e.target.remove();toast('Price put in the quote')}}});
+$('pbox').addEventListener('change',e=>{const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
+  if(c.checked===auto)PST.man.delete(c.dataset.pad);else PST.man.set(c.dataset.pad,c.checked);pricePanel()});
+// opening the quote form picks up the current total
+$('qbox').addEventListener('click',e=>{if(e.target.id==='qedit'&&ME&&ME.role==='admin')setTimeout(pricePanel,0)});
 $('qbox').addEventListener('change',e=>{if(e.target.id!=='qtpl')return;const t=(TPL||[]).find(x=>x.id===e.target.value),f=$('qform');$('qtdel').hidden=!t;if(!t||!f)return;
   if(t.value!=null)f.elements.value.value=String(t.value);if(t.note)f.elements.note.value=t.note;toast(`Filled in from “${t.name}”`)});
 $('qbox').addEventListener('click',async e=>{const t=e.target;
