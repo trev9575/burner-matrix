@@ -990,7 +990,7 @@ function rfUI(){const el=$('rfui');if(!el)return;const others=list.filter(b=>b.r
     <details class="rfbi"${nh||nd||nr?' open':''}><summary>Built-in boxes <span class="u">untick to hide, rename, or give choices</span></summary>
       <div class="rfwrap"><table class="rft"><thead><tr><th>Show</th><th>Box</th><th>Label on this burner’s RFQ</th><th>Dropdown choices</th></tr></thead><tbody>
       ${['customer','application','config'].map(sec=>`<tr class="rfsec"><td colspan="4">${RFSEC[sec]}</td></tr>${bi(sec)}`).join('')}</tbody></table></div>
-      <p class="u" style="margin:6px 0 0;font-size:12.5px">Hidden required boxes (Contact, Phone, Voltage, Firing mode, Mounting) aren't required any more. RFQs already made keep the form they were made with.</p></details>`}
+      <p class="u" style="margin:6px 0 0;font-size:12.5px">Hidden required boxes (Contact, Phone, Voltage, Firing mode, Mounting, Control) aren't required any more. RFQs already made keep the form they were made with.</p></details>`}
 const rfTouch=()=>{dirty=true;$('dirty').hidden=false};
 /* option table editor */
 let OTW=null; // {i, cols:[...], rows:[{part,desc,has:Set}]}
