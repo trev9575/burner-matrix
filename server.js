@@ -1089,7 +1089,13 @@ async function api(req, res, url) {
     const dup = list.findIndex(b => keyOf(b) === keyOf(burner));
     if (dup >= 0 && dup !== i) return send(res, 422, { errors: [`${burner.brand} ${burner.name} already exists`] });
     if (i >= 0) list[i] = burner; else list.push(burner);
-    const e = saveBurners(list, me.name, (i >= 0 ? 'Edited ' : 'Added ') + burner.brand + ' ' + burner.name); if (!e) act((i >= 0 ? 'Edited burner ' : 'Added burner ') + burner.brand + ' ' + burner.name, LAST_HIST);
+    // shared RFQ boxes: a box with the same id on other burners is the same box, so they get this version too
+    const shared = []; for (const bx of (burner.rfqForm && burner.rfqForm.extra) || []) {
+      let n = 0; for (const [j, o] of list.entries()) { if (o === burner) continue; const ex = o.rfqForm && o.rfqForm.extra, k = ex ? ex.findIndex(x => x.id === bx.id) : -1;
+        if (k < 0 || JSON.stringify(ex[k]) === JSON.stringify(bx)) continue;
+        const nb = JSON.parse(JSON.stringify(o)); nb.rfqForm.extra[k] = JSON.parse(JSON.stringify(bx)); if (Schema.check(nb).length) continue; list[j] = nb; n++; }
+      if (n) shared.push(`${bx.label} on ${n} other burner${n === 1 ? '' : 's'}`); }
+    const e = saveBurners(list, me.name, (i >= 0 ? 'Edited ' : 'Added ') + burner.brand + ' ' + burner.name + (shared.length ? ` (also updated shared box ${shared.join(', ')})` : '')); if (!e) act((i >= 0 ? 'Edited burner ' : 'Added burner ') + burner.brand + ' ' + burner.name, LAST_HIST);
     if (!e && i >= 0 && keyOf(burner) !== String(original).toLowerCase()) { // renamed: keep cross-references pointing at it
       const xs = getXref(), ok = String(original).toLowerCase(), nk = keyOf(burner); let ch = false;
       for (const x of xs) if (x.to.includes(ok)) { x.to = [...new Set(x.to.map(k => k === ok ? nk : k))]; ch = true; }
@@ -1100,7 +1106,7 @@ async function api(req, res, url) {
       const pr = getPricing(); if (pr[ok] && !pr[nk]) { pr[nk] = pr[ok]; delete pr[ok]; writeJSON(F.pricing, pr); } // and its prices
     }
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
-    return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true });
+    return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true, shared });
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, getPricing());

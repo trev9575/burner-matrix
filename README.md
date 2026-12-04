@@ -247,7 +247,12 @@ part has the features it comes with. Set it up with *Set up the table…*: copy 
 its features. On the RFQ the rep ticks features; only parts with every ticked feature stay
 possible, features no remaining part has are greyed out, and features that every remaining part has are ticked automatically
 (e.g. 120V Alarm brings Flame Fail Light). The smallest part that fits is written on the RFQ; if two equally small parts fit, it
-asks for the feature that decides. Use ⇉ on a new box to copy it to other burners (adds it, or updates their copy).
+asks for the feature that decides.
+
+*Shared boxes:* use ⇉ on a new box to pick every burner that should have it. It's then one box on all of them ("Shared with N other
+burners" shows under its label): edit or rename it on any of those burners and save, and the others update too (one History entry).
+Untick a burner in ⇉ to take the box off it; ✕ removes it from the burner you're editing only. In Pricing, the box shows by its label
+(e.g. *Panel*) on every burner that has it.
 
 **Pricing (admins only).** Admin → Pricing lists every burner. Each burner can have any number of *configurations*: a mix of its own
 settings (power, 50/60 Hz, firing mode, UL class, with/without control, air tube 9" or less / over 9"; *Any* = doesn't affect the price)

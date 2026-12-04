@@ -77,7 +77,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .rft td.rfa button{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 5px;color:var(--mute)}.rft td.rfa button:disabled{opacity:.3;cursor:default}.rft td.rfa button.del:hover{color:#b3141f}
 .rft tr.rfsec td{background:#f7f7f4;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:5px 6px}
 .rft tr.rfoff td.rfn{color:var(--mute);text-decoration:line-through}.rft tr.rfoff input[type=text],.rft tr.rfoff textarea{opacity:.5}
-.rfsm{font-size:12px;margin-top:2px}
+.rfsm{font-size:12px;margin-top:2px}.rfshr{font-size:11px;font-weight:700;color:#1f5fbf;margin-top:2px}
 .otd{border:0;border-radius:6px;padding:20px;width:min(1100px,96vw);max-height:92vh}.otd::backdrop{background:rgba(0,0,0,.35)}.otdf{display:grid;gap:10px}
 .otdrop{display:grid;gap:3px;border:2px dashed #9bb8e0;background:#f5f9fe;border-radius:6px;padding:10px 12px;font-size:13px;cursor:text}.otdrop:focus{outline:none;border-color:#1f5fbf;background:#eaf2fd}.otdrop kbd{font:600 11px ui-monospace,monospace;border:1px solid #c9c9c2;border-bottom-width:2px;border-radius:3px;padding:0 4px;background:#fff}.otpmsg{font-weight:700;color:#1f5fbf}
 .otgw{overflow:auto;max-height:55vh;border:1px solid var(--rule);border-radius:4px}
@@ -502,12 +502,12 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     </dialog>
     <dialog id="rfcd" class="otd" style="max-width:520px">
       <div style="display:grid;gap:10px">
-        <h2 style="margin:0" id="rfcdt">Copy box to other burners</h2>
-        <p class="u" style="margin:0">Adds this box to the burners you tick (or updates it where it was copied before). Their other RFQ form settings stay as they are. The copy is saved straight away and recorded in History.</p>
+        <h2 style="margin:0" id="rfcdt">Use box on other burners</h2>
+        <p class="u" style="margin:0">Tick every burner that should have this box. It’s one shared box: change it on any of these burners, save, and they all update. Unticking a burner takes the box off it. Their other RFQ form settings stay as they are. Saved straight away and recorded in History.</p>
         <input type="search" id="rfcq" placeholder="Search burners" aria-label="Search burners">
         <div class="rfcl" id="rfcl"></div>
         <div id="rfcerr" class="msg err" hidden></div>
-        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="rfccancel">Cancel</button><button type="button" class="btn pri" id="rfcgo">Copy</button></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="rfccancel">Cancel</button><button type="button" class="btn pri" id="rfcgo">Save</button></div>
       </div>
     </dialog>
   </main>
@@ -971,14 +971,15 @@ function rfUI(){const el=$('rfui');if(!el)return;const others=list.filter(b=>b.r
     return`<tr class="${off?'rfoff':''}"><td class="rfc"><input type="checkbox" data-rfshow="${b.id}"${off?'':' checked'}${b.keep?' disabled title="Company is always on the RFQ"':''} aria-label="Show ${esc(b.label)}"></td>
       <td class="rfn">${esc(b.label)}</td><td><input type="text" data-rflab="${b.id}" value="${esc(c.label)}" placeholder="${esc(b.label)}" maxlength="60" aria-label="New label for ${esc(b.label)}"></td>
       <td>${b.fixed?'<span class="u">Choices come from the burner / matrix</span>':`<textarea data-rfopt="${b.id}" rows="1" placeholder="${b.dd?'Standard choices (one per line to replace)':'Text box (one choice per line = dropdown)'}" aria-label="Dropdown choices for ${esc(b.label)}">${esc(c.opt)}</textarea>`}</td></tr>`}).join('');
-  const ex=RFF.extra.map((x,i)=>`<tr><td><input type="text" data-rfx="${i}" data-k="label" value="${esc(x.label||'')}" maxlength="60" placeholder="Label on the RFQ" aria-label="Label"></td>
+  const shr=id=>list.filter(b=>(!cur||keyOf(b)!==cur.key)&&b.rfqForm&&(b.rfqForm.extra||[]).some(e=>e.id===id)).length;
+  const ex=RFF.extra.map((x,i)=>{const n=shr(x.id);return`<tr><td><input type="text" data-rfx="${i}" data-k="label" value="${esc(x.label||'')}" maxlength="60" placeholder="Label on the RFQ" aria-label="Label">${n?`<div class="rfshr" title="The same box is on ${n} other burner${n===1?'':'s'}. Changes you save here update them too.">Shared with ${n} other burner${n===1?'':'s'}</div>`:''}</td>
       <td><select data-rfx="${i}" data-k="sec" aria-label="Section">${Object.entries(RFSEC).map(([k,l])=>`<option value="${k}"${x.sec===k?' selected':''}>${l}</option>`).join('')}</select></td>
       <td><select data-rfx="${i}" data-k="type" aria-label="Type">${Object.entries(RFTYPE).map(([k,l])=>`<option value="${k}"${x.type===k?' selected':''}>${l}</option>`).join('')}</select></td>
       <td>${x.type==='table'?`<button type="button" class="btn rfotb" data-rfot="${i}">${x.table&&x.table.rows.length?`Edit table <span class="u">${x.table.rows.length} part${x.table.rows.length===1?'':'s'} × ${x.table.cols.length} feature${x.table.cols.length===1?'':'s'}</span>`:'Set up the table…'}</button>`:x.type==='dropdown'?`<textarea data-rfx="${i}" data-k="opt" rows="2" placeholder="One choice per line" aria-label="Choices">${esc(x.opt||'')}</textarea><label class="chk rfsm"><input type="checkbox" data-rfx="${i}" data-k="other"${x.other?' checked':''}> add “Other (see notes)”</label>`
         :`<input type="text" data-rfx="${i}" data-k="hint" value="${esc(x.hint||'')}" maxlength="80" placeholder="Hint shown in the empty box (optional)" aria-label="Hint">`}</td>
       <td class="rfc"><input type="checkbox" data-rfx="${i}" data-k="req"${x.req?' checked':''} aria-label="Required" title="Required before the RFQ can be emailed"></td>
       <td class="rfc">${x.type==='long'||x.type==='table'?'<span class="u" title="Always full width">✓</span>':`<input type="checkbox" data-rfx="${i}" data-k="wide"${x.wide?' checked':''} aria-label="Full width" title="Use the full width of the sheet">`}</td>
-      <td class="rfa"><button type="button" data-rfmv="${i}:-1"${i?'':' disabled'} title="Move up">↑</button><button type="button" data-rfmv="${i}:1"${i<RFF.extra.length-1?'':' disabled'} title="Move down">↓</button><button type="button" data-rfcp="${i}" title="Copy this box to other burners">⇉</button><button type="button" class="del" data-rfdel="${i}" title="Delete">✕</button></td></tr>`).join('');
+      <td class="rfa"><button type="button" data-rfmv="${i}:-1"${i?'':' disabled'} title="Move up">↑</button><button type="button" data-rfmv="${i}:1"${i<RFF.extra.length-1?'':' disabled'} title="Move down">↓</button><button type="button" data-rfcp="${i}" title="Use this box on other burners (shared: one box, edited in one place)">⇉</button><button type="button" class="del" data-rfdel="${i}" title="Remove from this burner">✕</button></td></tr>`}).join('');
   el.innerHTML=`<div class="row rfbar"><b class="rfsum">${esc(sum)}</b><span style="flex:1"></span>
       ${others.length?`<select data-rfcopy aria-label="Copy the RFQ form from another burner"><option value="">Copy from another burner…</option>${others.map(b=>`<option value="${esc(keyOf(b))}">${esc(b.brand+' '+b.name)}</option>`).join('')}</select>`:''}
       <button type="button" class="btn" data-rfreset${sum==='Standard RFQ form'?' disabled':''}>Back to standard</button></div>
@@ -1038,20 +1039,27 @@ $('otok').onclick=()=>{const cols=OTW.cols.map(c=>c.trim()),rows=OTW.rows.filter
   if(new Set(rows.map(r=>r.part.trim())).size!==rows.length)return err('Each part number can only be listed once.');
   RFF.extra[OTW.i].table={cols,rows:rows.map(r=>({part:r.part.trim(),desc:r.desc.trim(),has:[...r.has].sort((a,b)=>a-b)}))};$('otd').close();rfUI();rfTouch()};
 /* copy one new box to other burners */
-let RFCI=-1;
+let RFCI=-1,RFCON=null; // the box being shared, and the burners ticked for it (kept while searching)
 function rfcOpen(i){const x=RFF.extra[i];if(!String(x.label||'').trim())return toast('Give the box a label first');if(x.type==='table'&&!(x.table&&x.table.rows.length))return toast('Set up the table first');
-  RFCI=i;$('rfcdt').textContent=`Copy “${x.label}” to other burners`;$('rfcq').value='';$('rfcerr').hidden=true;rfcList();$('rfcd').showModal()}
+  RFCI=i;RFCON=new Set(list.filter(b=>(!cur||keyOf(b)!==cur.key)&&b.rfqForm&&(b.rfqForm.extra||[]).some(e=>e.id===x.id)).map(keyOf));$('rfcdt').textContent=`Use “${x.label}” on other burners`;$('rfcq').value='';$('rfcerr').hidden=true;rfcList();$('rfcd').showModal()}
 function rfcList(){const q=$('rfcq').value.trim().toLowerCase(),id=RFF.extra[RFCI].id;
   $('rfcl').innerHTML=list.filter(b=>(!cur||keyOf(b)!==cur.key)&&(!q||(b.brand+' '+b.name).toLowerCase().includes(q))).sort((a,b)=>(a.brand+a.name).localeCompare(b.brand+b.name))
-    .map(b=>{const has=b.rfqForm&&(b.rfqForm.extra||[]).some(e=>e.id===id);return`<label class="chk"><input type="checkbox" value="${esc(keyOf(b))}"> ${esc(b.brand)} <b>${esc(b.name)}</b>${has?' <span class="u">(has it, will be updated)</span>':''}</label>`}).join('')||'<div class="u">No other burners.</div>'}
-$('rfcq').oninput=()=>{const on=new Set([...$('rfcl').querySelectorAll('input:checked')].map(c=>c.value));rfcList();$('rfcl').querySelectorAll('input').forEach(c=>c.checked=on.has(c.value))};
+    .map(b=>{const has=b.rfqForm&&(b.rfqForm.extra||[]).some(e=>e.id===id);return`<label class="chk"><input type="checkbox" value="${esc(keyOf(b))}"${RFCON&&RFCON.has(keyOf(b))?' checked':''}> ${esc(b.brand)} <b>${esc(b.name)}</b>${has?' <span class="u">(has it)</span>':''}</label>`}).join('')||'<div class="u">No other burners.</div>'}
+$('rfcq').oninput=()=>rfcList();
+$('rfcl').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;if(c.checked)RFCON.add(c.value);else RFCON.delete(c.value)});
 $('rfccancel').onclick=()=>$('rfcd').close();
-$('rfcgo').onclick=async()=>{const ks=[...$('rfcl').querySelectorAll('input:checked')].map(c=>c.value);if(!ks.length)return $('rfcd').close();
-  const mine=(rfOut()||{}).extra||[],box=mine.find(e=>e.id===RFF.extra[RFCI].id);if(!box)return;
-  const changes=ks.map(k=>{const base=list.find(b=>keyOf(b)===k),nb=JSON.parse(JSON.stringify(base)),rf=nb.rfqForm=nb.rfqForm||{},ex=rf.extra=rf.extra||[],j=ex.findIndex(e=>e.id===box.id);
-    if(j>=0)ex[j]=JSON.parse(JSON.stringify(box));else ex.push(JSON.parse(JSON.stringify(box)));return{base,burner:nb}});
+$('rfcgo').onclick=async()=>{const id=RFF.extra[RFCI].id,on=RFCON||new Set(),mine=(rfOut()||{}).extra||[],box=mine.find(e=>e.id===id);if(!box)return;
+  const changes=[];
+  for(const base of list){if(cur&&keyOf(base)===cur.key)continue;const k=keyOf(base),ex=(base.rfqForm&&base.rfqForm.extra)||[],j=ex.findIndex(e=>e.id===id),want=on.has(k);
+    if(want===(j>=0)&&(!want||JSON.stringify(ex[j])===JSON.stringify(box)))continue;
+    const nb=JSON.parse(JSON.stringify(base)),rf=nb.rfqForm=nb.rfqForm||{},xs=rf.extra=rf.extra||[];
+    if(want){if(j>=0)xs[j]=JSON.parse(JSON.stringify(box));else xs.push(JSON.parse(JSON.stringify(box)))}else{xs.splice(j,1);if(!xs.length)delete rf.extra;if(!Object.keys(rf).length)delete nb.rfqForm}
+    changes.push({base,burner:nb})}
+  if(!changes.length){$('rfcd').close();return toast('Nothing to change')}
   const bad=changes.flatMap(c=>S.check(c.burner).map(m=>`${c.burner.brand} ${c.burner.name}: ${m}`));if(bad.length){$('rfcerr').textContent=bad.slice(0,3).join(' · ');$('rfcerr').hidden=false;return}
-  $('rfcgo').disabled=true;try{const out=await call('POST','/api/burners/bulk',{changes});list=out.burners||list;$('rfcd').close();toast(`“${box.label}” copied to ${ks.length} burner${ks.length===1?'':'s'}`);renderList()}
+  $('rfcgo').disabled=true;try{const out=await call('POST','/api/burners/bulk',{changes});list=out.burners||list;$('rfcd').close();
+    const add=changes.filter(c=>(c.burner.rfqForm&&(c.burner.rfqForm.extra||[]).some(e=>e.id===id))).length,rem=changes.length-add;
+    toast(`“${box.label}”: ${[add&&`on ${add} more burner${add===1?'':'s'} (or updated)`,rem&&`removed from ${rem}`].filter(Boolean).join(', ')}`);renderList();rfUI()}
   catch(err){$('rfcerr').textContent=err.errors?err.errors.slice(0,3).join(' · '):err.message;$('rfcerr').hidden=false}finally{$('rfcgo').disabled=false}};
 
 $('rfui').addEventListener('input',e=>{const t=e.target;
@@ -1075,7 +1083,7 @@ const nice=m=>{let k=m.match(/^Missing "(\w+)"$/);if(k)return`${LBL[k[1]]||k[1]}
 const showMsg=(el,kind,html)=>{el.className='msg '+kind;el.innerHTML=html;el.hidden=false};
 f.onsubmit=async e=>{e.preventDefault();const b=read();const errs=S.check(b);
   if(errs.length)return showMsg($('fmsg'),'err','<b>Fix these first:</b><ul>'+errs.map(m=>`<li>${esc(nice(m))}</li>`).join('')+'</ul>');
-  try{await call('PUT','/api/burners',{original:cur.key,burner:b});dirty=false;$('dirty').hidden=true;toast('Saved. The public page shows it now.');
+  try{const sv=await call('PUT','/api/burners',{original:cur.key,burner:b});dirty=false;$('dirty').hidden=true;toast(sv&&sv.shared&&sv.shared.length?`Saved. Also updated the shared box ${sv.shared.join(', ')}.`:'Saved. The public page shows it now.');
     await loadBurners();edit(list.find(x=>keyOf(x)===keyOf(b)))}
   catch(err){showMsg($('fmsg'),'err',err.errors?'<b>Not saved:</b><ul>'+err.errors.map(m=>`<li>${esc(nice(m))}</li>`).join('')+'</ul>':esc(err.message))}};
 $('cancel').onclick=()=>{dirty=false;$('dirty').hidden=true;const x=cur.key&&list.find(o=>keyOf(o)===cur.key);if(x)edit(x);else{f.hidden=true;$('none').hidden=false;cur=null;renderList()}};
