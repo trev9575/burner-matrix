@@ -570,6 +570,19 @@ tr.fu td{background:#fffaf2 !important}
   .otbl .ott tr.otnote{display:block}.otbl .ott tr.otnote[hidden]{display:none}.otbl .ott tr.otnote td{padding-top:6px;font-size:13px}
 }
 @media print{.otn{display:none !important}}
+/* printed RFQ (PDF): everything on one page. Values print as wrapping text, short boxes share a line, rows are tighter */
+.pval{display:none}
+@media print{
+  #sheet .kv>div>input:not([type=hidden]),#sheet .kv>div>select,#sheet>textarea,#sheet textarea#q-notes{display:none !important}
+  #sheet .pval{display:block;font:500 10.5px/1.3 IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1d1d1d;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #ccc;min-height:14px;padding:0 2px}
+  #sheet .pval.pnote{border:1px solid #ccc;min-height:30px;padding:3px 5px}
+  #sheet .kv>div{padding:1px 0;align-items:start}#sheet .kv label,#sheet .kv .k{font-size:9.5px;line-height:1.25}
+  #sheet .kv>div.w:not(.otbl){grid-column:auto}
+  .sheet h3{margin:6px 0 2px !important;padding:2px 7px !important;font-size:10.5px !important}
+  .sh-top{padding-bottom:4px !important}.sh-foot{margin-top:5px !important;font-size:9px}
+  .sh-burner img{width:100px !important;height:100px !important}.sh-burner{grid-template-columns:minmax(0,1fr) 100px !important}
+  .xfmr{margin-top:4px !important;padding:3px 7px !important}
+}
 
 /* the decision matrix is below the fold: let the browser skip laying it out until it's scrolled near */
 .dmx{content-visibility:auto;contain-intrinsic-size:auto 2400px}
@@ -1524,6 +1537,11 @@ addEventListener('beforeprint',()=>outputMode(true));addEventListener('afterprin
 function fitText(el){if(!el||el.tagName!=='INPUT')return;el.style.fontSize='';if(!el.value)return;let fs=parseFloat(getComputedStyle(el).fontSize);
   while(el.scrollWidth>el.clientWidth+1&&fs>8.5){fs-=0.5;el.style.fontSize=fs+'px'}}
 const fitAll=()=>$('sheet').querySelectorAll('.kv input').forEach(fitText);
+// for printing / the PDF: each box's value as plain text that wraps (inputs can't wrap)
+function printVals(){$('sheet').querySelectorAll('.kv>div>input:not([type=hidden]),.kv>div>select,textarea#q-notes').forEach(el=>{let t=el.nextElementSibling;
+  if(!t||!t.classList.contains('pval')){t=document.createElement('div');t.className='pval'+(el.tagName==='TEXTAREA'?' pnote':'');el.after(t)}
+  t.textContent=el.tagName==='SELECT'?(el.value?(el.selectedOptions[0]||{}).text||el.value:''):el.value})}
+addEventListener('beforeprint',()=>{if($('sheet').querySelector('.kv'))printVals()});
 $('sheet').addEventListener('input',e=>fitText(e.target));
 addEventListener('beforeprint',fitAll);addEventListener('afterprint',fitAll);
 // ---------- customer address book: suggestions from past RFQs ----------
@@ -2328,7 +2346,7 @@ const ME_P=fetch('api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():nul
 const RFQ_Q=new URLSearchParams(location.search).get('rfq');
 if(!RFQ_Q&&!PDFMODE)ME_P.then(restoreRescued);
 if(RFQ_Q)ME_P.then(()=>openSaved(RFQ_Q,'list')).then(async()=>{if(!PDFMODE)return;
-    await document.fonts.ready;fitAll();await Promise.all([...document.querySelectorAll('#sheet img')].map(i=>i.complete?(i.naturalWidth||i.remove()):new Promise(r=>{i.addEventListener('load',r);i.addEventListener('error',()=>{i.remove();r()});setTimeout(()=>{if(!i.naturalWidth)i.remove();r()},8000)})));
+    await document.fonts.ready;fitAll();printVals();await Promise.all([...document.querySelectorAll('#sheet img')].map(i=>i.complete?(i.naturalWidth||i.remove()):new Promise(r=>{i.addEventListener('load',r);i.addEventListener('error',()=>{i.remove();r()});setTimeout(()=>{if(!i.naturalWidth)i.remove();r()},8000)})));
     window.RFQ_READY=true}).catch(e=>{window.RFQ_ERROR=e.message||'Could not open RFQ';toast(window.RFQ_ERROR)});
 document.addEventListener('click',e=>{const u=$('um');if(u.open&&!u.contains(e.target))u.open=false});
 // dark mode switch (remembered on this device; until it's used, the device's own setting decides)
