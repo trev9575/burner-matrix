@@ -546,6 +546,26 @@ tr.fu td{background:#fffaf2 !important}
   #tbl td:first-child a.bn{display:inline-block;padding:4px 0;font-size:16px}
 }
 
+/* option table on phones: label on top, part picker full width, features as a two-column tick list */
+.otn{display:none}
+@media screen and (max-width:700px){
+  #sheet .kv>div.otbl{grid-template-columns:1fr;align-items:start}
+  .otbl .otb{overflow:visible}
+  .otbl .ott,.otbl .ott tbody{display:block;width:100%}.otbl .ott thead{display:none}
+  .otbl .ott tbody tr:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .otbl .ott td{display:block;height:auto;padding:0;border:0;text-align:left}
+  .otbl .ott td.otpart{grid-column:1/-1;width:auto}
+  .kv .otbl .ott select.otpick{height:40px;font-size:15px;border:1px solid #cfcfc8;border-radius:4px;padding:0 8px;background:#fffdf5}
+  .otbl .otc{display:flex;justify-content:flex-start;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border:1px solid #deded8;border-radius:5px;background:#fff;width:100%;font-size:13px;line-height:1.2}
+  .kv .otbl .otc input[type=checkbox]{width:18px;height:18px;flex:none}
+  .otbl .otn{display:inline;font-weight:600;color:#2a2a2a}
+  .otbl td.on .otc{border-color:#1f5fbf;background:#eef4fb}
+  .otbl td.inc .otc{border-style:dashed;background:#f2f7fd}
+  .otbl td.na .otc{opacity:.45;background:repeating-linear-gradient(45deg,#f4f4f0,#f4f4f0 3px,#fff 3px,#fff 6px)}
+  .otbl .ott tr.otnote{display:block}.otbl .ott tr.otnote[hidden]{display:none}.otbl .ott tr.otnote td{padding-top:6px;font-size:13px}
+}
+@media print{.otn{display:none !important}}
+
 /* the decision matrix is below the fold: let the browser skip laying it out until it's scrolled near */
 .dmx{content-visibility:auto;contain-intrinsic-size:auto 2400px}
 </style>
@@ -1234,7 +1254,7 @@ const xf=sec=>(FCUR?FCUR.extra:[]).filter(x=>x.sec===sec).map(x=>{const lab=esc(
   if(x.type==='dropdown')return dd(x.id,lab,[...x.options,...(x.other?[OTHER]:[])],'',req,w);
   if(x.type==='table')return`<div class="w otbl${req?' rq':''}" data-otbl="${x.id}"><label>${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><div class="otb"><input type="hidden" id="${x.id}" value="">
     <table class="ott"><thead><tr><th class="otpart">Part</th>${x.table.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
-    <tbody><tr><td class="otpart"><select class="otpick" aria-label="${lab} part"><option value="">–</option>${x.table.rows.map(r=>`<option value="${esc(r.part)}" title="${esc(r.desc||'')}">${esc(r.part)}</option>`).join('')}</select><span class="otpp" aria-hidden="true"></span></td>${x.table.cols.map((c,i)=>`<td><label class="otc" title="${esc(c)}"><input type="checkbox" data-oc="${i}" aria-label="${esc(c)}"><span class="otm" aria-hidden="true"></span></label></td>`).join('')}</tr>
+    <tbody><tr><td class="otpart"><select class="otpick" aria-label="${lab} part"><option value="">–</option>${x.table.rows.map(r=>`<option value="${esc(r.part)}" title="${esc(r.desc||'')}">${esc(r.part)}</option>`).join('')}</select><span class="otpp" aria-hidden="true"></span></td>${x.table.cols.map((c,i)=>`<td><label class="otc" title="${esc(c)}"><input type="checkbox" data-oc="${i}" aria-label="${esc(c)}"><span class="otm" aria-hidden="true"></span><span class="otn" aria-hidden="true">${esc(c)}</span></label></td>`).join('')}</tr>
     <tr class="otnote" hidden><td colspan="${x.table.cols.length+1}"></td></tr></tbody></table></div></div>`;
   if(x.type==='long')return`<div class="w${req?' rq':''}"><label for="${x.id}">${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><textarea id="${x.id}" rows="2" placeholder="${esc(x.hint||'')}"></textarea></div>`;
   return`<div class="${w?'w':''}${req?' rq':''}"><label for="${x.id}">${lab}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><input id="${x.id}" type="text"${x.type==='number'?' inputmode="decimal"':''} value="" placeholder="${esc(x.hint||'')}"></div>`}).join('');
