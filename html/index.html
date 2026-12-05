@@ -443,6 +443,7 @@ tr.fu td{background:#fffaf2 !important}
 @media print{.xfmr{margin:6px 0 0;padding:4px 8px;font-size:10px;line-height:1.3;gap:6px}.xfmr b{font-size:10.5px}.xfmr svg{width:13px;height:13px}.xfmr br{display:none}.xfmr b::after{content:' – '}}
 .rqm{color:#c8102e;font-weight:700}.rqnote{font-size:12px;color:var(--mute);margin-top:6px}
 .sheet.ro .rqm,.sheet.ro .rqnote{display:none}@media print{.rqm,.rqnote{display:none !important}}
+.otforce{font-size:12.5px;color:#7a5a00;background:#fff6db;border-left:3px solid #e0a800;padding:5px 9px;margin:2px 0 6px;border-radius:2px}#sheet .otforce{font-size:11.5px;line-height:1.35;padding:4px 8px}@media print{.otforce{display:none}}
 .kv .rq.miss select,.kv .rq.miss input{outline:2px solid #c8102e;outline-offset:1px;background:#fde8ea}
 .robadge{display:inline-block;background:#ededeb;color:var(--mute);font-size:12px;font-weight:700;border-radius:3px;padding:2px 8px;margin-left:6px}
 .kv .v{font-weight:600;min-width:0;overflow-wrap:anywhere}
@@ -1336,8 +1337,12 @@ const xf=sec=>(FCUR?FCUR.extra:[]).filter(x=>x.sec===sec).map(x=>{const lab=esc(
 // Option table boxes: ticking features keeps only the parts (rows) that have all of them. Features no remaining part has are
 // greyed out; features every remaining part has are ticked for you (e.g. a 120V alarm brings a flame fail light). The box's
 // value is the smallest part that fits, with what it includes.
+// a step-down transformer needs a panel: the burner's Panel option table becomes required and starts on PCL01
+const xfPanel=()=>{if(!RFQ||!RFQ.xfmr)return null;const ex=((RFQ.raw&&RFQ.raw.rfqForm&&RFQ.raw.rfqForm.extra)||[]).filter(e=>e.type==='table'&&e.table&&e.table.rows.length);
+  return ex.find(e=>/panel/i.test(e.label))||ex.find(e=>e.table.rows.some(r=>/^PCL/i.test(r.part)))||null};
 const otDef=id=>((RFQ&&RFQ.raw&&RFQ.raw.rfqForm&&RFQ.raw.rfqForm.extra)||[]).find(x=>x.id===id);
 function otDraw(w,announce){const id=w.dataset.otbl,d=otDef(id);if(!d||!d.table)return;const{cols,rows}=d.table,sel=w._sel||(w._sel=new Set()),inp=$(id),ro=!!(RFQ&&RFQ.ro);
+  if(w._force&&!ro&&!sel.size)w._force.has.forEach(i=>sel.add(i)); // a required panel can't be cleared: back to the default part
   const R=rows.filter(r=>[...sel].every(i=>r.has.includes(i))),min=Math.min(...R.map(r=>r.has.length)),tied=sel.size?R.filter(r=>r.has.length===min):[];
   // two equally small parts that differ (e.g. 24V vs 120V alarm): don't guess, ask for the feature that decides
   const best=tied.length===1?tied[0]:null,diff=best?[]:cols.map((c,i)=>i).filter(i=>tied.some(r=>r.has.includes(i))&&!tied.every(r=>r.has.includes(i)));
@@ -1352,10 +1357,15 @@ function otDraw(w,announce){const id=w.dataset.otbl,d=otDef(id);if(!d||!d.table)
   if(inp.value!==val){inp.value=val;if(announce){inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}}}
 function otInit(){document.querySelectorAll('#sheet [data-otbl]').forEach(w=>{const d=otDef(w.dataset.otbl),v=$(w.dataset.otbl).value;w._sel=new Set();
   // reopened RFQ: start from the part it was saved with
-  if(d&&v){const r=d.table.rows.find(r=>v===r.part||v.startsWith(r.part+' ')||v.startsWith(r.part+'('));if(r)w._sel=new Set(r.has)}otDraw(w,false)})}
+  if(d&&v){const r=d.table.rows.find(r=>v===r.part||v.startsWith(r.part+' ')||v.startsWith(r.part+'('));if(r)w._sel=new Set(r.has)}
+  const xp=xfPanel();w._force=null;
+  if(d&&xp&&xp.id===d.id){const def=d.table.rows.find(r=>r.part==='PCL01')||d.table.rows[0];w._force=def;REQ[d.id]=d.label;w.classList.add('rq');
+    const lb=w.querySelector(':scope > label');if(lb&&!lb.querySelector('.rqm'))lb.insertAdjacentHTML('beforeend','<span class="rqm" aria-hidden="true"> *</span>');
+    if(!w.querySelector('.otforce'))w.querySelector('.otb').insertAdjacentHTML('afterbegin',`<div class="otforce">Required: a step-down transformer is needed, so a panel is too. Starts on ${esc(def.part)}; pick another part if it fits better.</div>`)}
+  otDraw(w,!!(w._force&&!v&&!(RFQ&&RFQ.ro)))})}
 $('sheet').addEventListener('change',e=>{if(RFQ&&RFQ.ro)return;const w=e.target.closest('[data-otbl]');if(!w)return;
   // picking a part fills its features in; "–" clears them
-  if(e.target.classList.contains('otpick')){const d=otDef(w.dataset.otbl),r=d&&d.table.rows.find(r=>r.part===e.target.value);w._sel=new Set(r?r.has:[]);otDraw(w,true);return}
+  if(e.target.classList.contains('otpick')){const d=otDef(w.dataset.otbl),r=d&&d.table.rows.find(r=>r.part===e.target.value);w._sel=new Set(r?r.has:[]);if(!r&&w._force)toast(`A panel is required with a step-down transformer, so it’s back on ${w._force.part}.`);otDraw(w,true);return}
   const c=e.target.closest('[data-oc]');if(!c)return;const i=+c.dataset.oc;if(c.checked)w._sel.add(i);else w._sel.delete(i);otDraw(w,true)});
 const OTHER='Other (see notes)';
 const tubeLbl=t=>/^[\d\s./-]+$/.test(t)?t.trim()+' in':t; // "9" -> "9 in"; anything with words stays as typed
