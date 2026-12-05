@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const Schema = require('./html/schema.js');
 const Mail = require('./lib/mail.js');
 const { renderPDF, chromeFindPdf } = require('./lib/pdf.js');
@@ -166,9 +167,17 @@ const failed = ip => { const a = attempts.get(ip); const now = Date.now();
 // ---------- helpers ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+// text gets gzipped when the browser accepts it (pages, JSON, scripts shrink to about a quarter)
+const ZTYPE = /^(text\/|application\/(json|javascript|manifest\+json)|image\/svg)/;
+const wantsGzip = res => { const r = res.req; return !!(r && /\bgzip\b/.test(String(r.headers['accept-encoding'] || ''))); };
 const send = (res, code, body, type = 'application/json; charset=utf-8', extra = {}) => {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra });
-  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  let buf = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  const h = { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra };
+  if (code === 200 && ZTYPE.test(type) && Buffer.byteLength(buf) >= 1024 && wantsGzip(res)) {
+    buf = h.gz || zlib.gzipSync(buf, { level: 6 }); h['Content-Encoding'] = 'gzip'; h.Vary = 'Accept-Encoding'; }
+  delete h.gz;
+  res.writeHead(code, h);
+  res.end(buf);
 };
 // HTML pages get versioned script/style links so browsers never use a stale copy after an update.
 const VERSIONED = ['schema.js', 'favicon.svg'];
@@ -178,16 +187,34 @@ const VER = Object.fromEntries(VERSIONED.map(f => [f, ver(f)]));
 const APP_VER = crypto.createHash('sha1').update(['index.html', 'login.html', 'schema.js', 'sw.js', 'manifest.webmanifest']
   .map(f => { try { return fs.readFileSync(path.join(HTML, f)); } catch { return ''; } }).join('|')).digest('hex').slice(0, 12);
 const SW_JS = (() => { try { return fs.readFileSync(path.join(HTML, 'sw.js'), 'utf8').replace('__VERSION__', APP_VER); } catch { return ''; } })();
-const sendPage = (res, file) => fs.readFile(file, 'utf8', (err, html) => {
+// pages are built once (versioned links, gzipped copy, ETag) and rebuilt only when the file changes
+const PAGES = new Map();
+const sendPage = (res, file) => fs.stat(file, (err, st) => {
   if (err) return send(res, 404, 'Not found', 'text/plain');
-  for (const f of VERSIONED) html = html.split(`="${f}"`).join(`="${f}?v=${VER[f]}"`);
-  send(res, 200, html, 'text/html; charset=utf-8');
+  let pg = PAGES.get(file);
+  if (!pg || pg.m !== st.mtimeMs) {
+    let html = fs.readFileSync(file, 'utf8');
+    for (const f of VERSIONED) html = html.split(`="${f}"`).join(`="${f}?v=${VER[f]}"`);
+    const tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
+    pg = { m: st.mtimeMs, html, gz: zlib.gzipSync(html, { level: 9 }), tag }; PAGES.set(file, pg);
+  }
+  const h = { ETag: pg.tag, 'Cache-Control': 'private, no-cache', Vary: 'Accept-Encoding' };
+  if (res.req && res.req.headers['if-none-match'] === pg.tag) { res.writeHead(304, h); return res.end(); }
+  send(res, 200, pg.html, 'text/html; charset=utf-8', { ...h, gz: pg.gz });
 });
+// static files: ETag so a repeat visit gets a tiny "not modified" instead of the file; text is gzipped on the way out
 const sendFile = (res, file, cache) => {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found', 'text/plain');
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': cache || 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Length': st.size });
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', tag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const h = { 'Content-Type': type, 'Cache-Control': cache || 'no-cache', 'X-Content-Type-Options': 'nosniff', ETag: tag };
+    if (res.req && res.req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
+    if (ZTYPE.test(type) && st.size >= 1024 && wantsGzip(res)) {
+      res.writeHead(200, { ...h, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+      return res.req && res.req.method === 'HEAD' ? res.end() : fs.createReadStream(file).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+    }
+    res.writeHead(200, { ...h, 'Content-Length': st.size });
+    if (res.req && res.req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   });
 };
@@ -1380,11 +1407,11 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/photos/')) { // uploaded photos first, then the ones shipped in the image
       const name = path.basename(p);
       const up = path.join(F.photos, name);
-      return sendFile(res, fs.existsSync(up) ? up : path.join(HTML, 'photos', name), 'private, max-age=300');
+      return sendFile(res, fs.existsSync(up) ? up : path.join(HTML, 'photos', name), 'private, max-age=3600');
     }
     const file = path.normalize(path.join(HTML, p === '/' ? 'index.html' : p));
     if (!file.startsWith(HTML + path.sep) || /\/\./.test(p) || p.endsWith('burners.json')) return send(res, 404, 'Not found', 'text/plain');
-    return sendFile(res, file);
+    return sendFile(res, file, /^\/(logos\/|favicon\.svg)/.test(p) ? 'public, max-age=86400' : undefined);
   } catch (e) {
     send(res, e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.code ? e.message : 'Server error' });
     if (!e.code) console.error(e);
