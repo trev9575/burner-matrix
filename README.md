@@ -264,7 +264,7 @@ an RFQ, the RFQ's voltage, firing mode, control (the new *Control* dropdown, or 
 plus the UL class and 50 Hz ticked on the matrix, are matched to the most specific configuration that fits, and its price is filled
 in (with any other configurations that might apply listed next to it). The burner's cost adders show as tick boxes that add to the price.
 Each cost adder can have a *rule* (Put on → click it): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
-*Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. When the rule holds, the adder is ticked on the
+*Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 208-240 VAC 1P, 208-240 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
 quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
 Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ boxes*): a dropdown's choice, a number, text,
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
@@ -321,7 +321,7 @@ whenever an approval is ticked (Data check warns about them). *Show in the matri
 clicks *Create RFQ* for that burner with only voltages above 120 V ticked in the Power filter (and 120 VAC not ticked),
 a popup says a step-down transformer is required if 120 VAC isn't available at the site, which adds cost; they can go
 back or continue. Admin → Settings has a master switch to turn these popups off for everyone.
-If they continue, the RFQ sheet (and its PDF and copied text) carries a locked **Step-down transformer required** note
+If the burner has a Panel option table on its RFQ form, the panel becomes required on that RFQ and starts on PCL01 (the rep can pick another part, but not none), and the note says so. If they continue, the RFQ sheet (and its PDF and copied text) carries a locked **Step-down transformer required** note
 with the site power they selected. Nobody can edit or remove it; *Copy to new RFQ* carries it over.
 
 **Oil-To-Gas Conversion Tool.** Pick 1 or 2 nozzles (each can be a different size) and the pump pressure; it works out the real

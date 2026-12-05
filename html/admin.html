@@ -88,6 +88,10 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 #pxdl,label[for=pxup]{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box;height:38px;margin:0}#pbar .btn{height:38px}
 .pbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}.pbgrid .f{display:grid;gap:4px;font-size:13px;font-weight:600}.pbgrid select,.pbgrid input{min-height:38px}
 .prt td.pn{text-align:right;white-space:nowrap}
+.rlm{position:relative;min-width:180px;max-width:360px}.rlc:has(.rlm[open]){align-items:flex-start}.rlm summary{list-style:none;cursor:pointer;min-height:36px;display:flex;align-items:center;padding:6px 28px 6px 10px;border:1px solid var(--ctl,#c4cad1);border-radius:4px;background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.rlm summary::-webkit-details-marker{display:none}.rlm summary::after{content:'';position:absolute;right:11px;top:14px;width:6px;height:6px;border:solid #5c6670;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.rlm[open] summary{border-color:#1f2328}.rlmo{margin-top:3px;background:#fff;border:1px solid var(--ctl,#c4cad1);border-radius:4px;padding:4px;display:grid;gap:0;max-height:260px;overflow:auto}
+.rlmo .chk{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;padding:5px 8px;border-radius:3px;white-space:nowrap;font-size:14px;cursor:pointer}#padd .rlmo input[type=checkbox]{width:16px!important;height:16px;min-width:0!important;min-height:0;margin:0;flex:none;padding:0}.rlmo .chk:hover{background:#f1f3f5}
 .pch{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.pch.gone{color:#a1122a}
 .pcx{border:0;background:none;color:var(--mute,#5c6670);font-size:11px;line-height:1;padding:3px 4px;border-radius:3px;cursor:pointer;opacity:.55}.pcx:hover,.pcx:focus-visible{opacity:1;background:#f6e3e5;color:#a1122a}
 .prt th.pcadd{width:1%;padding-left:2px;padding-right:2px}.pcoladd{font:500 12.5px IBM Plex Sans,sans-serif;min-height:28px;padding:2px 6px;border:1px dashed var(--ctl,#c4cad1);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer;width:auto;min-width:104px}#pmain .prt select.pcoladd{width:112px;min-width:112px;max-width:none}.pnew{font-size:11px;font-weight:600;color:#1f7a4d;background:#e6f4ec;border-radius:3px;padding:0 5px}
@@ -657,7 +661,11 @@ const pRF=f=>pFields().find(x=>x.f===f)||(PRF&&PRF.fields||[]).find(x=>x.f===f);
 const pROpts=(d,ch,op)=>{if(d.type==='table')return op==='inc'||op==='exc'?d.cols:d.parts;if(d.burner)return ch[d.f]||[];
   const b=PCUR&&pBurner(),ov=d.q&&b&&b.rfqForm&&b.rfqForm.boxes&&b.rfqForm.boxes[d.q];return ov&&ov.options?ov.options:(d.opts||[])}; // a burner's own dropdown choices for a standard box win
 const pRVal=(d,v)=>d.src==='sel'?pVal(d.f,v):v;
-const pRuleTxt=r=>!r||!r.conds||!r.conds.length?'':r.conds.map(c=>{const d=pRF(c.f)||{label:c.f};return`${d.label} ${POPW[c.op]||c.op}${c.v!=null&&c.v!==''?' '+(d.type==='text'?`“${c.v}”`:pRVal(d,c.v)):''}`}).join(r.when==='any'?' or ':' and ');
+const pList=(d,c)=>{const l=c.v.map(v=>pRVal(d,v));return c.op==='not'?(l.length===2?`${d.label} is neither ${l[0]} nor ${l[1]}`:`${d.label} is none of ${l.join(', ')}`):`${d.label} is ${l.slice(0,-1).join(', ')} or ${l[l.length-1]}`};
+const pRuleTxt=r=>!r||!r.conds||!r.conds.length?'':r.conds.map(c=>{const d=pRF(c.f)||{label:c.f};if(Array.isArray(c.v))return pList(d,c);return`${d.label} ${POPW[c.op]||c.op}${c.v!=null&&c.v!==''?' '+(d.type==='text'?`“${c.v}”`:pRVal(d,c.v)):''}`}).join(r.when==='any'?' or ':' and ');
+// is / is not on a dropdown can hold several values: a tick list
+const pVs=c=>Array.isArray(c.v)?c.v:c.v?[c.v]:[];
+const pMSum=(d,c)=>{const v=pVs(c);return v.length?v.map(x=>esc(pRVal(d,x))).join(', '):'Pick one or more…'};
 const P0={configs:[],adders:[]},pClone=o=>JSON.parse(JSON.stringify(o));
 const pTubeOld=c=>{if(c.tube&&!['short','long'].includes(c.tube)){const n=parseFloat(c.tube);c.tube=n>0?(n<=9?'short':'long'):''}return c};
 const pLoad=()=>{const e=PR[PCUR]||P0;PROWS=pClone(e.configs).map(pTubeOld);PADD=pClone(e.adders);PCOLS=pClone(e.cols||{hide:[],extra:[]});PCOLS.hide=PCOLS.hide||[];PCOLS.extra=PCOLS.extra||[];POPEN=new Set()};
@@ -724,7 +732,8 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
           ${r.conds.map((c,j)=>{const d=pRF(c.f)||PRF.fields[0],ops=PRF.ops[d.type]||['is','not'],os=pROpts(d,ch,c.op),own=pBoxes();
             return`<div class="rlc"><select data-a="${i}" data-c="${j}" data-r="f" aria-label="What to check"><optgroup label="Standard">${pFields().filter(x=>!x.own).map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</optgroup>${own.length?`<optgroup label="This burner’s RFQ boxes">${own.map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</optgroup>`:''}</select>
               <select data-a="${i}" data-c="${j}" data-r="op" aria-label="How to compare">${ops.map(o=>`<option value="${esc(o)}"${o===c.op?' selected':''}>${POPW[o]}</option>`).join('')}</select>
-              ${d.type==='choice'||d.type==='table'?`<select data-a="${i}" data-c="${j}" data-r="v" aria-label="Value"><option value="">Pick…</option>${[...new Set([...os,...(c.v&&!os.includes(c.v)?[c.v]:[])])].map(o=>`<option value="${esc(o)}"${o===c.v?' selected':''}>${esc(pRVal(d,o))}</option>`).join('')}</select>`
+              ${(d.type==='choice'||d.type==='table')&&(c.op==='is'||c.op==='not')?`<details class="rlm" data-a="${i}" data-c="${j}"><summary title="${esc(pVs(c).map(x=>pRVal(d,x)).join(', '))}">${pMSum(d,c)}</summary><div class="rlmo">${[...new Set([...os,...pVs(c).filter(x=>!os.includes(x))])].map(o=>`<label class="chk"><input type="checkbox" data-a="${i}" data-c="${j}" data-r="vm" value="${esc(o)}"${pVs(c).includes(o)?' checked':''}> ${esc(pRVal(d,o))}</label>`).join('')}</div></details>`
+                :d.type==='choice'||d.type==='table'?`<select data-a="${i}" data-c="${j}" data-r="v" aria-label="Value"><option value="">Pick…</option>${[...new Set([...os,...(c.v&&!os.includes(c.v)?[c.v]:[])])].map(o=>`<option value="${esc(o)}"${o===c.v?' selected':''}>${esc(pRVal(d,o))}</option>`).join('')}</select>`
                 :c.op==='filled'||c.op==='empty'?'':`<input type="text" data-a="${i}" data-c="${j}" data-r="v" value="${esc(c.v??'')}" ${d.type==='number'?'inputmode="decimal" placeholder="number"':'placeholder="words to look for"'} aria-label="Value">`}
               <button type="button" class="qx" data-cdel="${i}:${j}" title="Remove this condition">✕</button></div>`}).join('')||'<div class="u">No conditions yet, so it’s only added by hand.</div>'}
           <div class="row" style="gap:10px"><button type="button" class="btn" data-cadd="${i}">+ Add condition</button><span class="u" style="font-size:12.5px">An RFQ that hasn't filled a box in doesn't meet a condition on it. The adder can still be ticked or unticked by hand on the quote.</span></div>
@@ -736,7 +745,11 @@ const pInput=e=>{const t=e.target;
     if(t.dataset.r==='when')r.when=t.value;
     else{const c=r.conds[t.dataset.c];if(!c)return;
       if(t.dataset.r==='f'){const d=pRF(t.value);c.f=t.value;c.op=(PRF.ops[d.type]||['is'])[0];c.v=''}
-      else if(t.dataset.r==='op'){const d=pRF(c.f);if(d&&d.type==='table'&&(['inc','exc'].includes(c.op)!==['inc','exc'].includes(t.value)))c.v='';c.op=t.value}else c.v=t.value}
+      else if(t.dataset.r==='op'){const d=pRF(c.f);if(d&&d.type==='table'&&(['inc','exc'].includes(c.op)!==['inc','exc'].includes(t.value)))c.v='';c.op=t.value;if(Array.isArray(c.v)&&!['is','not'].includes(c.op))c.v=c.v[0]}
+      else if(t.dataset.r==='vm'){const box=t.closest('details'),d=pRF(c.f),on=[...box.querySelectorAll('input:checked')].map(x=>x.value);c.v=on.length>1?on:on[0]||'';
+        const sm=box.querySelector('summary');sm.innerHTML=pMSum(d,c);sm.title=on.map(x=>pRVal(d,x)).join(', ');if(!PDIRTY)pDirty(true);
+        const b=$('padd').querySelector(`[data-ropen="${t.dataset.a}"]`);if(b)b.title='Put on automatically when '+pRuleTxt(r);return}
+      else c.v=t.value}
     if(!PDIRTY)pDirty(true);if(t.dataset.r!=='v'||t.tagName==='SELECT')prDraw();else{const b=$('padd').querySelector(`[data-ropen="${t.dataset.a}"]`);if(b)b.title='Put on automatically when '+pRuleTxt(r)}return}
   if(t.dataset.x){const c=PROWS[t.dataset.i];if(!c)return;c.x={...(c.x||{})};if(t.value)c.x[t.dataset.x]=t.value;else delete c.x[t.dataset.x];if(!Object.keys(c.x).length)delete c.x;
     t.closest('tr').classList.add('ch');const n=t.closest('tr').querySelector('[data-f=name]');n.placeholder=pAuto(c);if(!PDIRTY)pDirty(true);return}
@@ -747,6 +760,7 @@ const pInput=e=>{const t=e.target;
   t.closest('tr').classList.add('ch');if(f!=='name'){const n=t.closest('tr').querySelector('[data-f=name]');n.placeholder=pAuto(PROWS[i])}
   if(!PDIRTY)pDirty(true);if(f==='power')prDraw()};
 $('pmain').addEventListener('input',pInput);$('padd').addEventListener('input',pInput);
+document.addEventListener('click',e=>{document.querySelectorAll('details.rlm[open]').forEach(d=>{if(!d.contains(e.target)){d.open=false;prDraw()}})});
 $('pmain').addEventListener('change',e=>{if(e.target.id!=='pcoladd'||!e.target.value)return;const f=e.target.value;
   if(PF.some(([x])=>x===f))PCOLS.hide=PCOLS.hide.filter(x=>x!==f);else PCOLS.extra.push({f});
   pDirty(true);prDraw();const l=(PF.find(x=>x[0]===f)||[])[1]||(pColSrc().find(x=>x.f===f)||{}).label;toast(`Added the ${l} column. Pick a value on the rows it changes; Any matches every RFQ.`)});
