@@ -270,6 +270,12 @@ Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
 Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
 
+*Columns per burner.* In a burner's configuration table, ✕ in a column heading takes that setting off the burner (its rows then
+match any value), and **+ Column** adds another setting the price depends on: an RFQ dropdown (Appliance type, Fuel, Oil supply,
+Venting, Mounting) or one of the burner's own RFQ dropdowns or option tables (matched on the part picked), or puts a removed column
+back. Each row picks a value or *Any*, and quotes are matched on it like the other settings. Saved with *Save pricing*. Values in added
+columns aren't in the Excel sheet; uploading a sheet keeps them as they are.
+
 *Updating prices.* The bar across the top of the Pricing tab has:
 - **Download Excel / Upload Excel.** Download every price as a sheet (one row per configuration or cost adder; leave its *ID* column as is), change prices, notes or settings in Excel, and upload it. You see every change (was → now, %) and any rows with problems
   before anything is saved. Rows left out of the sheet are left alone; rows with no ID are added as new.

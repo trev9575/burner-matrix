@@ -592,6 +592,8 @@ function dataCheck() {
     const pf = readPF(), pr = pf.now, byK = new Map(list.map(b => [keyOf(b), b])), yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
     add('Pricing', 'warn', 'No prices', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
     add('Pricing', 'warn', 'Configuration without a price', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the price in the Pricing tab.');
+    add('Pricing', 'error', 'Price table column for an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.cols) return [];
+      const ok = new Set(Pricing.colSources(b).map(x => x.f)); return Pricing.cleanCols(b, e.cols).extra.filter(x => !ok.has(x.f)).map(x => `${b.brand} ${b.name}: ${x.f}`); }), 'Open the burner in Admin → Pricing and remove the column (✕ in its heading), or put the box back on its RFQ form.');
     add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set(((b && b.rfqForm && b.rfqForm.extra) || []).map(x => x.id));
       return e.adders.filter(a => a.rule && a.rule.conds.some(c => /^q-x/.test(c.f) && !ids.has(c.f))).map(a => `${b ? nm(b) : k}: ${a.name}`); }), 'Open the adder’s rule in the Pricing tab and pick another condition; the missing one never matches.');
     add('Pricing', 'error', 'Prices for a burner that’s no longer in the matrix', Object.keys(pr).filter(k => !byK.has(k)), 'These prices are never used. Re-add the burner, or ignore this.');
@@ -1251,9 +1253,10 @@ async function api(req, res, url) {
     const pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
     const cur = all[k] || { configs: [], adders: [] };
     if (b.base !== undefined && JSON.stringify(cur) !== JSON.stringify(Pricing.entry(b.base || []))) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
-    const out = Pricing.clean(burner, b.configs); if (out.error) return send(res, 422, { error: out.error });
+    const cols = Pricing.cleanCols(burner, b.cols === undefined ? cur.cols : b.cols), hasCols = cols.hide.length || cols.extra.length;
+    const out = Pricing.clean(burner, b.configs, cols); if (out.error) return send(res, 422, { error: out.error });
     const ad = Pricing.cleanAdders(b.adders === undefined ? cur.adders : b.adders); if (ad.error) return send(res, 422, { error: ad.error });
-    if (out.list.length || ad.list.length) all[k] = { configs: out.list, adders: ad.list, at: new Date().toISOString() }; else delete all[k];
+    if (out.list.length || ad.list.length || hasCols) all[k] = { configs: out.list, adders: ad.list, ...(hasCols ? { cols } : {}), at: new Date().toISOString() }; else delete all[k];
     // shared cost adders: the same adder (same id) on other burners gets this version too
     const shared = []; for (const a of ad.list) { let n = 0;
       for (const [ok, e] of Object.entries(all)) { if (ok === k) continue; const j = e.adders.findIndex(x => x.id === a.id); if (j < 0 || JSON.stringify(e.adders[j]) === JSON.stringify(a)) continue; e.adders[j] = JSON.parse(JSON.stringify(a)); e.at = new Date().toISOString(); n++; }
@@ -1330,8 +1333,9 @@ async function api(req, res, url) {
   }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
-    const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r = Pricing.match(e.configs, b.sel, bu);
+    const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r0 = null;
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
+    const r = Pricing.match(e.configs, b.sel, bu, fields, e.cols);
     // each adder says whether its rule puts it on this RFQ automatically
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
     return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })),
