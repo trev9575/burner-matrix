@@ -14,33 +14,33 @@
 <title>Burner Matrix Admin</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Bitter:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Admin for the Burner Selection Matrix: same Beckett-style palette as the public page */
 :root{color-scheme:light;--bg:#e3e3df;--ink:#2a2a2a;--mute:#5f5f5a;--rule:#d6d6d0;--panel:#fff;--red:#e71d2f;--gas:#2563a8;--btn:#cecec6;--ok:#1d7a3a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Montserrat,Helvetica,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}
 h1,h2,h3{margin:0;font-weight:700;line-height:1.15}
 h1{font-size:22px}h2{font-size:19px}h3{font-size:15px}
 a{color:inherit}
 .top{background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px max(3vw,16px)}
-.top .eb{font:700 13px Bitter,Georgia,serif;text-transform:uppercase;color:#ffb3ba}
+.top .eb{font:700 13px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;text-transform:uppercase;color:#ffb3ba}
 .top .sp{flex:1}
-.top a,.top button.link{color:#fff;font:500 14px Montserrat,sans-serif;background:none;border:0;cursor:pointer;padding:6px 0;text-decoration:underline}
+.top a,.top button.link{color:#fff;font:500 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:none;border:0;cursor:pointer;padding:6px 0;text-decoration:underline}
 .tabs{display:flex;gap:4px;padding:0 max(3vw,16px);background:var(--red);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;white-space:nowrap}
-.tabs button{font:600 14px Montserrat,sans-serif;color:#fff;background:transparent;border:0;padding:12px 16px;cursor:pointer;border-bottom:3px solid transparent}
+.tabs button{font:600 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#fff;background:transparent;border:0;padding:12px 16px;cursor:pointer;border-bottom:3px solid transparent}
 .tabs button[aria-selected=true]{border-bottom-color:#fff;background:rgba(0,0,0,.12)}
 main{padding:20px max(3vw,16px) 40px}
 .panel{background:var(--panel);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08);padding:18px}
-.btn{font:600 14px Montserrat,sans-serif;min-height:40px;padding:6px 14px;border-radius:3px;border:0;background:var(--btn);color:var(--ink);cursor:pointer}
+.btn{font:600 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;min-height:40px;padding:6px 14px;border-radius:3px;border:0;background:var(--btn);color:var(--ink);cursor:pointer}
 .btn.pri{background:var(--red);color:#fff}
 .btn.dan{background:#fff;color:var(--red);border:1px solid var(--red)}
 .btn:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13.5px}
 .u{font-weight:500;color:var(--mute);font-size:12.5px}
-input[type=text],input[type=url],input[type=number],input[type=password],select,textarea{font:500 15px Montserrat,sans-serif;min-height:42px;padding:7px 10px;border:1px solid #b9b9b2;border-radius:3px;background:#fff;color:var(--ink);width:100%}
+input[type=text],input[type=url],input[type=number],input[type=password],select,textarea{font:500 15px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;min-height:42px;padding:7px 10px;border:1px solid #b9b9b2;border-radius:3px;background:#fff;color:var(--ink);width:100%}
 textarea{min-height:70px;resize:vertical}
 .chk{display:flex;align-items:center;gap:7px;font-size:14px;min-height:30px;cursor:pointer}
 .chk input{width:17px;height:17px;accent-color:var(--red);flex:none}
@@ -96,14 +96,14 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .prt .money{display:flex;align-items:center;gap:3px}.prt .money i{font-style:normal;color:var(--mute);font-weight:700}
 .prt tr.ch td{background:#fff6c7}.prt input.nop{background:#fdecec}
 .prwrap{overflow:auto;border:1px solid var(--rule);border-radius:4px;max-height:calc(100vh - 300px)}
-.prt td.rlw{max-width:280px}.rlb{border:1px solid var(--rule);background:#fff;border-radius:4px;padding:5px 8px;font:500 12.5px Montserrat,sans-serif;cursor:pointer;color:var(--mute);text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rlb.on{color:var(--ink);border-color:#9bb8e0;background:#f2f7fd}.rlb.on b{color:#1f5fbf}
+.prt td.rlw{max-width:280px}.rlb{border:1px solid var(--rule);background:#fff;border-radius:4px;padding:5px 8px;font:500 12.5px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;cursor:pointer;color:var(--mute);text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rlb.on{color:var(--ink);border-color:#9bb8e0;background:#f2f7fd}.rlb.on b{color:#1f5fbf}
 .prt tr.rlrow td{background:#f7f9fc;padding:10px 12px}.rled{display:grid;gap:8px;font-size:13px}.rled select,.rled input{width:auto;min-height:32px;display:inline-block}.rlc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rlc select[data-r=f]{min-width:200px}.rlc input{min-width:160px}
 .rled .qx{border:0;background:none;cursor:pointer;color:var(--mute);font-size:15px}.rled .qx:hover{color:#b3141f}
 .prbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prbar select{width:auto;min-height:34px}
 #pitems button .nop{color:#b3141f}
 .list{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column;gap:10px}
 .items{overflow:auto;border-top:1px solid var(--rule);margin:0 -18px -18px;flex:1}
-.items button{display:flex;width:100%;text-align:left;gap:8px;align-items:baseline;padding:9px 18px;border:0;border-bottom:1px solid var(--rule);background:#fff;font:600 14px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
+.items button{display:flex;width:100%;text-align:left;gap:8px;align-items:baseline;padding:9px 18px;border:0;border-bottom:1px solid var(--rule);background:#fff;font:600 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;cursor:pointer;color:var(--ink)}
 .items button small{font-weight:500;color:var(--mute);margin-left:auto;white-space:nowrap}
 .items button.oil b{color:var(--red)}.items button.gas b{color:var(--gas)}
 .items button[aria-current=true]{background:#fde3e5}
@@ -116,7 +116,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .pic{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .pic img{width:120px;height:120px;object-fit:contain;background:#fff;border:1px solid var(--rule);border-radius:4px}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
-.xbq,input.xbq{display:block;width:100%;min-height:40px;margin:2px 0 8px;padding:8px 10px 8px 34px !important;border:1px solid #b9b9b2;border-radius:3px;font:500 14px Montserrat,sans-serif;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355554f' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 10px 50%}
+.xbq,input.xbq{display:block;width:100%;min-height:40px;margin:2px 0 8px;padding:8px 10px 8px 34px !important;border:1px solid #b9b9b2;border-radius:3px;font:500 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355554f' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 10px 50%}
 input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:-1px}
 .acw{position:relative;display:block}.acl{position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid #b9b9b2;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:240px;overflow:auto;font-weight:500}
 .acl div{padding:9px 12px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}.acl div small{color:var(--mute);font-size:12px}.acl div[aria-selected=true],.acl div:hover{background:#fde3e5}
@@ -130,7 +130,7 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .xfil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.xfil .xbq{flex:1 1 220px;max-width:320px;margin:0}
 .xfil label{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--mute)}.xfil select{min-width:170px}.xfil label input{width:150px}
 .xsegw{display:grid;gap:3px}.xsegw>span{font-size:12.5px;font-weight:700;color:var(--mute)}.xseg{display:flex;gap:4px}
-.xseg button{font:600 14px Montserrat,sans-serif;min-height:42px;padding:6px 14px;border:0;border-radius:3px;background:var(--btn,#d6d4cc);color:var(--red);cursor:pointer}.xseg button[aria-pressed=true]{background:var(--red);color:#fff}
+.xseg button{font:600 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;min-height:42px;padding:6px 14px;border:0;border-radius:3px;background:var(--btn,#d6d4cc);color:var(--red);cursor:pointer}.xseg button[aria-pressed=true]{background:var(--red);color:#fff}
 #xlist .bt.no{background:#f0f0ec;color:#55554f}
 #xms.off summary{background:#f0f0ec;color:#8c8c86;cursor:not-allowed}
 .xform{display:grid;gap:12px;background:#f6f6f3;border:1px solid var(--rule);border-radius:4px;padding:14px}.xopts{max-height:260px;overflow:auto}.xopts .bh{font-size:12px;font-weight:700;color:var(--mute);margin:6px 0 2px;text-transform:uppercase;letter-spacing:.04em}
@@ -162,6 +162,31 @@ details.ms summary::after{content:"";position:absolute;right:12px;top:50%;width:
 details.ms[open] summary{border-color:var(--ink)}
 details.ms>div{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid #b9b9b2;border-radius:3px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 @media(max-width:860px){.ed{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none}.items{max-height:300px}}
+
+/* ================= professional theme (matches the main page) ================= */
+:root{--bg:#eef0f2;--panel:#fff;--ink:#1f2328;--mute:#5c6670;--rule:#dde1e5;--red:#c8102e;--gas:#2457a6;--btn:#fff;--ctl:#c4cad1;--ctlh:#8a939c}
+body{font:400 15px/1.55 IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+h1,h2,h3{font-weight:600;letter-spacing:-.005em}b,strong{font-weight:600}
+.top{background:#1f2328;border-bottom:3px solid var(--red)}
+.top .eb{font:500 12.5px IBM Plex Sans,sans-serif;text-transform:none;letter-spacing:0;color:#aeb5bd}
+.top h1{font-weight:600}
+.top a,.top button.link{font-weight:500;color:#d6dadf;text-decoration:none}.top a:hover,.top button.link:hover{color:#fff;text-decoration:underline}
+.tabs{background:#fff;border-bottom:1px solid var(--rule)}
+.tabs button{color:var(--mute);font-weight:500;border-bottom:2px solid transparent;padding:13px 14px 11px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);background:transparent;border-bottom-color:var(--red);font-weight:600}
+.panel{box-shadow:none !important;border:1px solid var(--rule);border-radius:6px}
+.btn{font:500 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;min-height:38px;border-radius:4px;border:1px solid var(--ctl);background:#fff;color:var(--ink)}
+.btn:hover{border-color:var(--ctlh)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}.btn.pri:hover{background:#a50d26;border-color:#a50d26}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],input[type=url],select,textarea{border-color:var(--ctl);border-radius:4px;font-family:IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:-1px;border-color:var(--red)}
+.items button{font-weight:600;font-family:IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}.items button[aria-current=true]{background:#f3f5f7;box-shadow:inset 3px 0 0 var(--red)}
+.items button.oil b{color:var(--ink)}.items button.gas b{color:var(--ink)}
+th{background:#f4f5f7 !important;color:var(--ink) !important;font-weight:600}
+.tier{text-transform:none;font-weight:600;letter-spacing:0}
+.tier.t-good{background:#b42318}.tier.t-better{background:#e6b000;color:#1f2328}.tier.t-best{background:#1f7a4d}
 </style>
 <script>/* dark mode: the saved choice, else the device setting */try{const t=localStorage.getItem('bm-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>/* Dark mode inverts the light theme on screen (never on paper or PDFs), then turns photos and the already-dark or brand-red bars back */
