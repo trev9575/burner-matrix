@@ -686,7 +686,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <fieldset><legend>Brand</legend><div class="seg" id="f-brand"></div></fieldset>
     <fieldset><legend>Firing mode</legend><div class="seg" id="f-mode"></div></fieldset>
     <fieldset class="f-power"><legend>Power Available on Site</legend><div id="f-volt" class="chips"></div><div class="hzrow" id="hzw" hidden><span class="hzarr" aria-hidden="true"></span><label class="chk hzsub" data-hzw="120" title="The 120 V supply on site is 50 Hz"><input type="checkbox" data-hz="120"> 120 V 50 Hz</label><label class="chk hzsub" data-hzw="240" title="The 208-240 V single-phase supply on site is 50 Hz"><input type="checkbox" data-hz="240"> 240 V 50 Hz</label></div><p class="hint">Tick every supply on site.</p></fieldset>
-    <fieldset class="adv"><legend>Approvals</legend><div id="f-appr" class="chips"></div></fieldset>
+    <fieldset><legend>Approvals</legend><div id="f-appr" class="chips"></div></fieldset>
     <fieldset class="adv"><legend>Application</legend>
       <select id="app"><option value="">Any application</option></select></fieldset>
     <fieldset class="adv"><legend>Footprint limit (chassis face)</legend>
@@ -1117,8 +1117,8 @@ $('tb').addEventListener('keydown',e=>{const c=e.target.closest('.clamp');if(c&&
 $('rfqmore').onclick=e=>{const bar=e.target.closest('.rfqbar'),o=!bar.classList.contains('open');bar.classList.toggle('open',o);e.target.setAttribute('aria-expanded',o);e.target.textContent=o?'Less':'More'};
 let RAF=0;const renderSoon=()=>{if(!RAF)RAF=requestAnimationFrame(()=>{RAF=0;save();render()})};
 for(const k of['rate','maxh','maxw','cl','cw','chh','op'])$(k).oninput=e=>{S[k]=e.target.value;renderSoon()};
-// fewer filters by default (fuel, rate, brand, mode, power); the rest open with More filters, and open by themselves when one is in use
-const advOn=()=>[S.appr.length,S.app,S.maxh,S.maxw,S.cl,S.cw,S.chh,S.td,S.op,S.bio,!S.unk,!S.unks].filter(Boolean).length;
+// fewer filters by default (fuel, rate, brand, mode, power, approvals); the rest open with More filters, and open by themselves when one is in use
+const advOn=()=>[S.app,S.maxh,S.maxw,S.cl,S.cw,S.chh,S.td,S.op,S.bio,!S.unk,!S.unks].filter(Boolean).length;
 let MOREOPEN=(()=>{try{return localStorage.getItem('bm-more')==='1'}catch{return false}})();
 function moreUI(){const n=advOn(),open=MOREOPEN||n>0;$('filters').classList.toggle('lite',!open);$('morebtn').setAttribute('aria-expanded',open);
   $('morelbl').innerHTML=(open?'Fewer filters':'More filters')+(n?` <b class="mcnt">${n} on</b>`:'')}
