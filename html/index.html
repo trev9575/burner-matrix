@@ -110,6 +110,11 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .pcfg{display:flex;justify-content:space-between;gap:10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--rule,#ddd);background:#fff;border-radius:5px;padding:7px 9px;font:500 13px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;cursor:pointer;color:inherit}
 .pcfg b{white-space:nowrap}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
 .padd{width:100%;margin-top:4px;min-height:32px;font:500 12.5px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;padding:4px 6px;border:1px dashed #9bb8e0;border-radius:5px;background:#f8fbff;color:#1f5fbf;cursor:pointer}.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
+.qexp{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;border-radius:3px;padding:1px 6px}.qexp.soon{background:#fff3d6;color:#8a5a00}.qexp.out{background:#f6e3e5;color:#a1122a}
+.qexpt{color:#a1122a;font-weight:600}
+.qlines{width:100%;border-collapse:collapse;margin:8px 0 2px;font-size:13px}.qlines td{padding:3px 0;border-bottom:1px solid var(--rule,#e6e9ec)}.qlines td+td{text-align:right;white-space:nowrap;padding-left:12px}.qlines tr.ad td:first-child{padding-left:12px;color:var(--mute)}.qlines tr.ds td{color:var(--mute)}
+.qrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:420px){.qrow2{grid-template-columns:1fr}}
+.plvl{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:8px}.plvl label{display:grid;gap:3px;font-size:12px;font-weight:600;flex:1;min-width:0}.plvl select{min-height:36px;font:inherit;font-weight:400;font-size:14px}.plvl b{white-space:nowrap;padding-bottom:8px}
 .ptot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule,#ddd);padding-top:8px;margin-top:6px;font-weight:700}.ptot b{font-size:20px}
 .qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qpla{display:grid;gap:4px;border-top:1px solid #b9cde8;padding-top:6px}.qpla label{font-weight:500;cursor:pointer}.qpla input{margin:0 4px 0 0;vertical-align:-2px}.qauto{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;color:#1f5fbf;border:1px solid #9bb8e0;border-radius:3px;padding:0 4px;margin-left:2px;cursor:help}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
 .qform input[type=text],.qform textarea{font:500 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;padding:9px 11px;border:1px solid #b9b9b2;border-radius:4px;width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
@@ -902,6 +907,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
   <div><div class="cu-lab"><span>Contacts <span class="sm">optional</span></span></div>
     <div id="cu-cts"></div>
     <button type="button" class="lnk" id="cu-more">+ Add another contact</button></div>
+  <label id="cu-lvl" hidden><span>Price level <span class="sm">admins only · used to price this customer’s quotes</span></span><select id="cu-level"></select></label>
   <label><span>Notes <span class="sm">optional</span></span><textarea id="cu-notes" maxlength="1000" rows="3" placeholder="e.g. Prefers email, gate code, who signs off on quotes"></textarea></label>
   <div id="cuerr" class="msg err" hidden></div>
   <div class="row"><button type="button" class="btn danger" id="cudel" hidden>Remove</button><span style="flex:1"></span><button type="button" class="btn" id="cux">Cancel</button><button class="btn pri" type="submit" id="cugo">Save</button></div>
@@ -1781,7 +1787,7 @@ function renderList(){const staff=ME&&ME.role!=='rep',mine=!staff||$('lwho').val
   if(LST==='wait')rows=rows.sort((a,b)=>String(a.sent.at).localeCompare(String(b.sent.at)));
   const dashes=()=>$('lbody').querySelectorAll('td').forEach(c=>c.classList.toggle('dash',c.textContent.trim()==='—'||(!c.children.length&&!c.textContent.trim()&&!c.classList.contains('lck'))));setTimeout(dashes);
   $('lbody').innerHTML=rows.map(r=>{const st=stOf(r),can=ME&&(r.by===ME.name||ME.role!=='rep');
-    return`<tr data-id="${esc(r.id)}"${r.newQuote?' class="nqr"':r.followUp?' class="fu"':''}><td class="lck">${can?`<input type="checkbox" class="lsel" aria-label="Select ${esc(r.no)}"${LSEL.has(r.id)?' checked':''}>`:''}</td><td class="no">${esc(r.no)}${r.archived?'<span class="arch">Archived</span>':''}${r.newQuote?'<span class="nqt">New quote</span>':''}${r.unread?`<span class="cnew" title="${r.unread} new comment${r.unread>1?'s':''}">💬 ${r.unread}</span>`:r.comments?`<span class="sm" title="${r.comments} comment${r.comments>1?'s':''}" style="margin-left:6px">💬 ${r.comments}</span>`:''}${waiting(r)?`<br><span class="wait" title="Emailed ${fmtD(r.sent.at)}, no quote yet">Waiting for quote · ${daysSince(r.sent.at)?daysSince(r.sent.at)+' day'+(daysSince(r.sent.at)===1?'':'s'):'since today'}</span>`:''}${r.claim&&!r.quote?`<br><span class="claimt" title="Since ${fmtD(r.claim.at)}">${ME&&r.claim.by===ME.name?'You’re on it':esc(r.claim.byFull||r.claim.by)+' is on it'}</span>`:''}${r.followUp?`<br><span class="fub" title="No activity for ${r.idleDays} days">Follow up · ${r.idleDays} days</span>`:''}</td><td style="white-space:nowrap">${fmtD(r.date)}</td><td>${r.company?`<a href="#" class="colink" data-co="${esc(r.company)}">${esc(r.company)}</a>`:''}${r.contact?`<div class="sm">${esc(r.contact)}</div>`:''}</td><td>${esc(r.job)}${r.app?`<div class="sm">${esc(r.app)}</div>`:''}</td>
+    return`<tr data-id="${esc(r.id)}"${r.newQuote?' class="nqr"':r.followUp?' class="fu"':''}><td class="lck">${can?`<input type="checkbox" class="lsel" aria-label="Select ${esc(r.no)}"${LSEL.has(r.id)?' checked':''}>`:''}</td><td class="no">${esc(r.no)}${r.archived?'<span class="arch">Archived</span>':''}${r.newQuote?'<span class="nqt">New quote</span>':''}${r.unread?`<span class="cnew" title="${r.unread} new comment${r.unread>1?'s':''}">💬 ${r.unread}</span>`:r.comments?`<span class="sm" title="${r.comments} comment${r.comments>1?'s':''}" style="margin-left:6px">💬 ${r.comments}</span>`:''}${waiting(r)?`<br><span class="wait" title="Emailed ${fmtD(r.sent.at)}, no quote yet">Waiting for quote · ${daysSince(r.sent.at)?daysSince(r.sent.at)+' day'+(daysSince(r.sent.at)===1?'':'s'):'since today'}</span>`:''}${r.claim&&!r.quote?`<br><span class="claimt" title="Since ${fmtD(r.claim.at)}">${ME&&r.claim.by===ME.name?'You’re on it':esc(r.claim.byFull||r.claim.by)+' is on it'}</span>`:''}${qExp(r.quote,stOf(r))?'<br>'+qExp(r.quote,stOf(r)):''}${r.followUp?`<br><span class="fub" title="No activity for ${r.idleDays} days">Follow up · ${r.idleDays} days</span>`:''}</td><td style="white-space:nowrap">${fmtD(r.date)}</td><td>${r.company?`<a href="#" class="colink" data-co="${esc(r.company)}">${esc(r.company)}</a>`:''}${r.contact?`<div class="sm">${esc(r.contact)}</div>`:''}</td><td>${esc(r.job)}${r.app?`<div class="sm">${esc(r.app)}</div>`:''}</td>
     <td><span style="color:${r.fuel==='gas'?'var(--gas)':'var(--oil)'};font-weight:600">${esc(r.burner)}</span></td>${staff?`<td${$('lrepth').hidden?' hidden':''}>${esc(r.byFull||r.by)}</td>`:''}
     <td class="sm">${r.sent?`${fmtD(r.sent.at)}<br>${esc(r.sent.to.join(', '))}`:'—'}</td>
     <td>${can?`<select class="st st-${st}" aria-label="Status of ${esc(r.no)}">${['','quoted','won','lost'].map(v=>`<option value="${v}"${(r.status||'')===v?' selected':''}>${v?STL[v]:(r.sent?'Emailed':'Draft')}</option>`).join('')}</select>`:`<span class="st st-${st}">${STL[st]}</span>`}${r.status==='lost'&&r.lostReason?`<div class="sm" style="margin-top:3px">${esc(r.lostReason)}</div>`:''}${r.quote?`<span class="lq">Quote ${esc(r.quote.no||'')}${r.quote.file?' · PDF':''}</span>`:''}</td>
@@ -1828,7 +1834,13 @@ $('lback').onclick=()=>{$('listv').hidden=true;$('matrixv').hidden=false};
 const canQuoteMe=()=>!!ME&&(ME.role==='quoter'||ME.role==='admin');
 const daysSince=t=>Math.max(0,Math.floor((Date.now()-Date.parse(t))/864e5));
 const agoTxt=t=>{const d=daysSince(t);return d===0?'today':d===1?'1 day ago':d+' days ago'};
-let QEDIT=false;
+let QEDIT=false,REQUOTE=false;
+const today=()=>new Date().toLocaleDateString('en-CA');
+const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const fmtDay=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+const qLeft=q=>q&&q.validUntil?Math.round((Date.parse(q.validUntil+'T12:00:00')-Date.parse(today()+'T12:00:00'))/864e5):null; // days until it runs out; <0 = expired
+const qExp=(q,st)=>{const n=qLeft(q);if(n===null||st==='won'||st==='lost')return'';
+  return n<0?`<span class="qexp out" title="Good until ${fmtDay(q.validUntil)}">Quote expired</span>`:n<=7?`<span class="qexp soon" title="Good until ${fmtDay(q.validUntil)}">${n===0?'Quote expires today':`Quote expires in ${n} day${n===1?'':'s'}`}</span>`:''};
 function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.hidden=true;sizeSheet();return}if(box.hidden){box.hidden=false;sizeSheet()}
   const q=RFQ.quote,sent=(RFQ.sends||[]).slice(-1)[0],qb=$('qbox'),cq=canQuoteMe();
   const ICO={doc:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 2h8l6 6v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
@@ -1837,9 +1849,11 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
   const pill=q?'<span class="qpill ok">Quoted</span>':!RFQ.id?'<span class="qpill">Not saved</span>':sent?`<span class="qpill wait">Waiting · ${daysSince(sent.at)?daysSince(sent.at)+' day'+(daysSince(sent.at)===1?'':'s'):'today'}</span>`:'<span class="qpill">Not emailed</span>';
   let h=`<div class="qhead"><h3>Quote</h3>${pill}</div>`;
   if(q&&!QEDIT){h+=`<div class="qcard"><div class="qtop">${q.value!=null?`<div class="qv">${money(q.value)}</div>`:'<div class="qv qv0">No price given</div>'}${q.no?`<div class="qn">Quote #${esc(q.no)}</div>`:''}</div>
-    <div class="qby">Quoted by <b>${esc(q.byFull||q.by)}</b> · ${fmtD(q.at)}</div>
+    <div class="qby">Quoted by <b>${esc(q.byFull||q.by)}</b> · ${fmtD(q.at)}${q.validUntil?` · ${qLeft(q)<0?`<span class="qexpt">expired ${fmtDay(q.validUntil)}</span>`:`good until ${fmtDay(q.validUntil)}`}`:''}</div>
+    ${q.lines?`<table class="qlines">${q.lines.items.map(x=>`<tr${x.kind==='adder'?' class="ad"':''}><td>${esc(x.name)}</td><td>${x.price<0?'−'+money(-x.price):money(x.price)}</td></tr>`).join('')}${q.lines.pct?`<tr class="ds"><td>${esc(q.lines.level)} (${q.lines.pct}% off)</td><td>−${money(q.lines.discount)}</td></tr>`:''}</table>`:''}
     ${q.note?`<div class="qnote">${esc(q.note)}</div>`:''}
     ${q.file?`<a class="qfile" href="api/rfqs/${esc(RFQ.id)}/quote" download>${ICO.doc}<span class="qfn">${esc(q.fname||'Quote.pdf')}</span><span class="qdl">${ICO.dl} Download</span></a>`:''}
+    ${cq&&qLeft(q)!==null&&qLeft(q)<0&&RFQ.status!=='won'&&RFQ.status!=='lost'?'<button type="button" class="btn qbig" id="qreq">Re-quote at today’s prices</button>':''}
     ${cq?'<div class="qacts"><button type="button" class="qlink" id="qedit">Replace quote</button><button type="button" class="qlink danger" id="qdel">Remove</button></div>':''}</div>`}
   else if(!q&&!QEDIT){
     if(!RFQ.id)h+='<p class="qmsg">Save and email the RFQ. The office’s quote will show up here.</p>';
@@ -1852,12 +1866,14 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
   if(cq&&QEDIT&&TPL===null){TPL=[];J('GET','api/quote-templates').then(l=>{TPL=Array.isArray(l)?l:[];if(QEDIT&&$('qform')&&!$('qtpl')&&TPL.length)rxRender()}).catch(()=>{})}
   if(cq&&QEDIT){const repName=esc(RFQ.byFull||RFQ.by||'the rep'),bk=RFQ.raw?(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase():'',tl=[...(TPL||[])].sort((a,b)=>(b.burner===bk)-(a.burner===bk)||a.name.localeCompare(b.name));
     h+=`<form class="qform" id="qform" novalidate>${tl.length?`<label class="qf qtplf"><span>Start from a template</span><span class="qtplrow"><select id="qtpl"><option value="">Choose a template…</option>${tl.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.burner===bk?' (this burner)':''}${t.value!=null?' – '+money(t.value):''}</option>`).join('')}</select><button type="button" class="qlink danger" id="qtdel" hidden>Delete</button></span></label>`:''}
-    <label class="qf"><span>Price</span><span class="qmoney"><i>$</i><input type="text" name="value" inputmode="decimal" value="${q&&q.value!=null?q.value:''}" autocomplete="off" placeholder="12,500"></span></label>
-    <label class="qf"><span>Quote number</span><input type="text" name="no" maxlength="40" value="${esc(q&&q.no||'')}" autocomplete="off" placeholder="e.g. Q-2041"></label>
-    <div class="qf"><span>Quote PDF</span>
+    <label class="qf"><span>Price</span><span class="qmoney"><i>$</i><input type="text" name="value" inputmode="decimal" value="${q&&q.value!=null&&!REQUOTE?q.value:''}" autocomplete="off" placeholder="12,500"></span></label>
+    <div class="qrow2"><label class="qf"><span>Quote number</span><input type="text" name="no" maxlength="40" value="${esc(q&&q.no||'')}" autocomplete="off" placeholder="e.g. Q-2041"></label>
+    <label class="qf"><span>Good until</span><input type="date" name="valid" title="Leave blank for no end date" min="${today()}" value="${q&&q.validUntil&&!REQUOTE&&qLeft(q)>=0?q.validUntil:ME.quoteDays?plusDays(ME.quoteDays):''}"></label></div>
+    <label class="chk qchk"><input type="checkbox" name="make"${q&&q.file&&!q.made&&!REQUOTE?'':' checked'}> <span>Make the quote PDF for me <small class="u">(line items, total, good-until date and terms)</small></span></label>
+    <div class="qf" id="qfile"${q&&q.file&&!q.made&&!REQUOTE?'':' hidden'}><span>Quote PDF</span>
       <label class="qdrop" id="qdrop"><input type="file" name="file" accept="application/pdf,.pdf" class="vh">${ICO.up}
         <span class="qdt" id="qdt">${q&&q.file?`Keeping <b>${esc(q.fname||'the current PDF')}</b><br><small>Drop a new PDF here or click to replace it</small>`:'<b>Drop the quote PDF here</b><br><small>or click to choose a file · up to 10 MB</small>'}</span></label></div>
-    <label class="qf"><span>Note for the rep <small>optional</small></span><textarea name="note" maxlength="1000" rows="3" placeholder="Lead time, what's included, anything to tell the customer…">${esc(q&&q.note||'')}</textarea></label>
+    <label class="qf"><span>Note <small>optional · shown to the rep and printed on a quote PDF made here</small></span><textarea name="note" maxlength="1000" rows="3" placeholder="Lead time, what's included, anything to tell the customer…">${esc(q&&q.note||'')}</textarea></label>
     ${ME.mail?`<label class="chk qchk"><input type="checkbox" name="email" checked> <span>Email the quote to ${repName}</span></label>`:''}
     <div class="msg err" id="qerr" hidden></div>
     <div class="qbtns"><button type="button" class="qlink" id="qtsave" title="Save this price and note to reuse on other quotes">Save as template</button><span style="flex:1"></span><button type="button" class="btn" id="qcancel">Cancel</button><button class="btn pri" type="submit" id="qsave">${q?'Save quote':'Add quote'}</button></div></form>`}
@@ -1878,12 +1894,12 @@ function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>Stri
 // Live price panel (admins): the configuration that matches the RFQ, its cost adders (ticked by their rules, or by hand) and
 // the total, updated as the RFQ is filled in. With the quote form open, the total is copied into its Price box unless a
 // different price has been typed there.
-let PST={key:'',pick:'',man:new Map(),total:null},PAUTO=null,PSEQ=0;
+let PST={key:'',pick:'',man:new Map(),total:null,level:null,lines:null},PAUTO=null,PSEQ=0;
 const r2=n=>Math.round(n*100)/100;
 async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!ME||ME.role!=='admin'){box.hidden=true;return}
-  const key=RFQ.id||RFQ.no||'new';if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null};PAUTO=null}
+  const key=RFQ.id||RFQ.no||'new';if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null,level:null,lines:null};PAUTO=null}
   const seq=++PSEQ;let r;
-  try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields()})}catch{return}
+  try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields(),co:rfqFields()['q-co']||''})}catch{return}
   if(seq!==PSEQ)return; // a newer update is on its way
   const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>PST.man.has(a.id)?PST.man.get(a.id):!!a.auto;
   for(const id of [...PST.man.keys()])if(!ads.some(a=>a.id===id))PST.man.delete(id);
@@ -1891,7 +1907,11 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   const all=[...(r.match?[r.match]:[]),...(r.alts||[]),...(r.candidates||[])],byId=id=>all.find(c=>c.id===id);
   if(PST.pick&&!byId(PST.pick))PST.pick='';
   const base=PST.pick?byId(PST.pick):r.match&&!(r.alts&&r.alts.length)?r.match:null;
-  const addSum=ads.filter(on).reduce((t,a)=>t+a.price,0),total=base&&base.price!=null?r2(base.price+addSum):null;PST.total=total;
+  const addSum=ads.filter(on).reduce((t,a)=>t+a.price,0),sub=base&&base.price!=null?r2(base.price+addSum):null;
+  // customer price level: the customer's own (Admin → Settings / the customer), or one picked here
+  const lvs=r.levels||[],lvId=PST.level!==null?PST.level:r.level||'',lv=lvs.find(l=>l.id===lvId)||null,disc=lv&&sub!=null?Math.round(sub*lv.pct)/100:0;
+  const total=sub!=null?r2(sub-disc):null;PST.total=total;
+  PST.lines=base&&base.price!=null?{items:[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:base.price},...ads.filter(on).map(a=>({kind:'adder',name:a.name,price:a.price}))],...(lv&&lv.pct?{level:lv.name,pct:lv.pct}:{})}:null;
   const opt=c=>`<button type="button" class="pcfg${base&&c.id===base.id?' on':''}" data-pick="${esc(c.id)}" title="Price this RFQ with this configuration"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><b>${c.price!=null?money(c.price):'no price'}</b></button>`;
   let cfg,listed=0;
   if(!r.total)cfg='<p class="u">No price list for this burner yet. Add one in Admin → Pricing.</p>';
@@ -1905,6 +1925,7 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${offA.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?' – rule matches, off by hand':''}</option>`).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
   box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
+    ${lvs.length&&(r.total||ads.length)?`<div class="plvl"><label><span>Price level${r.customer&&r.level?` <span class="u">(${esc(r.customer)}’s)</span>`:''}</span><select data-plvl aria-label="Price level"><option value="">List price</option>${lvs.map(l=>`<option value="${esc(l.id)}"${l.id===lvId?' selected':''}>${esc(l.name)} (${l.pct}% off)</option>`).join('')}</select></label>${disc?`<b>−${money(disc)}</b>`:''}</div>`:''}
     ${r.total||ads.length?`<div class="ptot"><span>Total</span><b>${total!=null?money(total):'–'}</b></div>`:''}
     ${total==null&&listed?'<p class="u" style="margin:4px 0 0">Pick a configuration above to see the total.</p>':''}
     ${v&&total!=null&&String(total)!==v.value?`<button type="button" class="qlink" id="puse">Put ${money(total)} in the quote</button>`:''}`;
@@ -1915,7 +1936,8 @@ $('sheet').addEventListener('change',e=>{if(/^q-/.test(e.target.id||''))pricePan
 let PTM=0;$('sheet').addEventListener('input',e=>{if(/^q-/.test(e.target.id||'')&&e.target.tagName!=='SELECT'){clearTimeout(PTM);PTM=setTimeout(pricePanel,500)}});
 $('pbox').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){PST.pick=p.dataset.pick;pricePanel();return}
   if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);e.target.remove();toast('Price put in the quote')}}});
-$('pbox').addEventListener('change',e=>{if(e.target.dataset.padd!==undefined){const id=e.target.value;if(!id)return;const a=JSON.parse(e.target.dataset.auto||'{}');PST.man.set(id,true);if(a[id])PST.man.delete(id);pricePanel();return}
+$('pbox').addEventListener('change',e=>{if(e.target.dataset.plvl!==undefined){PST.level=e.target.value;pricePanel();return}
+  if(e.target.dataset.padd!==undefined){const id=e.target.value;if(!id)return;const a=JSON.parse(e.target.dataset.auto||'{}');PST.man.set(id,true);if(a[id])PST.man.delete(id);pricePanel();return}
   const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
   if(c.checked===auto)PST.man.delete(c.dataset.pad);else PST.man.set(c.dataset.pad,c.checked);pricePanel()});
 // opening the quote form picks up the current total
@@ -1929,23 +1951,26 @@ $('qbox').addEventListener('click',async e=>{const t=e.target;
       const keep={value:f.elements.value.value,note:f.elements.note.value,no:f.elements.no.value};rxRender();const g=$('qform');if(g){g.elements.value.value=keep.value;g.elements.note.value=keep.note;g.elements.no.value=keep.no}}catch(x){toast(x.message)}return}
   if(t.id==='qtdel'){const id=$('qtpl').value,tp=(TPL||[]).find(x=>x.id===id);if(!tp)return;if(!window.confirm(`Delete the template “${tp.name}”?`))return;
     try{await J('DELETE','api/quote-templates',{id});TPL=TPL.filter(x=>x.id!==id);const f=$('qform'),keep=f?{value:f.elements.value.value,note:f.elements.note.value,no:f.elements.no.value}:null;rxRender();const g=$('qform');if(g&&keep){g.elements.value.value=keep.value;g.elements.note.value=keep.note;g.elements.no.value=keep.no}toast('Template deleted')}catch(x){toast(x.message)}return}
-  if(t.id==='qedit'){QEDIT=true;rxRender();const f=$('qform');if(f)f.elements.no.focus();return}
-  if(t.id==='qcancel'){QEDIT=false;rxRender();return}
+  if(t.id==='qreq'){QEDIT=true;REQUOTE=true;PAUTO=null;rxRender();if(ME.role==='admin')setTimeout(pricePanel,0);const f=$('qform');if(f)f.elements.no.focus();return}
+  if(t.id==='qedit'){QEDIT=true;REQUOTE=false;rxRender();const f=$('qform');if(f)f.elements.no.focus();return}
+  if(t.id==='qcancel'){QEDIT=false;REQUOTE=false;rxRender();return}
   if(t.id==='qdel'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Click again to remove';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Remove'}},3000);return}
     try{await J('DELETE','api/rfqs/'+RFQ.id+'/quote',{});RFQ.quote=null;rxRender();toast('Quote removed')}catch(err){toast(err.message)}}});
 // quote PDF drop zone: drag a file on, or click to pick one; shows the chosen file
 const qShowFile=f=>{const t=$('qdt');if(!t)return;t.innerHTML=f?`<b>${esc(f.name)}</b><br><small>${(f.size/1048576).toFixed(f.size<1048576?2:1)} MB · click to change</small>`:'<b>Drop the quote PDF here</b><br><small>or click to choose a file · up to 10 MB</small>';$('qdrop').classList.toggle('has',!!f)};
-$('qbox').addEventListener('change',e=>{if(e.target.name==='file')qShowFile(e.target.files[0])});
+$('qbox').addEventListener('change',e=>{if(e.target.name==='file')qShowFile(e.target.files[0]);if(e.target.name==='make')$('qfile').hidden=e.target.checked});
 ['dragenter','dragover'].forEach(ev=>$('qbox').addEventListener(ev,e=>{const d=e.target.closest&&e.target.closest('#qdrop');if(!d)return;e.preventDefault();d.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>$('qbox').addEventListener(ev,e=>{const d=e.target.closest&&e.target.closest('#qdrop');if(!d)return;e.preventDefault();d.classList.remove('over');
   if(ev==='drop'&&e.dataTransfer.files[0]){const f=e.dataTransfer.files[0];if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast('The quote file must be a PDF');return}const dt=new DataTransfer();dt.items.add(f);d.querySelector('input').files=dt.files;qShowFile(f)}}));
 $('qbox').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,err=$('qerr');err.hidden=true;const file=f.elements.file.files[0];
   if(file&&file.size>10*1024*1024){err.textContent='The quote PDF must be 10 MB or smaller.';err.hidden=false;return}
-  const body={no:f.elements.no.value,value:f.elements.value.value,note:f.elements.note.value,emailRep:!!(f.elements.email&&f.elements.email.checked),keepFile:!file};
+  const make=f.elements.make.checked;if(make&&!f.elements.value.value.trim()){err.textContent='Enter the price to make the quote PDF.';err.hidden=false;f.elements.value.focus();return}
+  const body={no:f.elements.no.value,value:f.elements.value.value,note:f.elements.note.value,emailRep:!!(f.elements.email&&f.elements.email.checked),keepFile:!file&&!make,validUntil:f.elements.valid.value,makePdf:make,lines:PST.lines||undefined};
   $('qsave').disabled=true;$('qsave').textContent='Saving…';
   try{if(file)body.file={name:file.name,data:await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=bad;r.readAsDataURL(file)})};
-    const s=await J('POST','api/rfqs/'+RFQ.id+'/quote',body);RFQ.quote=s.quote;QEDIT=false;rxRender();
-    toast(s.mailError?'Quote saved, but the email failed: '+s.mailError:s.mailed?'Quote saved and emailed to '+s.mailed.join(', '):'Quote saved – RFQ marked Quoted')}
+    if(make)$('qsave').textContent='Making the PDF…';
+    const s=await J('POST','api/rfqs/'+RFQ.id+'/quote',body);RFQ.quote=s.quote;RFQ.status=s.status||RFQ.status;QEDIT=false;REQUOTE=false;rxRender();
+    toast(s.pdfError?'Quote saved, but the PDF couldn’t be made: '+s.pdfError:s.mailError?'Quote saved, but the email failed: '+s.mailError:s.mailed?'Quote saved and emailed to '+s.mailed.join(', '):'Quote saved – RFQ marked Quoted')}
   catch(x){err.textContent=x.message;err.hidden=false;$('qsave').disabled=false;$('qsave').textContent='Save quote'}});
 $('cform').addEventListener('submit',async e=>{e.preventDefault();const t=$('ctext').value.trim();if(!t||!RFQ||!RFQ.id)return;$('cpost').disabled=true;
   try{const s=await J('POST','api/rfqs/'+RFQ.id+'/comments',{text:t,notify:$('cnot').checked&&!$('cnotl').hidden});RFQ.comments=s.comments;$('ctext').value='';rxRender();
@@ -2166,6 +2191,7 @@ function openCustDlg(c){CUED=c||null;$('custh').textContent=c?`Edit ${c.company}
   $('cu-co').value=c?c.company:($('cq').value.trim()&&!CLIST.some(x=>x.company.toLowerCase().includes($('cq').value.trim().toLowerCase()))?$('cq').value.trim():'');
   const locked=!!(c&&c.rfqs);$('cu-co').readOnly=locked;$('cu-conote').hidden=!locked;
   $('cu-addr').value=c?c.address||'':'';$('cu-notes').value=c?c.notes||'':'';
+  $('cu-lvl').hidden=!ME||ME.role!=='admin';if(ME&&ME.role==='admin'){$('cu-level').innerHTML='<option value="">List price</option>';J('GET','api/settings').then(st=>{$('cu-level').innerHTML='<option value="">List price</option>'+(st.priceLevels||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${l.pct}% off)</option>`).join('');$('cu-level').value=c&&c.level||'';$('cu-lvl').hidden=!(st.priceLevels||[]).length}).catch(()=>{$('cu-lvl').hidden=true})}
   $('cu-cts').innerHTML='';(c&&c.contacts.length?c.contacts:[{}]).forEach(x=>cuRow(x));
   // delete: anyone who can edit it when it has no RFQs; editors and admins when it has (they choose where the RFQs go)
   const staffE=ME&&(ME.role==='editor'||ME.role==='admin');
@@ -2191,6 +2217,7 @@ $('custf').onsubmit=async e=>{e.preventDefault();$('cuerr').hidden=true;
           const have=new Set((ex.contacts||[]).map(x=>x.name.toLowerCase()));body.contacts.filter(x=>!have.has(x.name.toLowerCase())).forEach(x=>cuRow(x))}
         else openHistory(pick);return}
       dymKeep(body.company);$('custd').showModal()}}
+  if(ME&&ME.role==='admin'&&!$('cu-lvl').hidden)body.level=$('cu-level').value;
   if(CUED){body.original=CUED.company;const keep=new Set(body.contacts.map(x=>x.name.toLowerCase()));body.removed=CUED.contacts.map(x=>x.name).filter(n=>!keep.has(n.toLowerCase()))}$('cugo').disabled=true;
   try{const r=await J(CUED?'PUT':'POST','api/customers',body);$('custd').close();toast(CUED?'Customer updated':`${r.company} added`);await afterCust(CUED?r.company:'')}
   catch(err){$('cuerr').textContent=err.message;$('cuerr').hidden=false}finally{$('cugo').disabled=false}};

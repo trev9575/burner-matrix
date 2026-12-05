@@ -79,7 +79,16 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .rft td.rfa button{border:0;background:none;cursor:pointer;font-size:14px;padding:3px 5px;color:var(--mute)}.rft td.rfa button:disabled{opacity:.3;cursor:default}.rft td.rfa button.del:hover{color:#b3141f}
 .rft tr.rfsec td{background:#f7f7f4;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding:5px 6px}
 .rft tr.rfoff td.rfn{color:var(--mute);text-decoration:line-through}.rft tr.rfoff input[type=text],.rft tr.rfoff textarea{opacity:.5}
-.rfsm{font-size:12px;margin-top:2px}.rfshr{font-size:11px;font-weight:700;color:#1f5fbf;margin-top:2px}
+.rfsm{font-size:12px;margin-top:2px}
+#t-pricing .pbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}
+.pbseg{display:inline-flex;border:1px solid var(--ctl,#c4cad1);border-radius:4px;overflow:hidden}.pbseg button{font:500 14px IBM Plex Sans,sans-serif;border:0;background:#fff;padding:8px 14px;cursor:pointer;color:var(--ink)}
+.pbseg button+button{border-left:1px solid var(--ctl,#c4cad1)}.pbseg button[aria-pressed=true]{background:#1f2328;color:#fff}.pbseg button[aria-pressed=true] .u{color:#cfd4da}
+#t-pricing.pnext #pmain,#t-pricing.pnext #padd{border-top:3px solid #b7860b}
+.pbnote{font-size:13px;color:#7a5a00;background:#fff6db;border-radius:4px;padding:6px 10px}
+#pxdl,label[for=pxup]{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box;height:38px;margin:0}#pbar .btn{height:38px}
+.pbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}.pbgrid .f{display:grid;gap:4px;font-size:13px;font-weight:600}.pbgrid select,.pbgrid input{min-height:38px}
+.prt td.pn{text-align:right;white-space:nowrap}.pnew{font-size:11px;font-weight:600;color:#1f7a4d;background:#e6f4ec;border-radius:3px;padding:0 5px}
+.prt tr.ashr td{font-size:12px;color:#2457a6;background:#f3f7fc;padding:3px 8px}.rfshr{font-size:11px;font-weight:700;color:#1f5fbf;margin-top:2px}
 .otd{border:0;border-radius:6px;padding:20px;width:min(1100px,96vw);max-height:92vh}.otd::backdrop{background:rgba(0,0,0,.35)}.otdf{display:grid;gap:10px}
 .otdrop{display:grid;gap:3px;border:2px dashed #9bb8e0;background:#f5f9fe;border-radius:6px;padding:10px 12px;font-size:13px;cursor:text}.otdrop:focus{outline:none;border-color:#1f5fbf;background:#eaf2fd}.otdrop kbd{font:600 11px ui-monospace,monospace;border:1px solid #c9c9c2;border-bottom-width:2px;border-radius:3px;padding:0 4px;background:#fff}.otpmsg{font-weight:700;color:#1f5fbf}
 .otgw{overflow:auto;max-height:55vh;border:1px solid var(--rule);border-radius:4px}
@@ -389,6 +398,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     </section>
 
     <section id="t-pricing" class="ed" hidden>
+      <div class="panel pbar" id="pbar"></div>
       <div class="panel list">
         <div class="row"><input type="text" id="pq" placeholder="Search burners" aria-label="Search burners" style="flex:1"><select id="pbr" aria-label="Manufacturer" style="width:auto"><option value="">All</option></select></div>
         <div class="u" id="pcnt"></div>
@@ -448,6 +458,16 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
             <input type="number" name="followUpDays" min="0" max="90" step="1" style="max-width:120px"></label>
           <p class="u" style="margin:0">An RFQ that's <b>Emailed</b> or <b>Quoted</b> gets flagged “Follow up” after this many days with no activity (no email, status change or “Followed up” click). Use <b>0</b> to turn reminders off.</p>
           <label class="chk" style="margin-top:8px;align-items:flex-start"><input type="checkbox" name="stepDownWarn" style="margin-top:3px"><span><b>Step-down transformer warnings</b><br><span class="u">Master switch for the popup reps see when they start an RFQ with only voltages above 120 V selected. It only shows for burners that have <b>Step-down transformer warning</b> ticked in the Burners tab.</span></span></label>
+          <h3 style="margin:14px 0 0;font-size:16px;border-top:1px solid var(--rule);padding-top:14px">Quotes</h3>
+          <label class="f">Quotes are good for (days)
+            <input type="number" name="quoteDays" min="0" max="365" step="1" style="max-width:120px"></label>
+          <p class="u" style="margin:0">Fills in the <b>Good until</b> date on new quotes (it can be changed on each one). The RFQ list flags quotes that run out within 7 days, and expired ones can be re-quoted at today’s prices. Use <b>0</b> for no end date.</p>
+          <label class="f" style="margin-top:8px">Terms printed on the quote PDF
+            <textarea name="quoteTerms" rows="4" maxlength="3000" placeholder="e.g. Prices in US dollars. Freight not included unless listed. Payment terms…"></textarea></label>
+          <div class="f" style="margin-top:8px;font-weight:600">Customer price levels <span class="u" style="font-weight:400">admins only</span>
+            <div id="plvls" style="display:grid;gap:6px"></div>
+            <div><button type="button" class="btn" id="plvadd">+ Add price level</button></div></div>
+          <p class="u" style="margin:0">E.g. <i>Contractor 10 %</i>, <i>Distributor 22 %</i>, <i>OEM 30 %</i>. Give a customer a level when you edit it on the Customers page; the Price panel on its RFQs then takes that much off the total (configuration plus cost adders). It can also be changed on a single quote.</p>
           <div class="row"><button class="btn pri" type="submit">Save</button></div>
         </form>
         <div id="smsg" class="msg" hidden></div>
@@ -537,6 +557,51 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="rfccancel">Cancel</button><button type="button" class="btn pri" id="rfcgo">Save</button></div>
       </div>
     </dialog>
+    <dialog id="pbd" class="otd" style="max-width:860px" aria-labelledby="pbdt">
+      <div style="display:grid;gap:12px">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="pbdt" style="margin:0">Change prices in bulk</h2><span class="u" id="pbdl"></span></div>
+        <div class="pbgrid">
+          <label class="f"><span>Burners</span><select id="pbwho"><option value="shown">The burners in the list (search and brand filter)</option><option value="one">Only the burner that’s open</option><option value="all">Every burner with prices</option></select></label>
+          <label class="f"><span>Fuel</span><select id="pbfuel"><option value="">Oil and gas</option><option value="oil">Oil only</option><option value="gas">Gas only</option></select></label>
+          <label class="f"><span>Change</span><select id="pbwhat"><option value="configs">Configuration prices</option><option value="adders">Cost adders</option><option value="both">Both</option></select></label>
+          <label class="f"><span>By</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" id="pbval" inputmode="decimal" placeholder="e.g. 4.5 or -3" style="min-width:0"><select id="pbmode" style="width:64px;flex:none"><option value="pct">%</option><option value="amt">$</option></select></span></label>
+          <label class="f"><span>Round to</span><select id="pbrnd"><option value="0">The cent</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option></select></label>
+        </div>
+        <div class="row" style="gap:8px"><button type="button" class="btn" id="pbprev">Preview</button><span class="u" id="pbsum"></span></div>
+        <div id="pbout"></div>
+        <div id="pberr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pbcancel">Close</button><button type="button" class="btn pri" id="pbgo" disabled>Apply changes</button></div>
+      </div>
+    </dialog>
+    <dialog id="pid" class="otd" style="max-width:860px" aria-labelledby="pidt">
+      <div style="display:grid;gap:12px">
+        <h2 id="pidt" style="margin:0">Upload prices from Excel</h2>
+        <p class="u" style="margin:0" id="pidl"></p>
+        <div id="pidout"></div>
+        <div id="piderr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pidcancel">Cancel</button><button type="button" class="btn pri" id="pidgo" disabled>Apply changes</button></div>
+      </div>
+    </dialog>
+    <dialog id="pnd" class="otd" style="max-width:520px" aria-labelledby="pndt">
+      <form method="dialog" style="display:grid;gap:12px" id="pndf">
+        <h2 id="pndt" style="margin:0">Next price list</h2>
+        <p class="u" style="margin:0" id="pndl">Starts as a copy of today’s prices. Change it here (by hand, in bulk or from Excel) and it replaces today’s prices by itself on the start date. Quotes already given keep their price.</p>
+        <label class="f"><span>Starts on</span><input type="date" id="pndd" required></label>
+        <label class="f"><span>Note (optional)</span><input type="text" id="pndn" maxlength="300" placeholder="e.g. 2027 price increase"></label>
+        <div id="pnderr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pndcancel">Cancel</button><button type="submit" class="btn pri" id="pndgo">Start next price list</button></div>
+      </form>
+    </dialog>
+    <dialog id="psd" class="otd" style="max-width:520px">
+      <div style="display:grid;gap:10px">
+        <h2 style="margin:0" id="psdt">Use cost adder on other burners</h2>
+        <p class="u" style="margin:0">Tick every burner that should have this adder. It’s one shared adder: change its amount, note or rule on any of these burners and save, and they all update. Unticking a burner takes it off. Saved straight away.</p>
+        <input type="search" id="psq" style="min-height:38px;padding:6px 10px;border:1px solid var(--ctl,#c4cad1);border-radius:4px;font:inherit" placeholder="Search burners" aria-label="Search burners">
+        <div class="rfcl" id="psl"></div>
+        <div id="pserr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pscancel">Cancel</button><button type="button" class="btn pri" id="psgo">Save</button></div>
+      </div>
+    </dialog>
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -576,6 +641,7 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 // plus "cost adders": extras put on top of whichever configuration is picked. When a quote is added to an RFQ, the RFQ's choices are
 // matched to the configurations and the price is filled in for the admin; the adders show as tick boxes that add to it.
 let PR={},PCUR=null,PROWS=[],PADD=[],PDIRTY=false,PSAVING=false;
+let PRALL={now:{},next:null,today:''},PLIST='now'; // both price lists, and which one is being edited
 let PRF=null,POPEN=new Set(); // rule fields from the server; which adders have their rule editor open
 const POPW={inc:'includes',exc:'doesn’t include',is:'is',not:'is not','>':'>','>=':'≥','<':'<','<=':'≤','=':'=',has:'contains',lacks:'doesn’t contain',filled:'is filled in',empty:'is empty'};
 // every RFQ box this burner has can be used in a rule: the standard ones plus its own (Admin → Burners → RFQ form)
@@ -592,9 +658,9 @@ const pRuleTxt=r=>!r||!r.conds||!r.conds.length?'':r.conds.map(c=>{const d=pRF(c
 const P0={configs:[],adders:[]},pClone=o=>JSON.parse(JSON.stringify(o));
 const pTubeOld=c=>{if(c.tube&&!['short','long'].includes(c.tube)){const n=parseFloat(c.tube);c.tube=n>0?(n<=9?'short':'long'):''}return c};
 const pLoad=()=>{const e=PR[PCUR]||P0;PROWS=pClone(e.configs).map(pTubeOld);PADD=pClone(e.adders);POPEN=new Set()};
-const PMODE={'on/off':'On/Off','low-high-low':'Lo-Hi-Lo','modulating':'Modulating'};
+const PMODEL={'on/off':'On/Off','low-high-low':'Lo-Hi-Lo','modulating':'Modulating'};
 // long form (names, help) and short form (dropdowns)
-const pVal=(f,v)=>f==='hz'?(v?v+' Hz':''):f==='mode'?PMODE[v]||v:f==='ctl'?{with:'With control',without:'Without control'}[v]||v:f==='tube'?{short:'Tube 9″ or less',long:'Tube over 9″'}[v]||v:v;
+const pVal=(f,v)=>f==='hz'?(v?v+' Hz':''):f==='mode'?PMODEL[v]||v:f==='ctl'?{with:'With control',without:'Without control'}[v]||v:f==='tube'?{short:'Tube 9″ or less',long:'Tube over 9″'}[v]||v:v;
 const pOpt=(f,v)=>f==='ctl'?{with:'With',without:'Without'}[v]:f==='tube'?{short:'9″ or less',long:'Over 9″'}[v]:pVal(f,v);
 function pChoices(b){const power=(b.power||[]).filter(p=>p!=='no power'),hz50=b.hz50===true?power.filter(p=>['120 VAC','208-240 VAC 1P'].includes(p)):Array.isArray(b.hz50)?b.hz50:[];
   return{power,hz:hz50.length?['60','50']:[],hz50,mode:(b.modes||[]).slice(),ul:Array.isArray(b.variants)&&b.variants.length?b.variants.map(v=>v.ul):['UL Listed','UL Recognized','Non-UL'],ctl:['with','without'],tube:['short','long']}}
@@ -604,14 +670,14 @@ const pAuto=c=>PF.map(([f])=>c[f]?pVal(f,c[f]):'').filter(Boolean).join(' · ')|
 const pBurner=()=>list.find(b=>keyOf(b)===PCUR);
 const pMoney=v=>{const n=Number(v);return isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}):''};
 const pDirty=on=>{PDIRTY=on;const b=$('prsave');if(b)b.textContent=on?'Save pricing (unsaved changes)':'Save pricing';if($('prrev'))$('prrev').disabled=!on};
-async function loadPricing(){try{PR=await call('GET','/api/pricing');if(!PRF)PRF=await call('GET','/api/pricing/fields');if(!list.length)await loadBurners()}catch(err){$('pmain').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
+async function loadPricing(){try{PRALL=await call('GET','/api/pricing');if(PLIST==='next'&&!PRALL.next)PLIST='now';PR=PLIST==='next'?PRALL.next.prices:PRALL.now;pBar();if(!PRF)PRF=await call('GET','/api/pricing/fields');if(!list.length)await loadBurners()}catch(err){$('pmain').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
   const bs=[...new Set(list.map(b=>b.brand))].sort(),cur=$('pbr').value;$('pbr').innerHTML='<option value="">All</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
   if(PCUR&&!pBurner())PCUR=null;if(!PDIRTY&&PCUR)pLoad();prList();if(!PDIRTY)prDraw()}
 function prList(){const q=$('pq').value.trim().toLowerCase(),br=$('pbr').value;
   const rows=list.filter(b=>(!br||b.brand===br)&&(!q||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(q))).sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}));
   const priced=list.filter(b=>(PR[keyOf(b)]||P0).configs.length).length;$('pcnt').textContent=`${priced} of ${list.length} burners have prices`;
   $('pitems').innerHTML=rows.map(b=>{const k=keyOf(b),e=PR[k]||P0,n=e.configs.length,np=e.configs.filter(c=>c.price==null).length;
-    return`<button type="button" class="${b.fuel}" data-k="${esc(k)}" aria-current="${PCUR===k}"><b>${esc(b.name)}</b> <span class="u">${esc(b.brand)}</span><small${!n?' class="nop"':''}>${n?`${n} config${n===1?'':'s'}${np?` · ${np} unpriced`:''}${e.adders.length?` · ${e.adders.length} adder${e.adders.length===1?'':'s'}`:''}`:'No prices'}</small></button>`}).join('')||'<div class="empty">No matches</div>'}
+    return`<button type="button" class="${b.fuel}" data-k="${esc(k)}" aria-current="${PCUR===k}"><b>${esc(b.name)}</b> <span class="u">${esc(b.brand)}</span><small${!n?' class="nop"':''}>${n?`${n} config${n===1?'':'s'}${np?` · ${np} unpriced`:''}${e.adders.length?` · ${e.adders.length} adder${e.adders.length===1?'':'s'}`:''}`:e.adders.length?`No prices · ${e.adders.length} adder${e.adders.length===1?'':'s'}`:'No prices'}</small></button>`}).join('')||'<div class="empty">No matches</div>'}
 $('pq').oninput=prList;$('pbr').onchange=prList;
 $('pitems').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.dataset.k===PCUR)return;if(PDIRTY&&!confirm('Discard your unsaved pricing changes?'))return;
   PCUR=b.dataset.k;pLoad();pDirty(false);prList();prDraw()};
@@ -643,7 +709,8 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
         <td class="pr"><span class="money"><i>$</i><input type="text" inputmode="decimal" data-a="${i}" data-f="price" value="${a.price==null?'':esc(a.price)}" placeholder="0" aria-label="Amount"></span></td>
         <td class="rlw"><button type="button" class="rlb${rt?' on':''}" data-ropen="${i}" aria-expanded="${open}" title="${esc(rt?'Put on automatically when '+rt:'Only added by hand. Click to set up a rule.')}">${rt?'<b>Auto</b> '+esc(rt):'By hand'} <span aria-hidden="true">${open?'▴':'▾'}</span></button></td>
         <td class="nt"><input type="text" data-a="${i}" data-f="note" value="${esc(a.note||'')}" maxlength="300" placeholder="Optional" aria-label="Note"></td>
-        <td class="ac"><button type="button" class="del" data-adel="${i}" title="Delete">✕</button></td></tr>
+        <td class="ac">${a.id?`<button type="button" data-ashare="${i}" title="Use this adder on other burners (shared: one adder, edited in one place)">⇉</button>`:''}<button type="button" class="del" data-adel="${i}" title="Remove from this burner">✕</button></td></tr>
+        ${(()=>{const n=a.id?pShared(a.id):0;return n?`<tr class="ashr"><td colspan="5">Shared with ${n} other burner${n===1?'':'s'}: saving changes here updates them too.</td></tr>`:''})()}
         ${open?`<tr class="rlrow"><td colspan="5"><div class="rled">
           <div>Put <b>${esc(a.name||'this adder')}</b> on the quote automatically when <select data-a="${i}" data-r="when" aria-label="All or any"><option value="all"${r.when!=='any'?' selected':''}>all</option><option value="any"${r.when==='any'?' selected':''}>any</option></select> of these are true:</div>
           ${r.conds.map((c,j)=>{const d=pRF(c.f)||PRF.fields[0],ops=PRF.ops[d.type]||['is','not'],os=pROpts(d,ch,c.op),own=pBoxes();
@@ -696,8 +763,79 @@ $('pmain').addEventListener('click',async e=>{const t=e.target;
     if(add.length>40&&!confirm(`Add ${add.length} configurations?`))return;PROWS.push(...add);pDirty(true);prDraw();toast(`Added ${add.length} configuration${add.length===1?'':'s'}`);return}
   if(t.id==='prsave'){if(!PDIRTY||PSAVING)return;PSAVING=true;t.disabled=true;
     const out=PROWS.map(c=>({...c,name:String(c.name||'').trim()||pAuto(c)})),adders=PADD.filter(a=>String(a.name||'').trim()||String(a.price??'').trim()).map(a=>{const r=a.rule&&{...a.rule,conds:a.rule.conds.filter(c=>c.v!==''||c.op==='filled'||c.op==='empty')};const o={...a};if(r&&r.conds.length)o.rule=r;else delete o.rule;return o});
-    try{const r=await call('PUT','/api/pricing',{k:PCUR,configs:out,adders,base:PR[PCUR]||P0});if(r.configs.length||r.adders.length)PR[PCUR]=r;else delete PR[PCUR];pLoad();pDirty(false);prList();prDraw();toast('Pricing saved')}
+    try{const r=await call('PUT','/api/pricing',{k:PCUR,list:PLIST,configs:out,adders,base:PR[PCUR]||P0});pSetAll(r.all);pLoad();pDirty(false);prList();prDraw();toast(r.shared&&r.shared.length?`Saved. Also updated the shared adder ${r.shared.join(', ')}.`:'Pricing saved')}
     catch(err){showMsg($('prmsg'),'err',esc(err.message));t.disabled=false}finally{PSAVING=false}}});
+
+/* price lists: now / next, Excel, bulk changes, shared adders */
+const pSetAll=all=>{if(PLIST==='next'&&PRALL.next)PRALL.next.prices=all;else PRALL.now=all;PR=all};
+const pShared=id=>Object.entries(PR).filter(([k,e])=>k!==PCUR&&e.adders.some(a=>a.id===id)).length;
+const pFmtDay=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+function pBar(){const nx=PRALL.next;
+  $('pbar').innerHTML=`<div class="pbseg" role="group" aria-label="Which price list">
+      <button type="button" data-plist="now" aria-pressed="${PLIST==='now'}">Prices now</button>
+      ${nx?`<button type="button" data-plist="next" aria-pressed="${PLIST==='next'}">Next price list <span class="u">from ${esc(pFmtDay(nx.effective))}</span></button>`:''}</div>
+    ${nx?(PLIST==='next'?`<span class="pbnote">${nx.note?esc(nx.note)+' · ':''}Takes over by itself on ${esc(pFmtDay(nx.effective))}.</span>
+      <button type="button" class="btn" data-pnext="edit">Change date</button><button type="button" class="btn" data-pnext="now">Start using it now</button><button type="button" class="btn danger" data-pnext="drop">Discard</button>`:'')
+      :`<button type="button" class="btn" data-pnext="new">Prepare a next price list…</button>`}
+    <span style="flex:1"></span>
+    <a class="btn" id="pxdl" href="/api/pricing/export.xlsx?list=${PLIST}" download>Download Excel</a>
+    <label class="btn" for="pxup" style="cursor:pointer">Upload Excel…</label><input type="file" id="pxup" accept=".xlsx,.csv" hidden>
+    <button type="button" class="btn" id="pbulk">Change prices in bulk…</button>`;
+  $('t-pricing').classList.toggle('pnext',PLIST==='next')}
+$('pbar').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.plist&&t.dataset.plist!==PLIST){if(PDIRTY&&!confirm('Discard your unsaved pricing changes?'))return;PLIST=t.dataset.plist;PR=PLIST==='next'?PRALL.next.prices:PRALL.now;pDirty(false);if(PCUR)pLoad();pBar();prList();prDraw();return}
+  const a=t.dataset.pnext;if(!a)return;
+  if(a==='new'||a==='edit'){$('pndt').textContent=a==='new'?'Prepare a next price list':'Next price list';$('pndgo').textContent=a==='new'?'Start next price list':'Save';
+    const tm=new Date(Date.now()+864e5);$('pndd').min=tm.toLocaleDateString('en-CA');$('pndd').value=a==='edit'?PRALL.next.effective:'';$('pndn').value=a==='edit'?PRALL.next.note||'':'';$('pndl').hidden=a==='edit';$('pnderr').hidden=true;$('pnd').dataset.mode=a;$('pnd').showModal();return}
+  if(a==='now'&&!confirm(`Replace today’s prices with the next price list now, instead of on ${pFmtDay(PRALL.next.effective)}?`))return;
+  if(a==='drop'&&!confirm('Throw away the next price list and every change made in it?'))return;
+  try{PRALL=await call(a==='drop'?'DELETE':'POST','/api/pricing/next',a==='now'?{startNow:true}:undefined);PLIST='now';PR=PRALL.now;pDirty(false);if(PCUR)pLoad();pBar();prList();prDraw();toast(a==='drop'?'Next price list discarded':'The next price list is now in use')}catch(err){toast(err.message)}});
+$('pndcancel').onclick=()=>$('pnd').close();
+$('pndf').onsubmit=async e=>{e.preventDefault();const mode=$('pnd').dataset.mode;
+  try{PRALL=await call(mode==='new'?'POST':'PUT','/api/pricing/next',{effective:$('pndd').value,note:$('pndn').value});$('pnd').close();PLIST='next';PR=PRALL.next.prices;pDirty(false);if(PCUR)pLoad();pBar();prList();prDraw();toast(mode==='new'?'Next price list started: you’re editing it now':'Saved')}
+  catch(err){$('pnderr').textContent=err.message;$('pnderr').hidden=false}};
+// Excel upload: preview first
+let PIMP=null;
+$('pbar').addEventListener('change',e=>{if(e.target.id!=='pxup'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
+  if(f.size>10*1024*1024)return toast('That file is over 10 MB');const rd=new FileReader();rd.onload=async()=>{PIMP={name:f.name,data:String(rd.result).split(',')[1]};await pImp(false)};rd.readAsDataURL(f)});
+const pChgTable=(chs,max=400)=>chs.length?`<div class="prwrap" style="max-height:46vh"><table class="prt"><thead><tr><th>Burner</th><th>Line</th><th>Name</th><th style="text-align:right">Was</th><th style="text-align:right">Now</th></tr></thead><tbody>${chs.slice(0,max).map(c=>`<tr><td>${esc(c.burner)}</td><td>${esc(c.kind)}</td><td>${esc(c.name)}${c.added?' <span class="pnew">new</span>':''}${c.what?` <span class="u">(${esc(c.what)} changed)</span>`:''}${c.dup?' <span class="u">(shared, same change)</span>':''}</td><td class="pn">${c.from!=null?pMoney(c.from):'–'}</td><td class="pn"><b>${c.to!=null?pMoney(c.to):'–'}</b>${c.from!=null&&c.to!=null&&c.from?` <span class="u">${(c.to>=c.from?'+':'')+((c.to-c.from)/Math.abs(c.from)*100).toFixed(1)}%</span>`:''}</td></tr>`).join('')}</tbody></table></div>${chs.length>max?`<p class="u">…and ${chs.length-max} more.</p>`:''}`:'';
+async function pImp(apply){if(!PIMP)return;$('pidgo').disabled=true;$('piderr').hidden=true;if(!apply){$('pidout').innerHTML='<p class="u">Reading the file…</p>';$('pid').showModal()}
+  try{const r=await call('POST','/api/pricing/import',{list:PLIST,name:PIMP.name,data:PIMP.data,apply});
+    if(apply){pSetAll(r.all);$('pid').close();PIMP=null;if(PCUR&&!PDIRTY)pLoad();prList();prDraw();toast(`Prices updated from ${r.changes.length} change${r.changes.length===1?'':'s'} in the sheet`);return}
+    $('pidl').textContent=`${PIMP.name} → ${PLIST==='next'?'next price list (from '+pFmtDay(PRALL.next.effective)+')':'prices now'}. Rows not in the sheet are left as they are; nothing is deleted.`;
+    $('pidout').innerHTML=(r.errors.length?`<div class="msg err"><b>Fix these in the sheet and upload it again:</b><ul style="margin:6px 0 0;padding-left:18px">${r.errors.slice(0,30).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${r.errors.length>30?`…and ${r.errors.length-30} more`:''}</div>`:'')
+      +(r.changes.length?`<p style="margin:0"><b>${r.changes.length} change${r.changes.length===1?'':'s'}</b></p>${pChgTable(r.changes)}`:(!r.errors.length?'<p>The sheet matches the current prices: nothing to change.</p>':''));
+    $('pidgo').disabled=!!r.errors.length||!r.changes.length;if(PDIRTY)$('pidl').textContent+=' Your unsaved edits on the open burner are kept on screen; save or undo them after.'}
+  catch(err){$('pidout').innerHTML='';$('piderr').textContent=err.message;$('piderr').hidden=false}}
+$('pidgo').onclick=()=>pImp(true);$('pidcancel').onclick=()=>{$('pid').close();PIMP=null};
+// bulk change
+let PBK=null;
+const pbKeys=()=>{const w=$('pbwho').value,fu=$('pbfuel').value,q=$('pq').value.trim().toLowerCase(),br=$('pbr').value;
+  return list.filter(b=>(!fu||b.fuel===fu)&&(w==='one'?keyOf(b)===PCUR:w==='all'?true:(!br||b.brand===br)&&(!q||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(q)))&&PR[keyOf(b)]).map(keyOf)};
+$('pbar').addEventListener('click',e=>{if(e.target.id!=='pbulk')return;if(PDIRTY)return toast('Save or undo the changes on the open burner first');
+  $('pbwho').querySelector('[value=one]').disabled=!PCUR;if(!PCUR&&$('pbwho').value==='one')$('pbwho').value='shown';
+  $('pbdl').textContent=PLIST==='next'?`Next price list (from ${pFmtDay(PRALL.next.effective)})`:'Prices now';$('pbout').innerHTML='';$('pbsum').textContent='';$('pberr').hidden=true;$('pbgo').disabled=true;PBK=null;$('pbd').showModal();$('pbval').focus()});
+const pbBody=apply=>({list:PLIST,keys:pbKeys(),what:$('pbwhat').value,mode:$('pbmode').value,value:$('pbval').value.replace(/[%$\s]/g,''),round:+$('pbrnd').value,apply});
+['pbwho','pbfuel','pbwhat','pbval','pbmode','pbrnd'].forEach(id=>$(id).addEventListener('input',()=>{$('pbgo').disabled=true;PBK=null}));
+$('pbprev').onclick=async()=>{$('pberr').hidden=true;const b=pbBody(false);if(!b.keys.length){$('pbout').innerHTML='<p class="u">No burners with prices match those choices.</p>';return}
+  try{const r=await call('POST','/api/pricing/bulk',b);PBK=b;$('pbsum').textContent=`${r.changes.length} price${r.changes.length===1?'':'s'} on ${b.keys.length} burner${b.keys.length===1?'':'s'}`;
+    $('pbout').innerHTML=r.changes.length?pChgTable(r.changes):'<p class="u">Nothing would change.</p>';$('pbgo').disabled=!r.changes.length}
+  catch(err){$('pbout').innerHTML='';$('pberr').textContent=err.message;$('pberr').hidden=false}};
+$('pbgo').onclick=async()=>{if(!PBK)return;$('pbgo').disabled=true;try{const r=await call('POST','/api/pricing/bulk',{...PBK,apply:true});pSetAll(r.all);$('pbd').close();if(PCUR)pLoad();prList();prDraw();toast(`${r.changes.length} price${r.changes.length===1?'':'s'} changed`)}
+  catch(err){$('pberr').textContent=err.message;$('pberr').hidden=false;$('pbgo').disabled=false}};
+$('pbcancel').onclick=()=>$('pbd').close();
+// share an adder
+let PSA=null,PSON=null;
+function psList(){const q=$('psq').value.trim().toLowerCase();
+  $('psl').innerHTML=list.filter(b=>keyOf(b)!==PCUR&&(!q||(b.brand+' '+b.name).toLowerCase().includes(q))).sort((a,b)=>(a.brand+a.name).localeCompare(b.brand+b.name))
+    .map(b=>{const k=keyOf(b),has=(PR[k]||P0).adders.some(a=>a.id===PSA.id);return`<label class="chk"><input type="checkbox" value="${esc(k)}"${PSON.has(k)?' checked':''}> ${esc(b.brand)} <b>${esc(b.name)}</b>${has?' <span class="u">(has it)</span>':''}</label>`}).join('')}
+$('padd').addEventListener('click',e=>{const t=e.target.closest('[data-ashare]');if(!t)return;if(PDIRTY)return toast('Save your changes first, then share the adder');
+  PSA=PADD[+t.dataset.ashare];PSON=new Set(Object.entries(PR).filter(([k,x])=>k!==PCUR&&x.adders.some(a=>a.id===PSA.id)).map(([k])=>k));
+  $('psdt').textContent=`Use “${PSA.name}” on other burners`;$('psq').value='';$('pserr').hidden=true;psList();$('psd').showModal()});
+$('psq').oninput=psList;$('psl').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;if(c.checked)PSON.add(c.value);else PSON.delete(c.value)});
+$('pscancel').onclick=()=>$('psd').close();
+$('psgo').onclick=async()=>{try{const r=await call('POST','/api/pricing/share',{list:PLIST,adder:PSA,keys:[PCUR,...PSON]});pSetAll(r.all);$('psd').close();pLoad();prList();prDraw();
+  toast(r.add||r.up||r.rm?`“${PSA.name}”: ${[r.add&&`added to ${r.add}`,r.up&&`updated on ${r.up}`,r.rm&&`removed from ${r.rm}`].filter(Boolean).join(', ')}`:'Nothing to change')}catch(err){$('pserr').textContent=err.message;$('pserr').hidden=false}};
 
 /* ---------- firing ranges ---------- */
 let RG=[],RGO=new Set();
@@ -1125,9 +1263,9 @@ $('pfile').onchange=async()=>{const file=$('pfile').files[0];if(!file)return;
   catch(err){showMsg($('fmsg'),'err',esc(err.message))}$('pfile').value=''};
 
 /* ---------- history ---------- */
-$('actlist').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;pendingRestore=b.dataset.id;$('hct').textContent=`Put the list back to just before “${b.dataset.a}”? Later changes will be undone too.`;$('hc').hidden=false};
+$('actlist').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;pendingRestore=b.dataset.id;$('hct').textContent=/^p-/.test(b.dataset.id)?`Put every price back to just before “${b.dataset.a}”? Later price changes will be undone too.`:`Put the list back to just before “${b.dataset.a}”? Later changes will be undone too.`;$('hc').hidden=false};
 $('hn').onclick=()=>{$('hc').hidden=true;pendingRestore=null};
-$('hy').onclick=async()=>{try{await call('POST','/api/restore',{id:pendingRestore});$('hc').hidden=true;toast('Restored.');loadAct();loadBurners()}catch(err){toast(err.message)}};
+$('hy').onclick=async()=>{try{await call('POST','/api/restore',{id:pendingRestore});$('hc').hidden=true;toast('Restored.');loadAct();if(/^p-/.test(pendingRestore)){PDIRTY=false;loadPricing()}else loadBurners()}catch(err){toast(err.message)}};
 $('loc').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Downloading photos…';
   try{const r=await call('POST','/api/photos/localize',{});toast(r.stored?`Stored ${r.stored} photo(s) on the server`+(r.failed.length?`; ${r.failed.length} failed`:''):r.failed.length?`${r.failed.length} photo(s) could not be downloaded`:'All photos are already on the server');
     $('locmsg').hidden=true;if(r.failed.length)showMsg($('locmsg'),'err','Could not download photos for: '+esc(r.failed.join(', '))+'. Upload them by hand in the burner editor.');loadHistory();loadBurners()}
@@ -1222,7 +1360,11 @@ $('xmlist').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)r
   try{await call('DELETE','/api/xref/misses',{k:m.k});loadMisses()}catch(err){toast(err.message)}};
 
 /* ---------- settings ---------- */
-function showSettings(s){$('sf').elements.rfqTo.value=s.rfqTo;$('sf').elements.followUpDays.value=s.followUpDays;$('sf').elements.stepDownWarn.checked=s.stepDownWarn;
+const plvRow=(l={})=>{const d=document.createElement('div');d.className='row plv';d.dataset.id=l.id||'';d.style.cssText='gap:6px;flex-wrap:nowrap';
+  d.innerHTML=`<input type="text" class="plvn" maxlength="40" placeholder="Name, e.g. Contractor" value="${esc(l.name||'')}" aria-label="Price level name" style="flex:1;min-width:0"><span class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><input type="text" class="plvp" inputmode="decimal" value="${l.pct??''}" placeholder="0" aria-label="Discount percent" style="width:72px;text-align:right">%  off</span><button type="button" class="del" title="Remove">✕</button>`;$('plvls').append(d);return d};
+$('plvadd').onclick=()=>plvRow().querySelector('input').focus();
+$('plvls').addEventListener('click',e=>{if(e.target.classList.contains('del'))e.target.closest('.plv').remove()});
+function showSettings(s){$('sf').elements.rfqTo.value=s.rfqTo;$('sf').elements.quoteDays.value=s.quoteDays;$('sf').elements.quoteTerms.value=s.quoteTerms||'';$('plvls').innerHTML='';(s.priceLevels||[]).forEach(plvRow);$('sf').elements.followUpDays.value=s.followUpDays;$('sf').elements.stepDownWarn.checked=s.stepDownWarn;
   $('btz').textContent=s.tz||'server time';$('bkeep').textContent=s.backupKeep;
   $('bstat').innerHTML=s.lastBackup?`Last backup: <b>${esc(new Date(s.lastBackup.at).toLocaleString())}</b> (${esc(s.lastBackup.why)})`+(s.backups.length?`<br>Newest copies: ${s.backups.map(esc).join(', ')}`:''):'No backup yet. The first one runs at 1:00 a.m., or click Back up now.';$('envto').textContent=s.envRfqTo?` (currently ${s.envRfqTo})`:' (not set)';
   $('mailstat').innerHTML=s.mail?`Email server: <b>set up</b> – sending through ${esc(s.smtpHost)} as ${esc(s.smtpFrom)}. RFQs go to <b>${esc(s.effective||'(no default – reps must type an address)')}</b>.`:'Email server: <b>not set up yet</b>. Add the SMTP variables to the container (see README) before reps can email RFQs.'}
@@ -1330,7 +1472,7 @@ $('spf').onsubmit=async e=>{e.preventDefault();const v=SPR.cols.map((_,i)=>{cons
 $('spdel').onclick=async()=>{const b=$('spdel');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.armed;b.textContent='Delete this spec'},4000);return}
   try{await call('DELETE','/api/specs/row',{guide:$('sprb').value,id:SPED});toast('Spec deleted');SPED=null;$('spf').hidden=true;await loadSpecs()}catch(err){showMsg($('spfmsg'),'err',esc(err.message))}};
 $('sf').onsubmit=async e=>{e.preventDefault();$('smsg').hidden=true;
-  try{const s=await call('PUT','/api/settings',{rfqTo:e.target.elements.rfqTo.value,followUpDays:Number(e.target.elements.followUpDays.value||0),stepDownWarn:e.target.elements.stepDownWarn.checked});showSettings(s);toast('Settings saved')}catch(err){showMsg($('smsg'),'err',esc(err.message))}};
+  try{const s=await call('PUT','/api/settings',{rfqTo:e.target.elements.rfqTo.value,followUpDays:Number(e.target.elements.followUpDays.value||0),stepDownWarn:e.target.elements.stepDownWarn.checked,quoteDays:Number(e.target.elements.quoteDays.value||0),quoteTerms:e.target.elements.quoteTerms.value,priceLevels:[...$('plvls').children].map(d=>({id:d.dataset.id,name:d.querySelector('.plvn').value,pct:d.querySelector('.plvp').value}))});showSettings(s);toast('Settings saved')}catch(err){showMsg($('smsg'),'err',esc(err.message))}};
 
 $('bnow').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Backing up…';
   try{await call('POST','/api/backup',{});await loadSettings();toast('Backup saved')}catch(err){showMsg($('smsg'),'err',esc(err.message))}finally{b.disabled=false;b.textContent='Back up now'}};

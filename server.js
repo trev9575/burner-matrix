@@ -14,6 +14,7 @@ const Push = require('./lib/push.js');
 const Specs = require('./lib/specs.js');
 const Manuals = require('./lib/manuals.js');
 const Pricing = require('./lib/pricing.js');
+const XRead = require('./lib/xlsxread.js');
 
 const PORT = +process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || '/data';
@@ -27,6 +28,11 @@ const RFQ_TO_ENV = process.env.RFQ_TO || '';   // fallback default "send to" add
 // Admin settings (Admin → Settings) override the container variables
 const getSettings = () => readJSON(F.settings, {});
 const rfqTo = () => { const s = getSettings(); return typeof s.rfqTo === 'string' && s.rfqTo.trim() ? s.rfqTo : RFQ_TO_ENV; };
+// quotes: how long a quote stays good, the terms printed on the quote PDF, and customer price levels (discount off list)
+const quoteDays = () => { const d = getSettings().quoteDays; return Number.isInteger(d) && d >= 0 && d <= 365 ? d : 30; }; // 0 = quotes don't expire
+const quoteTerms = () => String(getSettings().quoteTerms || '');
+const priceLevels = () => { const l = getSettings().priceLevels; return Array.isArray(l) ? l.filter(x => x && x.id && x.name && typeof x.pct === 'number') : []; };
+const addDays = (n, d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 const followUpDays = () => { const d = getSettings().followUpDays; return Number.isInteger(d) && d >= 0 && d <= 90 ? d : 7; }; // 0 = off
 const stepDownWarn = () => getSettings().stepDownWarn !== false; // default on
 const LOST_REASONS = ['Price', 'Lead time', 'Went with a competitor', 'Job cancelled / on hold', 'Technical fit', 'No response', 'Other'];
@@ -56,6 +62,7 @@ const F = {
 
 // ---------- storage ----------
 fs.mkdirSync(F.history, { recursive: true });
+const PHIST = path.join(DATA, 'pricing-history'); fs.mkdirSync(PHIST, { recursive: true }); // price-list snapshots for History / Undo
 fs.mkdirSync(F.quotes, { recursive: true });
 fs.mkdirSync(F.photos, { recursive: true });
 fs.mkdirSync(F.rfqs, { recursive: true });
@@ -393,9 +400,31 @@ function cleanRanges(list) {
   return { list: out };
 }
 // burner pricing (admin only): { "<brand>|<name>": [configuration, ...] }, see lib/pricing.js
-const getPricing = () => { const o = readJSON(F.pricing, {}), out = {};
-  if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) out[k] = Pricing.entry(v); // { configs, adders }
-  return out; };
+// pricing.json: { v: 2, now: { "<brand>|<name>": { configs, adders } }, next: { effective: 'YYYY-MM-DD', note, by, at, prices } | null }
+// (older files were just the "now" map). "next" is a price list prepared ahead of time; it replaces "now" on its start date.
+const dayStr = d => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in the server's time zone
+const normMap = o => { const out = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) out[k] = Pricing.entry(v); return out; };
+const toPF = o => o && o.v === 2 ? { v: 2, now: normMap(o.now),
+  next: o.next && typeof o.next === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(o.next.effective || '')) ? { effective: o.next.effective, note: String(o.next.note || '').slice(0, 300), by: o.next.by || '', at: o.next.at || '', prices: normMap(o.next.prices) } : null }
+  : { v: 2, now: normMap(o), next: null };
+let LAST_PHIST = null; // the snapshot the last savePF made, for the activity entry
+const savePF = (pf, who, action) => { // every price change keeps a copy of the file as it was before, so History can undo it
+  const stamp = new Date().toISOString(), id = 'p-' + stamp.replace(/[:.]/g, '-');
+  fs.writeFileSync(path.join(PHIST, id + '.json'), JSON.stringify({ at: stamp, by: who, action, pricing: readJSON(F.pricing, {}) }));
+  LAST_PHIST = id; writeJSON(F.pricing, pf);
+  const hs = fs.readdirSync(PHIST).filter(f => f.endsWith('.json')).sort(); hs.slice(0, Math.max(0, hs.length - HISTORY_KEEP)).forEach(f => fs.unlinkSync(path.join(PHIST, f)));
+};
+const readPF = () => { // switches to the next price list once its start date has come
+  const pf = toPF(readJSON(F.pricing, {}));
+  if (pf.next && pf.next.effective <= dayStr(new Date())) {
+    const t = `Price list starting ${pf.next.effective} took effect${pf.next.note ? ' (' + pf.next.note + ')' : ''}`;
+    savePF({ v: 2, now: pf.next.prices, next: null }, 'system', t); logAct('system', t, LAST_PHIST); return toPF(readJSON(F.pricing, {}));
+  }
+  return pf;
+};
+const getPricing = () => readPF().now;
+const listOf = (pf, which) => which === 'next' ? (pf.next ? pf.next.prices : null) : pf.now;
+const listName = (pf, which) => which === 'next' && pf.next ? `next price list (from ${pf.next.effective})` : 'prices';
 const getXref = () => { const l = readJSON(F.xref, []); return Array.isArray(l) ? l.filter(x => x && x.id && x.brand && x.model && Array.isArray(x.to)) : []; };
 const cleanXref = b => {
   const str = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -442,7 +471,7 @@ const limitedRfq = r => ({ id: '', no: r.no, date: r.date, by: r.by, byFull: r.b
 const isDraft = r => !(r.sends || []).length && !r.status && !r.quote;
 const canSee = (me, r) => !!r && (r.by === me.name || (me.role !== 'rep' && !(me.role === 'quoter' && isDraft(r))));
 const hiddenDraft = (me, r) => me.role === 'quoter' && r.by !== me.name && isDraft(r);
-const quoteInfo = q => q ? { no: q.no || '', value: typeof q.value === 'number' ? q.value : null, note: q.note || '', at: q.at, by: q.by, byFull: q.byFull || q.by, file: !!q.file, fname: q.fname || '' } : null;
+const quoteInfo = q => q ? { no: q.no || '', value: typeof q.value === 'number' ? q.value : null, note: q.note || '', at: q.at, by: q.by, byFull: q.byFull || q.by, file: !!q.file, fname: q.fname || '', made: !!q.made, validUntil: q.validUntil || '', lines: q.lines || null } : null;
 // quote turnaround: first time the RFQ was emailed -> first quote the office attached (later replacements don't count)
 const turnaround = r => { const s = ((r.sends || [])[0] || {}).at || ''; if (!s) return { firstSent: '', firstQuoted: '', quotedBy: '' };
   const q = (r.quoteLog || []).find(x => !x.removed && x.at >= s) || (r.quote && r.quote.at >= s ? { at: r.quote.at, by: r.quote.by } : null);
@@ -488,6 +517,50 @@ const rfqText = r => {
   L.push('', 'The full RFQ specification sheet is attached as a PDF.');
   return L.join('\n');
 };
+// line items saved with a quote (from the admins' price panel); totals are worked out again here
+function cleanQuoteLines(l) {
+  if (!l || typeof l !== 'object') return null;
+  const mon = v => { const n = Number(v); return isFinite(n) && Math.abs(n) < 1e9 ? Math.round(n * 100) / 100 : null; }, txt = (x, n) => String(x ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+  const items = (Array.isArray(l.items) ? l.items : []).slice(0, 40).map(x => ({ kind: x && x.kind === 'adder' ? 'adder' : 'config', name: txt(x && x.name, 160), price: mon(x && x.price) })).filter(x => x.name && x.price !== null);
+  if (!items.length) return null;
+  const subtotal = Math.round(items.reduce((t, x) => t + x.price, 0) * 100) / 100, pct = Math.min(90, Math.max(0, mon(l.pct) || 0)), discount = Math.round(subtotal * pct) / 100;
+  return { items, subtotal, ...(pct ? { level: txt(l.level, 40) || 'Discount', pct, discount } : {}), total: Math.round((subtotal - (pct ? discount : 0)) * 100) / 100 };
+}
+// the printable quote: header, customer, line items, total, good-until date, terms
+function quoteSheet(r, q) {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const $m = n => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const d = x => x ? new Date(String(x).length === 10 ? x + 'T12:00:00' : x).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+  const f = r.fields || {}, brand = r.burner.brand, logo = /wayne/i.test(brand) ? 'wayne' : 'beckett', by = users.find(u => u.name === q.by) || {};
+  const L = q.lines, items = L ? L.items : [{ kind: 'config', name: `${brand} ${r.burner.name} burner, as specified on RFQ ${r.no}`, price: q.value }];
+  const total = q.value != null ? q.value : L ? L.total : null, diff = L && q.value != null && Math.abs(L.total - q.value) >= 0.01;
+  const spec = [f['q-v'], f['q-m'], f['q-tube'] && 'Air tube ' + f['q-tube'], f['q-ctlw'] || f['q-ctl']].filter(Boolean).map(x => String(x).replace(/\s*\(std\)\s*$/, ''));
+  const terms = quoteTerms();
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Quote ${e(q.no || r.no)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>@page{size:letter;margin:16mm 15mm}*{box-sizing:border-box}body{font:10.5pt/1.45 'IBM Plex Sans',Arial,sans-serif;color:#1f2328;margin:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #c8102e;padding-bottom:12px}.top img{height:42px}
+h1{font-size:20pt;font-weight:600;margin:0;letter-spacing:.01em;text-align:right}.meta{text-align:right;color:#5c6670;margin-top:4px}.meta b{color:#1f2328;font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:18px 0}.lab{font-size:8.5pt;color:#5c6670;font-weight:500;margin-bottom:3px}
+table{width:100%;border-collapse:collapse;margin-top:6px}th{font-size:8.5pt;font-weight:500;color:#5c6670;text-align:left;border-bottom:1px solid #c4cad1;padding:6px 0}
+td{padding:7px 0;border-bottom:1px solid #e6e9ec;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap;padding-left:16px}tr.sub td{color:#5c6670}
+tr.tot td{border-bottom:0;border-top:2px solid #1f2328;font-size:13pt;font-weight:600;padding-top:9px}.ad{padding-left:14px;color:#3a4148}
+.note{margin-top:16px;white-space:pre-wrap}.terms{margin-top:22px;font-size:8.5pt;color:#5c6670;white-space:pre-wrap;border-top:1px solid #dde1e5;padding-top:10px}
+.valid{margin-top:14px;font-weight:500}.foot{margin-top:22px;font-size:9pt;color:#5c6670}</style></head><body>
+<div class="top"><img src="/logos/${logo}.png" alt="${e(brand)}"><div><h1>Quotation</h1><div class="meta">${q.no ? `Quote <b>${e(q.no)}</b><br>` : ''}RFQ <b>${e(r.no)}</b><br>Date <b>${e(d(q.at))}</b></div></div></div>
+<div class="two"><div><div class="lab">Prepared for</div><b>${e(f['q-co'] || '—')}</b>${f['q-ct'] ? '<br>Attn: ' + e(f['q-ct']) : ''}${f['q-addr'] ? '<br>' + e(f['q-addr']) : ''}${f['q-em'] ? '<br>' + e(f['q-em']) : ''}${f['q-ph'] ? '<br>' + e(f['q-ph']) : ''}</div>
+<div><div class="lab">Burner</div><b>${e(brand)} ${e(r.burner.name)}</b>${spec.length ? '<br>' + e(spec.join(' · ')) : ''}${f['q-app'] ? '<br>Application: ' + e(f['q-app']) : ''}${f['q-po'] ? '<br>Customer ref: ' + e(f['q-po']) : ''}</div></div>
+<table><thead><tr><th>Description</th><th class="n">Amount</th></tr></thead><tbody>
+${items.map(x => `<tr><td${x.kind === 'adder' ? ' class="ad"' : ''}>${e(x.name)}</td><td class="n">${x.price != null ? (x.price < 0 ? '−' + $m(-x.price) : $m(x.price)) : ''}</td></tr>`).join('')}
+${L && L.pct ? `<tr class="sub"><td>Subtotal</td><td class="n">${$m(L.subtotal)}</td></tr><tr class="sub"><td>${e(L.level)} pricing (${L.pct}% off)</td><td class="n">−${$m(L.discount)}</td></tr>` : ''}
+${diff ? `<tr class="sub"><td>Adjustment</td><td class="n">${q.value - L.total < 0 ? '−' : ''}${$m(Math.abs(q.value - L.total))}</td></tr>` : ''}
+${total != null ? `<tr class="tot"><td>Total</td><td class="n">${$m(total)}</td></tr>` : ''}</tbody></table>
+${q.validUntil ? `<div class="valid">This quote is good until ${e(d(q.validUntil))}.</div>` : ''}
+${q.note ? `<div class="note">${e(q.note)}</div>` : ''}
+${terms ? `<div class="terms">${e(terms)}</div>` : ''}
+<div class="foot">Quoted by ${e(q.byFull || q.by)}${by.email ? ' · ' + e(by.email) : ''}</div>
+</body></html>`;
+}
 const rfqPdf = (r, me) => renderPDF({
   url: `http://127.0.0.1:${PORT}/?rfq=${r.id}&pdf=1`,
   cookie: { name: 'bm_s', value: makeToken(me.name, me.ver || 0, 120e3) },
@@ -515,6 +588,16 @@ function dataCheck() {
   const xs = getXref();
   add('Cross-reference', 'error', 'Points at a burner that’s no longer in the matrix', xs.filter(x => x.to.some(k => !keys.has(k))).map(x => `${x.brand} ${x.model} → ${x.to.filter(k => !keys.has(k)).join(', ')}`), 'Edit the entry in the Cross-reference tab.');
   if (MANUALS.load().lastRun) add('Burners', 'warn', 'No manual on file', MANUALS.coverage(list).filter(c => !c.manuals.length && c.set !== 'none').map(c => `${c.brand} ${c.name}`), 'Settings → Burner manuals → Matrix burners: pick its manual, or “No manual” if there isn’t one. (Matched by model name from the Beckett and Wayne manual lists.)');
+  { // prices (shown to admins only)
+    const pf = readPF(), pr = pf.now, byK = new Map(list.map(b => [keyOf(b), b])), yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
+    add('Pricing', 'warn', 'No prices', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
+    add('Pricing', 'warn', 'Configuration without a price', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the price in the Pricing tab.');
+    add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set(((b && b.rfqForm && b.rfqForm.extra) || []).map(x => x.id));
+      return e.adders.filter(a => a.rule && a.rule.conds.some(c => /^q-x/.test(c.f) && !ids.has(c.f))).map(a => `${b ? nm(b) : k}: ${a.name}`); }), 'Open the adder’s rule in the Pricing tab and pick another condition; the missing one never matches.');
+    add('Pricing', 'error', 'Prices for a burner that’s no longer in the matrix', Object.keys(pr).filter(k => !byK.has(k)), 'These prices are never used. Re-add the burner, or ignore this.');
+    add('Pricing', 'info', 'Prices not changed in over a year', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.at && e.at < yearAgo).map(([k, e]) => `${nm(byK.get(k))} (last changed ${e.at.slice(0, 10)})`), 'Check them against the current price sheet.');
+    if (pf.next) add('Pricing', 'info', `Next price list starts ${pf.next.effective}`, [`${Object.keys(pf.next.prices).length} burners priced${pf.next.note ? ' · ' + pf.next.note : ''}`], 'It takes over by itself on that date. Edit it in the Pricing tab (Next price list).');
+  }
   add('Firing ranges', 'warn', 'Lists a burner that’s no longer in the matrix', getRanges().flatMap(r => r.burners.filter(x => !keys.has(x.k)).map(x => `${r.name} → ${x.k}`)), 'Open the range in the Firing ranges tab and save it, which drops the missing burner.');
   add('Cross-reference', 'warn', 'No replacement picked (and not marked “no current replacement”)', xs.filter(x => !x.to.length && !x.none).map(x => `${x.brand} ${x.model}`), 'Pick a replacement or tick “No current replacement”.');
   for (const set of SPECS.sets()) {
@@ -552,6 +635,9 @@ function dataCheck() {
   // ----- RFQs -----
   const rf = allRfqs(), day = 864e5, now = Date.now(), rno = x => `${x.no}${x.fields['q-co'] ? ' – ' + x.fields['q-co'] : ''}`;
   const lastSend = x => (x.sends || []).slice(-1)[0];
+  { const today = new Date().toLocaleDateString('en-CA'), soon = addDays(7), open = rf.filter(x => x.quote && x.quote.validUntil && !x.archived && x.status !== 'won' && x.status !== 'lost');
+    add('RFQs', 'info', 'Quotes that expired with no answer', open.filter(x => x.quote.validUntil < today).map(x => `${rno(x)} (expired ${x.quote.validUntil})`), 'Follow up with the customer, or open the RFQ and re-quote it at today’s prices.');
+    add('RFQs', 'info', 'Quotes expiring in the next 7 days', open.filter(x => x.quote.validUntil >= today && x.quote.validUntil <= soon).map(x => `${rno(x)} (good until ${x.quote.validUntil})`), 'A good time to follow up.'); }
   add('RFQs', 'warn', 'Emailed over a week ago and still no quote', rf.filter(x => lastSend(x) && !x.quote && !x.status && !x.archived && now - Date.parse(lastSend(x).at) > 7 * day).map(x => `${rno(x)} (${Math.floor((now - Date.parse(lastSend(x).at)) / day)} days)`), 'Quoters: add the quote, or the rep can mark it lost if the job went away.');
   add('RFQs', 'warn', 'Someone said “I’m on it” 3+ days ago, still no quote', rf.filter(x => x.claim && !x.quote && now - Date.parse(x.claim.at) > 3 * day).map(x => `${rno(x)} – ${x.claim.byFull || x.claim.by}`), 'Check in with the quoter, or let someone else take it.');
   add('RFQs', 'info', 'Won with no dollar value', rf.filter(x => x.status === 'won' && typeof x.value !== 'number').map(rno), 'Add the value so the Jobs tab totals are right.');
@@ -598,7 +684,7 @@ async function api(req, res, url) {
 
   const me = readSession(req);
   const act = (t, h) => { if (me) req.act = { by: me.name, t, h }; }; // recorded in the activity log once the change succeeds
-  const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), lostReasons: LOST_REASONS });
+  const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), lostReasons: LOST_REASONS, quoteDays: quoteDays() });
   if (p === '/api/me') return me ? send(res, 200, meInfo(me)) : send(res, 401, { error: 'Not signed in', setup: users.length > 0 });
   if (!me) return send(res, 401, { error: 'Not signed in' });
 
@@ -687,6 +773,7 @@ async function api(req, res, url) {
       c.contacts = [...sc.contacts.map(x => { const r = c.contacts.find(y => y.name.toLowerCase() === x.name.toLowerCase()) || {}; return { name: x.name, phone: x.phone || r.phone || '', email: x.email || r.email || '' }; }),
         // RFQ contacts someone removed stay hidden unless an RFQ made after the removal uses them again
         ...c.contacts.filter(x => !names.has(x.name.toLowerCase()) && !(hid[x.name.toLowerCase()] && String(x.at) <= hid[x.name.toLowerCase()]))];
+      if (me.role === 'admin') c.level = sc.level || '';
       Object.assign(c, { saved: true, notes: sc.notes || '', addedBy: sc.byFull || sc.by, added: sc.added, canEdit: staff || sc.by === me.name || c.mine > 0 });
     }
     const hid = getCustHidden();
@@ -696,6 +783,7 @@ async function api(req, res, url) {
   if (p === '/api/customers' && (m === 'POST' || m === 'PUT')) { // add a customer, or save/edit the details of one
     const b = (await readBody(req, 64 * 1024)) || {}, list = getCustomers();
     const v = cleanCustomer(b); if (v.error) return send(res, 422, v);
+    if (me.role === 'admin' && b.level !== undefined) { const l = String(b.level || ''); if (l && !priceLevels().some(x => x.id === l)) return send(res, 422, { error: 'Pick a price level from the list' }); v.level = l; }
     const staff = me.role !== 'rep', k = custKey(v.company), now = new Date().toISOString();
     const rfqNames = new Set(allRfqs().map(r => custKey(r.fields['q-co'])).filter(Boolean));
     if (m === 'POST') {
@@ -825,7 +913,7 @@ async function api(req, res, url) {
     }
     return send(res, 405, { error: 'Method not allowed' });
   }
-  const rm = /^\/api\/rfqs\/([a-f0-9]{12})(\/pdf|\/send|\/status|\/followup|\/quote|\/comments|\/seen|\/claim)?$/.exec(p);
+  const rm = /^\/api\/rfqs\/([a-f0-9]{12})(\/pdf|\/send|\/status|\/followup|\/quote|\/quote-sheet|\/comments|\/seen|\/claim)?$/.exec(p);
   if (rm) {
     const r = getRfq(rm[1]);
     if (!canSee(me, r)) return send(res, 404, { error: 'RFQ not found' });
@@ -882,6 +970,11 @@ async function api(req, res, url) {
       return send(res, 200, pdf, 'application/pdf', { 'Content-Disposition': `attachment; filename="${pdfName(r)}"` });
     }
     // ----- the office's quote for this RFQ (quoters and admins) -----
+    if (rm[2] === '/quote-sheet' && m === 'GET') { // the printable quote the PDF is made from (quoters, admins, and the RFQ's rep)
+      if (!canQuote(me) && r.by !== me.name) return send(res, 403, { error: 'Not your RFQ' });
+      const q = url.searchParams.get('draft') && canQuote(me) ? null : r.quote; if (!q) return send(res, 404, { error: 'No quote on this RFQ' });
+      return send(res, 200, quoteSheet(r, q), 'text/html; charset=utf-8');
+    }
     if (rm[2] === '/quote' && m === 'GET') {
       if (!r.quote || !r.quote.file) return send(res, 404, { error: 'No quote PDF on this RFQ' });
       const f = path.join(F.quotes, path.basename(r.quote.file));
@@ -905,18 +998,24 @@ async function api(req, res, url) {
         if (!isFinite(value) || value < 0 || value > 1e9) return send(res, 422, { error: 'Price must be a dollar amount' });
         value = Math.round(value * 100) / 100;
       }
+      let validUntil = '';
+      if (b.validUntil === undefined || b.validUntil === null) validUntil = quoteDays() ? addDays(quoteDays()) : '';
+      else if (String(b.validUntil).trim()) { validUntil = String(b.validUntil).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || isNaN(Date.parse(validUntil))) return send(res, 422, { error: 'Valid until must be a date' }); }
+      const lines = cleanQuoteLines(b.lines);
       let file = null, fname = '';
-      if (b.file && b.file.data) {
+      if (b.makePdf) { /* made below, once the quote is saved */ }
+      else if (b.file && b.file.data) {
         const buf = Buffer.from(String(b.file.data), 'base64');
         if (buf.length > 10 * 1024 * 1024) return send(res, 413, { error: 'The quote PDF must be 10 MB or smaller' });
         if (buf.slice(0, 5).toString() !== '%PDF-') return send(res, 422, { error: 'The quote file must be a PDF' });
         file = `${r.id}-${Date.now()}.pdf`; fname = String(b.file.name || '').replace(/[^A-Za-z0-9._ -]/g, '').slice(0, 80) || `Quote-${r.no}.pdf`;
         fs.writeFileSync(path.join(F.quotes, file), buf);
       } else if (b.keepFile && r.quote && r.quote.file) { file = r.quote.file; fname = r.quote.fname; }
-      if (!file && value === null && !qno) return send(res, 422, { error: 'Add the quote PDF, a quote number or the price.' });
+      if (b.makePdf && value === null) return send(res, 422, { error: 'Enter the price to make the quote PDF.' });
+      if (!b.makePdf && !file && value === null && !qno) return send(res, 422, { error: 'Add the quote PDF, a quote number or the price.' });
       const prev = r.quote && r.quote.file ? path.join(F.quotes, path.basename(r.quote.file)) : null; // current file, after reload
       if (prev && (!file || path.basename(prev) !== file)) fs.rmSync(prev, { force: true });
-      r.quote = { no: qno, value, note, file, fname, by: me.name, byFull: me.full || me.name, at: now };
+      r.quote = { no: qno, value, note, file, fname, by: me.name, byFull: me.full || me.name, at: now, ...(validUntil ? { validUntil } : {}), ...(lines ? { lines } : {}) };
       (r.quoteLog = r.quoteLog || []).push({ at: now, by: me.name, no: qno, value });
       if (value !== null) r.value = value;
       if (r.status !== 'won' && r.status !== 'lost') { // quoting moves it to Quoted
@@ -924,6 +1023,13 @@ async function api(req, res, url) {
         (r.statusLog = r.statusLog || []).push({ at: now, by: me.name, status: 'quoted', value: r.value });
       }
       writeJSON(rfqFile(r.id), r);
+      let pdfError = null;
+      if (b.makePdf) { // build the quote PDF from this quote and keep it as the quote file
+        try { const pdf = await renderPDF({ url: `http://127.0.0.1:${PORT}/api/rfqs/${r.id}/quote-sheet`, readyExpr: "document.readyState === 'complete' && document.fonts.status === 'loaded'", cookie: { name: 'bm_s', value: makeToken(me.name, me.ver || 0, 120e3) } });
+          file = `${r.id}-${Date.now()}.pdf`; fname = `Quote-${(qno || r.no).replace(/[^A-Za-z0-9._-]/g, '')}.pdf`; fs.writeFileSync(path.join(F.quotes, file), pdf);
+          reloadRfq(r); if (r.quote && r.quote.at === now) { r.quote.file = file; r.quote.fname = fname; r.quote.made = true; writeJSON(rfqFile(r.id), r); } }
+        catch (e) { console.error('Quote PDF:', e.message); pdfError = e.message; file = null; }
+      }
       if (r.by !== me.name) notify([r.by], { title: 'Quote ready', tag: 'q-' + r.id, url: '/?rfq=' + r.id,
         body: `RFQ ${r.no}${r.fields['q-co'] ? ' – ' + r.fields['q-co'] : ''}${value !== null ? ': $' + value.toLocaleString('en-US') : ''}${qno ? ' (' + qno + ')' : ''}` });
       let mailed = null, mailError = null;
@@ -931,14 +1037,14 @@ async function api(req, res, url) {
         const owner = users.find(u => u.name === r.by), to = [owner && owner.email, r.fields['q-repe']].filter(Mail.isEmail).slice(0, 1);
         if (to.length) {
           const lines = [`The quote for RFQ ${r.no} (${r.burner.brand} ${r.burner.name}${r.fields['q-co'] ? ', ' + r.fields['q-co'] : ''}) is ready.`, '',
-            qno ? `Quote number: ${qno}` : '', value !== null ? `Price: $${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '', note ? `Note: ${note}` : '',
+            qno ? `Quote number: ${qno}` : '', validUntil ? `Good until: ${new Date(validUntil + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : '', value !== null ? `Price: $${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '', note ? `Note: ${note}` : '',
             '', `Quoted by ${me.full || me.name}.`].filter((l, i, a) => l || (a[i - 1] && i < a.length - 1));
           try { const out = await Mail.sendMail({ to, replyTo: me.email, subject: `Quote ready: RFQ ${r.no}` + (r.fields['q-co'] ? ` – ${r.fields['q-co']}` : ''), text: lines.join('\n'),
               attachments: file ? [{ filename: fname, type: 'application/pdf', content: fs.readFileSync(path.join(F.quotes, file)) }] : [] }); mailed = out.to; }
           catch (e) { console.error('Mail:', e.message); mailError = e.message; }
         } else mailError = 'The rep has no email address on file';
       }
-      return send(res, 200, { ...rfqSummary(r, me), mailed, mailError });
+      return send(res, 200, { ...rfqSummary(r, me), mailed, mailError, pdfError });
     }
     // ----- internal comments between the rep and the office (never on the PDF) -----
     if (rm[2] === '/seen' && m === 'POST') { r.seen = { ...(r.seen || {}), [me.name]: new Date().toISOString() }; writeJSON(rfqFile(r.id), r); return send(res, 200, { ok: true }); }
@@ -1052,8 +1158,8 @@ async function api(req, res, url) {
     const q = String(url.searchParams.get('q') || '').toLowerCase().trim(), who = url.searchParams.get('who') || '', names = new Map(users.map(u => [u.name, u.full || u.name]));
     const kind = url.searchParams.get('kind') || '';
     // burner snapshots that can be undone; link each to its activity entry (older entries by time and person), add the rest (e.g. automatic clean-ups) as their own rows
-    const hist = fs.readdirSync(F.history).filter(f => f.endsWith('.json')).map(f => { // snapshot files never change, so their headers are cached
-      if (!HMETA.has(f)) { const h = readJSON(path.join(F.history, f), null); HMETA.set(f, h && { id: f.replace(/\.json$/, ''), at: h.at, by: h.by, action: h.action }); }
+    const hist = [...fs.readdirSync(F.history).map(f => [F.history, f]), ...fs.readdirSync(PHIST).map(f => [PHIST, f])].filter(([, f]) => f.endsWith('.json')).map(([d, f]) => { // snapshot files never change, so their headers are cached
+      if (!HMETA.has(f)) { const h = readJSON(path.join(d, f), null); HMETA.set(f, h && { id: f.replace(/\.json$/, ''), at: h.at, by: h.by, action: h.action }); }
       return HMETA.get(f); }).filter(Boolean);
     const hid = new Map(hist.map(h => [h.id, h])), used = new Set(), acts = readAct();
     for (const a of acts) {
@@ -1069,7 +1175,7 @@ async function api(req, res, url) {
     return send(res, 200, { total: all.length, people: [...new Set(all.map(a => a.by))].map(n => ({ name: n, full: names.get(n) || (n === 'system' ? 'Automatic' : n) })),
       rows: list.slice(0, 300).map(a => ({ at: a.at, by: a.by, t: a.t, h: a.h, kind: kindOf(a), undo: a.h ? (hid.get(a.h) || {}).action : undefined, byFull: names.get(a.by) || (a.by === 'system' ? 'Automatic' : a.by) })) });
   }
-  if (p === '/api/data-check' && m === 'GET') return send(res, 200, dataCheck());
+  if (p === '/api/data-check' && m === 'GET') { const d = dataCheck(); if (me.role !== 'admin') d.issues = d.issues.filter(x => x.area !== 'Pricing'); return send(res, 200, d); } // prices stay with admins
   if (p === '/api/ranges' && m === 'PUT') { // replace the whole list (order matters: it's the order on the chart)
     const b = (await readBody(req, 512 * 1024)) || {}, out = cleanRanges(b.ranges); if (out.error) return send(res, 422, { error: out.error });
     writeJSON(F.ranges, out.list, true); act(`Saved firing ranges (${out.list.map(r => r.name).join(', ') || 'none'})`); return send(res, 200, out.list);
@@ -1130,32 +1236,106 @@ async function api(req, res, url) {
       const rs = getRanges(); let rc = false; // and firing ranges
       for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
       if (rc) writeJSON(F.ranges, rs, true);
-      const pr = getPricing(); if (pr[ok] && !pr[nk]) { pr[nk] = pr[ok]; delete pr[ok]; writeJSON(F.pricing, pr); } // and its prices
+      const pf = readPF(); let pc = false; for (const mp of [pf.now, pf.next && pf.next.prices]) if (mp && mp[ok] && !mp[nk]) { mp[nk] = mp[ok]; delete mp[ok]; pc = true; } if (pc) writeJSON(F.pricing, pf); // and its prices
     }
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true, shared });
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
-  if (p === '/api/pricing' && m === 'GET') return send(res, 200, getPricing());
+  if (p === '/api/pricing' && m === 'GET') { const pf = readPF(); return send(res, 200, { now: pf.now, next: pf.next, today: dayStr(new Date()) }); }
   if (p === '/api/pricing/fields' && m === 'GET') return send(res, 200, { fields: Pricing.RULE_FIELDS, ops: Pricing.OPS });
-  if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, configs, adders, base? } (base = what the editor loaded, to catch someone else's save)
-    const b = (await readBody(req, 1024 * 1024)) || {}, k = String(b.k || '').toLowerCase(), burner = getBurners().find(x => keyOf(x) === k);
+  const whichList = v => v === 'next' ? 'next' : 'now';
+  if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, list, configs, adders, base? } (base = what the editor loaded, to catch someone else's save)
+    const b = (await readBody(req, 1024 * 1024)) || {}, k = String(b.k || '').toLowerCase(), burner = getBurners().find(x => keyOf(x) === k), which = whichList(b.list);
     if (!burner) return send(res, 404, { error: 'That burner no longer exists. Reload the page.' });
-    const all = getPricing(), cur = all[k] || { configs: [], adders: [] };
+    const pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
+    const cur = all[k] || { configs: [], adders: [] };
     if (b.base !== undefined && JSON.stringify(cur) !== JSON.stringify(Pricing.entry(b.base || []))) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
     const out = Pricing.clean(burner, b.configs); if (out.error) return send(res, 422, { error: out.error });
     const ad = Pricing.cleanAdders(b.adders === undefined ? cur.adders : b.adders); if (ad.error) return send(res, 422, { error: ad.error });
-    if (out.list.length || ad.list.length) all[k] = { configs: out.list, adders: ad.list }; else delete all[k];
-    writeJSON(F.pricing, all);
-    act(`Saved pricing for ${burner.brand} ${burner.name} (${out.list.length} configuration${out.list.length === 1 ? '' : 's'}${ad.list.length ? `, ${ad.list.length} cost adder${ad.list.length === 1 ? '' : 's'}` : ''})`);
-    return send(res, 200, { configs: out.list, adders: ad.list });
+    if (out.list.length || ad.list.length) all[k] = { configs: out.list, adders: ad.list, at: new Date().toISOString() }; else delete all[k];
+    // shared cost adders: the same adder (same id) on other burners gets this version too
+    const shared = []; for (const a of ad.list) { let n = 0;
+      for (const [ok, e] of Object.entries(all)) { if (ok === k) continue; const j = e.adders.findIndex(x => x.id === a.id); if (j < 0 || JSON.stringify(e.adders[j]) === JSON.stringify(a)) continue; e.adders[j] = JSON.parse(JSON.stringify(a)); e.at = new Date().toISOString(); n++; }
+      if (n) shared.push(`${a.name} on ${n} other burner${n === 1 ? '' : 's'}`); }
+    const t = `Saved ${which === 'next' ? listName(pf, which) + ' ' : ''}pricing for ${burner.brand} ${burner.name} (${out.list.length} configuration${out.list.length === 1 ? '' : 's'}${ad.list.length ? `, ${ad.list.length} cost adder${ad.list.length === 1 ? '' : 's'}` : ''})${shared.length ? '; also updated shared adder ' + shared.join(', ') : ''}`;
+    savePF(pf, me.name, t); act(t, LAST_PHIST);
+    return send(res, 200, { entry: all[k] || { configs: [], adders: [] }, shared, all });
+  }
+  if (p === '/api/pricing/share' && m === 'POST') { // { list, adder, keys }: put this adder on exactly these burners (adds, updates, takes off)
+    const b = (await readBody(req, 256 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
+    const one = Pricing.cleanAdders([b.adder]); if (one.error) return send(res, 422, { error: one.error }); const a = one.list[0]; if (b.adder && b.adder.id) a.id = String(b.adder.id).replace(/[^a-f0-9]/g, '').slice(0, 16) || a.id;
+    const keys = new Set((Array.isArray(b.keys) ? b.keys : []).map(x => String(x).toLowerCase())), names = new Map(getBurners().map(x => [keyOf(x), x.brand + ' ' + x.name]));
+    let add = 0, rm = 0, up = 0;
+    for (const k of new Set([...Object.keys(all), ...keys])) { if (!names.has(k)) continue; const e = all[k] || (all[k] = { configs: [], adders: [] }), j = e.adders.findIndex(x => x.id === a.id);
+      if (keys.has(k)) { if (j < 0) { if (e.adders.some(x => x.name.toLowerCase() === a.name.toLowerCase())) return send(res, 422, { error: `${names.get(k)} already has a different cost adder called “${a.name}”` }); e.adders.push({ ...a }); add++; } else if (JSON.stringify(e.adders[j]) !== JSON.stringify(a)) { e.adders[j] = { ...a }; up++; } }
+      else if (j >= 0) { e.adders.splice(j, 1); rm++; }
+      if (!e.configs.length && !e.adders.length) delete all[k]; else if (keys.has(k) || j >= 0) e.at = new Date().toISOString(); }
+    if (!add && !rm && !up) return send(res, 200, { all, add, rm, up });
+    const t = `Cost adder “${a.name}” in ${listName(pf, which)}: ${[add && `added to ${add}`, up && `updated on ${up}`, rm && `removed from ${rm}`].filter(Boolean).join(', ')} burner${add + rm + up === 1 ? '' : 's'}`;
+    savePF(pf, me.name, t); act(t, LAST_PHIST); return send(res, 200, { all, add, rm, up });
+  }
+  if (p === '/api/pricing/bulk' && m === 'POST') { // { list, keys, what: configs|adders|both, mode: pct|amt, value, round, apply }
+    const b = (await readBody(req, 256 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
+    const v = Number(b.value), mode = b.mode === 'amt' ? 'amt' : 'pct', what = ['configs', 'adders', 'both'].includes(b.what) ? b.what : 'configs', rnd = [0, 1, 5, 10, 25, 50, 100].includes(Number(b.round)) ? Number(b.round) : 0;
+    if (!isFinite(v) || !v || (mode === 'pct' && (v <= -100 || v > 1000)) || Math.abs(v) > 1e7) return send(res, 422, { error: mode === 'pct' ? 'Enter the change as a percent, e.g. 4.5 or -3' : 'Enter the dollar change, e.g. 25 or -10' });
+    const keys = new Set((Array.isArray(b.keys) ? b.keys : []).map(x => String(x).toLowerCase())), names = new Map(getBurners().map(x => [keyOf(x), x.brand + ' ' + x.name]));
+    const fix = n => { let x = mode === 'pct' ? n * (1 + v / 100) : n + v; x = rnd ? Math.round(x / rnd) * rnd : Math.round(x * 100) / 100; return x; };
+    const changes = [], seenAdd = new Set();
+    for (const [k, e] of Object.entries(all)) { if (!keys.has(k)) continue;
+      if (what !== 'adders') for (const c of e.configs) if (c.price != null) { const to = Math.max(0, fix(c.price)); if (to !== c.price) changes.push({ k, burner: names.get(k) || k, kind: 'Configuration', name: c.name, from: c.price, to, ref: c }); }
+      if (what !== 'configs') for (const a of e.adders) { const to = fix(a.price); if (to === a.price) continue; // a shared adder changes once, everywhere it's used
+        changes.push({ k, burner: names.get(k) || k, kind: 'Cost adder', name: a.name, from: a.price, to, ref: a, dup: seenAdd.has(a.id) }); seenAdd.add(a.id); } }
+    if (b.apply) { if (!changes.length) return send(res, 422, { error: 'Nothing to change' });
+      for (const c of changes) c.ref.price = c.to; const now = new Date().toISOString(); for (const c of changes) if (all[c.k]) all[c.k].at = now;
+      for (const c of changes.filter(c => c.kind === 'Cost adder')) for (const e of Object.values(all)) for (const a of e.adders) if (a.id === c.ref.id) a.price = c.to;
+      const t = `Bulk price change in ${listName(pf, which)}: ${mode === 'pct' ? (v > 0 ? '+' : '') + v + '%' : (v > 0 ? '+$' : '−$') + Math.abs(v)} on ${what === 'both' ? 'configurations and cost adders' : what === 'adders' ? 'cost adders' : 'configurations'} of ${keys.size} burner${keys.size === 1 ? '' : 's'}${rnd ? `, rounded to $${rnd}` : ''} (${changes.length} price${changes.length === 1 ? '' : 's'})`;
+      savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    return send(res, 200, { changes: changes.map(({ ref, ...c }) => c), applied: !!b.apply, all: b.apply ? all : undefined });
+  }
+  if (p === '/api/pricing/next' && (m === 'POST' || m === 'PUT' || m === 'DELETE')) { // prepare / edit / discard / start the next price list
+    const b = m === 'DELETE' ? {} : ((await readBody(req, 8192)) || {}), pf = readPF(), today = dayStr(new Date());
+    const eff = String(b.effective || ''), note = String(b.note || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+    if (m === 'DELETE') { if (!pf.next) return send(res, 404, { error: 'There is no next price list' }); const t = `Discarded the next price list (from ${pf.next.effective})`; pf.next = null; savePF(pf, me.name, t); act(t, LAST_PHIST); return send(res, 200, { now: pf.now, next: null, today }); }
+    if (b.startNow) { if (!pf.next) return send(res, 404, { error: 'There is no next price list' }); const t = `Started using the next price list now (was due ${pf.next.effective})`; pf.now = pf.next.prices; pf.next = null; savePF(pf, me.name, t); act(t, LAST_PHIST); return send(res, 200, { now: pf.now, next: null, today }); }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || isNaN(Date.parse(eff + 'T12:00:00')) || eff <= today) return send(res, 422, { error: 'Pick a start date after today' });
+    if (m === 'POST') { if (pf.next) return send(res, 409, { error: 'There is already a next price list. Edit or discard it first.' });
+      pf.next = { effective: eff, note, by: me.name, at: new Date().toISOString(), prices: JSON.parse(JSON.stringify(pf.now)) }; const t = `Started a next price list from ${eff}${note ? ' (' + note + ')' : ''}, copied from today’s prices`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    else { if (!pf.next) return send(res, 404, { error: 'There is no next price list' }); const t = `Next price list now starts ${eff}${note ? ' (' + note + ')' : ''}`; pf.next.effective = eff; pf.next.note = note; savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    return send(res, 200, { now: pf.now, next: pf.next, today });
+  }
+  if (p === '/api/pricing/export.xlsx' && m === 'GET') { // the whole price list in one sheet, for editing in Excel and uploading back
+    const which = whichList(url.searchParams.get('list')), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list' });
+    const LBL = Pricing.LABELS, rows = [];
+    for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
+      const e = all[keyOf(b)]; if (!e) continue;
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.price, c.note || '', c.id]);
+      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', a.price, a.note || '', a.id]);
+    }
+    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['ID (leave as is)', 'Price']]
+      .map(([header, group]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? ['Configuration', 'Cost adder'] : undefined, width: { Name: 34, Note: 30, Brand: 10, Burner: 14, Power: 16 }[header] || 13 }));
+    const d = dayStr(new Date());
+    return send(res, 200, XLSX.buildGrid({ sheet: 'Prices', title: `Burner prices${which === 'next' ? ' from ' + pf.next.effective : ''} ${d}`, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      { 'Content-Disposition': `attachment; filename="Burner-prices-${which === 'next' ? 'from-' + pf.next.effective : d}.xlsx"` });
+  }
+  if (p === '/api/pricing/import' && m === 'POST') { // { list, name, data (base64), apply }: preview what the sheet changes, then apply it
+    const b = (await readBody(req, 12 * 1024 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
+    let grid; try { const buf = Buffer.from(String(b.data || ''), 'base64'); grid = /\.csv$/i.test(String(b.name || '')) ? XRead.readCsv(buf.toString('utf8')) : XRead.readFirstSheet(buf); }
+    catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Upload the .xlsx downloaded from this page.' }); }
+    const plan = Pricing.planImport(grid, all, getBurners(), keyOf); if (plan.error) return send(res, 422, { error: plan.error });
+    if (b.apply) { if (plan.errors.length) return send(res, 422, { error: 'Fix the rows listed first' }); if (!plan.changes.length) return send(res, 422, { error: 'The sheet doesn’t change anything' });
+      const now = new Date().toISOString(); for (const e of Object.values(plan.result)) e.at = now; Object.assign(all, plan.result); for (const k of Object.keys(all)) if (!all[k].configs.length && !all[k].adders.length) delete all[k];
+      const t = `Imported ${listName(pf, which)} from Excel${b.name ? ' (' + String(b.name).slice(0, 60) + ')' : ''}: ${plan.changes.length} change${plan.changes.length === 1 ? '' : 's'}`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    return send(res, 200, { changes: plan.changes, errors: plan.errors, applied: !!b.apply, all: b.apply ? all : undefined });
   }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
     const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r = Pricing.match(e.configs, b.sel, bu);
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
     // each adder says whether its rule puts it on this RFQ automatically
-    return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })) });
+    const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
+    return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })),
+      levels, level: lv ? lv.id : '', customer: cust ? cust.company : '' });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
   if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }
@@ -1236,6 +1416,12 @@ async function api(req, res, url) {
   if (p === '/api/restore' && m === 'POST') { // restores the list as it was BEFORE the chosen change
     const { id } = await readBody(req, 4096);
     if (!/^[\w-]+$/.test(String(id))) return send(res, 400, { error: 'Bad id' });
+    if (/^p-/.test(id)) { // a price change: put the whole price file back as it was before it
+      if (me.role !== 'admin') return send(res, 403, { error: 'Only admins can undo price changes' });
+      const h = readJSON(path.join(PHIST, id + '.json'), null); if (!h) return send(res, 404, { error: 'Not found' });
+      savePF(toPF(h.pricing), me.name, `Undid "${h.action}" (${h.at.slice(0, 16).replace('T', ' ')})`); act(`Undid price change "${h.action}"`, LAST_PHIST);
+      return send(res, 200, { ok: true });
+    }
     const h = readJSON(path.join(F.history, id + '.json'), null);
     if (!h) return send(res, 404, { error: 'Not found' });
     const e = saveBurners(h.burners, me.name, `Undid "${h.action}" (${h.at.slice(0, 16).replace('T', ' ')})`); if (!e) act(`Undid burner change "${h.action}"`, LAST_HIST);
@@ -1320,6 +1506,7 @@ async function api(req, res, url) {
     if (me.role !== 'admin') return send(res, 403, { error: 'Admins only' });
     const info = () => { const c = Mail.config(), s = getSettings(); return { rfqTo: s.rfqTo || '', envRfqTo: RFQ_TO_ENV, effective: rfqTo(),
       mail: Mail.configured(), smtpHost: c.host, smtpFrom: c.from, followUpDays: followUpDays(), stepDownWarn: stepDownWarn(),
+      quoteDays: quoteDays(), quoteTerms: quoteTerms(), priceLevels: priceLevels(),
       lastBackup: s.lastBackup || null, backups: listBackups().slice(0, 5), backupKeep: BACKUP_KEEP, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }; };
     if (m === 'GET') return send(res, 200, info());
     if (m === 'PUT') {
@@ -1336,6 +1523,21 @@ async function api(req, res, url) {
         s.followUpDays = d;
       }
       if (b.stepDownWarn !== undefined) s.stepDownWarn = b.stepDownWarn === true;
+      if (b.quoteDays !== undefined) { const d = Number(b.quoteDays); if (!Number.isInteger(d) || d < 0 || d > 365) return send(res, 422, { error: 'Quotes good for: a whole number of days from 0 (no expiry) to 365' }); s.quoteDays = d; }
+      if (b.quoteTerms !== undefined) s.quoteTerms = String(b.quoteTerms || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 3000);
+      if (b.priceLevels !== undefined) {
+        const old = priceLevels(), seen = new Set(), out = [];
+        for (const x of (Array.isArray(b.priceLevels) ? b.priceLevels : []).slice(0, 20)) {
+          const name = String(x && x.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40), pct = Number(String((x && x.pct) ?? '').replace(/[%\s]/g, ''));
+          if (!name && !String((x && x.pct) ?? '').trim()) continue;
+          if (!name) return send(res, 422, { error: 'Each price level needs a name' });
+          if (!isFinite(pct) || pct < 0 || pct > 90) return send(res, 422, { error: `${name}: the discount must be 0 to 90 %` });
+          if (seen.has(name.toLowerCase())) return send(res, 422, { error: `${name} is listed twice` }); seen.add(name.toLowerCase());
+          const id = typeof x.id === 'string' && /^[a-f0-9]{8}$/.test(x.id) && old.some(o => o.id === x.id) ? x.id : crypto.randomBytes(4).toString('hex');
+          out.push({ id, name, pct: Math.round(pct * 100) / 100 });
+        }
+        s.priceLevels = out;
+      }
       act('Changed settings');
       s.updated = new Date().toISOString(); s.updatedBy = me.name;
       writeJSON(F.settings, s);

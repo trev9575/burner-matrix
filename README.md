@@ -270,6 +270,30 @@ Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
 Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
 
+*Updating prices.* The bar across the top of the Pricing tab has:
+- **Download Excel / Upload Excel.** Download every price as a sheet (one row per configuration or cost adder; leave its *ID* column as is), change prices, notes or settings in Excel, and upload it. You see every change (was → now, %) and any rows with problems
+  before anything is saved. Rows left out of the sheet are left alone; rows with no ID are added as new.
+- **Change prices in bulk.** Raise or lower configuration prices, cost adders or both by a % or a $ amount, for the burners in the list
+  (search / brand filter), one burner, or every burner, optionally oil or gas only, rounded to the cent, $1, $5 … $100. Preview, then apply.
+- **Prepare a next price list.** Starts as a copy of today's prices with a start date and note. Switch between *Prices now* and
+  *Next price list* to edit either (by hand, in bulk or from Excel). On the start date it replaces today's prices by itself; *Start using it now*
+  and *Discard* are there too. Quotes already given keep their price.
+- **Shared cost adders.** ⇉ next to a cost adder puts the same adder on other burners. It's one adder: change its amount, note or rule on any
+  of them and save, and they all update (also from Excel).
+- **History and undo.** Every price change is in Admin → History; *Undo* puts every price back to just before that change.
+- **Data check** (admins) lists burners with no prices, configurations with no price, cost adder rules that check an RFQ box the burner no
+  longer has, prices for burners no longer in the matrix, prices not changed in over a year, and when the next price list starts.
+
+*Quotes.* In Admin → Settings → Quotes set how many days a quote is good for, the terms printed on quote PDFs, and **customer price
+levels** (e.g. Contractor 10 % off, Distributor 22 % off). Give a customer a level when editing it on the Customers page (admins only); the
+Price panel on that customer's RFQs takes the discount off automatically (it can be changed on a single quote). When adding a quote:
+- **Make the quote PDF for me** (ticked unless you upload your own) builds a PDF with the quote and RFQ numbers, the customer, the burner,
+  the line items from the Price panel (configuration, cost adders, price level discount), the total, the good-until date, the note and the terms.
+  It's attached to the RFQ and emailed to the rep like an uploaded one.
+- The line items are saved with the quote and show on the quote card.
+- **Good until** defaults from Settings. The RFQ list flags quotes that run out within 7 days and expired ones, Data check lists them,
+  and an expired quote has **Re-quote at today's prices**.
+
 **Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
 from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
 *Best*, *Custom* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
