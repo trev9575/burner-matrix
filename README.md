@@ -216,7 +216,7 @@ option that would leave no burners together with what's already chosen (includin
 grayed out and can't be picked. 120 VAC is always selectable, since it records that the site has 120 V (which
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
-**Bulk edit.** In Admin → Burners, *Bulk edit (table)* opens every burner as a spreadsheet-style table: one row per burner,
+**Bulk edit.** In Admin → Burners, *Bulk edit (table)* opens every burner as a spreadsheet-style table (grouped by firing range, in the order on the Firing ranges tab, lowest minimum rate first; a burner is in the first range it's been put in, or else the first range its minimum rate falls in; the rest stay at the end in the usual order): one row per burner,
 columns grouped (Basics, Power, Firing modes, Applications, Approvals, Combustion, Size, Sales; tick which groups to show),
 filter by name or fuel. Edit any cell, or tick rows and use *Set … to … / Apply to selected* to set one column on all of
 them. Changed cells turn yellow and rows with a problem red (hover ⚠). *Save changes* saves them together as one History
