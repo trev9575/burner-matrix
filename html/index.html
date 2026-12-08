@@ -1068,7 +1068,7 @@ function render(){
       <div class="axis"><div></div><div class="track">${sc.ticks.map(t=>`<span style="left:${P(t)}%">${t>=1000?t/1000+'k':t}</span>`).join('')}</div></div>
       ${(()=>{const row=(x,t)=>{const a=U(mb(x)[0]),b=U(mb(x)[1]),fz=fit(x,r);return`<div class="lr" data-n="${esc(x.n)}" title="${esc(x.b+' '+x.n)}: ${fmt(x)}"><div class="nm"><span class="nmt">${esc(x.n)}<small>${x.prev?'Preview':esc(x.b)}</small></span>${tierTag(t)}</div><div class="track">${gl}${req}<div class="bar ${x.f}${x.disc?' off':''}${fz==='edge'?' edgebar':''}" style="left:${P(a)}%;width:${Math.max(P(b)-P(a),.8)}%"></div></div></div>`};
         // with firing ranges set up for this fuel, the rows are split into one section per range (a shaded band marks the range), then the rest
-        const rs=RANGES.filter(q=>q.fuel===g.f);if(!rs.length)return rows.map(x=>row(x,'')).join('');
+        const rs=RANGES.filter(q=>q.fuel===g.f&&(q.power==='dc')===g.dc);if(!rs.length)return rows.map(x=>row(x,'')).join(''); // a DC range only on the DC chart, an AC one only on the AC chart
         const lo=10**sc.l0,hi=10**sc.l1,sec=(name,txt,band,xs,q)=>`<div class="rsec"><div class="nm">${esc(name)}${txt?`<small>${esc(txt)}</small>`:''}</div><div class="track">${band}</div></div>`+xs.map(x=>row(x,q?tierIn(x,q):'')).join('');
         const TO={best:0,better:1,good:2,custom:3,'':4};
         const secs=rs.map(q=>{const xs=rows.filter(x=>inRange(x,q)).sort((a,b)=>TO[tierIn(a,q)]-TO[tierIn(b,q)]);if(!xs.length)return '';

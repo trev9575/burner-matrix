@@ -377,8 +377,11 @@ const getRanges = () => {
   // ranges saved before ids were fixed have none: give them one (and save) instead of hiding them
   let fix = false; for (const r of l) if (r && r.name && Array.isArray(r.burners) && !(typeof r.id === 'string' && r.id)) { r.id = crypto.randomBytes(6).toString('hex'); fix = true; }
   if (fix) writeJSON(F.ranges, l, true);
-  return l.filter(r => r && r.id && r.name && Array.isArray(r.burners));
+  // AC or DC: ranges saved before this was asked are DC when every burner in them runs on DC only, otherwise AC
+  return l.filter(r => r && r.id && r.name && Array.isArray(r.burners)).map(r => r.power === 'ac' || r.power === 'dc' ? r : { ...r, power: guessPower(r.burners) });
 };
+const guessPower = members => { const bs = new Map(getBurners().map(b => [`${b.brand}|${b.name}`.toLowerCase(), b]));
+  return members.length && members.every(x => { const b = bs.get(x.k); return b && Array.isArray(b.power) && b.power.length && b.power.every(p => /VDC$/.test(p)); }) ? 'dc' : 'ac'; };
 function cleanRanges(list) {
   if (!Array.isArray(list) || list.length > 100) return { error: 'Send the list of ranges' };
   const out = [], seen = new Set();
@@ -395,7 +398,7 @@ function cleanRanges(list) {
       const k = String(b && b.k || '').toLowerCase().slice(0, 120); if (!k || bk.has(k)) continue; bk.add(k);
       bs.push({ k, tier: TIERS.includes(b.tier) ? b.tier : '' });
     }
-    out.push({ id, name, fuel: r.fuel, min, max, burners: bs });
+    out.push({ id, name, fuel: r.fuel, power: r.power === 'dc' || r.power === 'ac' ? r.power : guessPower(bs), min, max, burners: bs });
   }
   return { list: out };
 }

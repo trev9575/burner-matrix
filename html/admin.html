@@ -882,11 +882,12 @@ function rgDraw(dirty){if(dirty)rgDirty(true);
   $('rglist').innerHTML=RG.length?RG.map((r,i)=>{const bs=list.filter(b=>b.fuel===r.fuel).sort((a,b)=>a.min-b.min),U=v=>r.fuel==='oil'?v:v,on=new Map(r.burners.map(x=>[x.k,x.tier]));
     const lo=Number(r.min)||0,hi=r.max===''||r.max==null?Infinity:Number(r.max),ov=b=>b.min<=hi&&b.max>=lo;
     const sum=r.burners.filter(x=>list.some(b=>keyOf(b)===x.k)).length;
-    return`<details class="rgc" data-i="${i}"${RGO.has(r.id||'n'+i)?' open':''}><summary><b>${esc(r.name||'New range')}</b><span class="u">${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${sum} burner${sum===1?'':'s'}</span>
+    return`<details class="rgc" data-i="${i}"${RGO.has(r.id||'n'+i)?' open':''}><summary><b>${esc(r.name||'New range')}</b><span class="u">${r.power==='dc'?'DC ':'AC '}${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${sum} burner${sum===1?'':'s'}</span>
       <span class="row" style="gap:6px"><button class="btn" type="button" data-a="up" ${i?'':'disabled'} title="Move up">↑</button><button class="btn" type="button" data-a="down" ${i<RG.length-1?'':'disabled'} title="Move down">↓</button><button class="btn dan" type="button" data-a="del">Remove</button></span></summary>
       <div class="in"><div class="grid">
         <label class="f">Name<input type="text" data-f="name" value="${esc(r.name)}" maxlength="60" placeholder="e.g. Gas up to 200 MBH"></label>
         <label class="f">Fuel<select data-f="fuel"><option value="oil"${r.fuel==='oil'?' selected':''}>Oil (GPH)</option><option value="gas"${r.fuel==='gas'?' selected':''}>Gas (MBH)</option></select></label>
+        <label class="f">Power<select data-f="power"><option value="ac"${r.power!=='dc'?' selected':''}>AC (120 / 240 / 480 V)</option><option value="dc"${r.power==='dc'?' selected':''}>DC (12 / 24 VDC)</option></select></label>
         <label class="f">From <span class="u">${RGUNIT(r.fuel)}</span><input type="number" data-f="min" min="0" step="any" value="${r.min??''}" placeholder="0"></label>
         <label class="f">To <span class="u">${RGUNIT(r.fuel)}, blank = no top</span><input type="number" data-f="max" min="0" step="any" value="${r.max??''}"></label></div>
         <div class="row" style="justify-content:space-between"><span class="u">Bold burners overlap this range. Tick a burner to put it in. Set Good / Better / Best / Custom in Burners → Bulk edit (table), <i>Tier</i> column.</span><button class="btn" type="button" data-a="fill">Add every overlapping burner</button></div>
@@ -894,10 +895,10 @@ function rgDraw(dirty){if(dirty)rgDirty(true);
           <td class="u" style="text-align:right">${t?RGT[t]:''}</td><td style="text-align:right;width:1%"><label class="chk" style="justify-content:flex-end;white-space:nowrap"><input type="checkbox" data-k="${esc(k)}"${t!=null?' checked':''}> In this range</label></td></tr>`}).join('')}</tbody></table></div></details>`}).join('')
     :'<div class="u" style="padding:8px 2px">No firing ranges yet. Add one, e.g. <b>Gas up to 200 MBH</b>.</div>'}
 const rgTxt=r=>{const a=Number(r.min)||0,b=r.max===''||r.max==null?null:Number(r.max),u=RGUNIT(r.fuel);return b==null?`${a}+ ${u}`:a>0?`${a}–${b} ${u}`:`up to ${b} ${u}`};
-$('rgadd').onclick=()=>{const id='n'+Date.now();RG.push({id,name:'',fuel:'gas',min:0,max:null,burners:[]});RGO.add(id);rgDraw(true);const c=$('rglist').lastElementChild;c.querySelector('[data-f=name]').focus()};
+$('rgadd').onclick=()=>{const id='n'+Date.now();RG.push({id,name:'',fuel:'gas',power:'ac',min:0,max:null,burners:[]});RGO.add(id);rgDraw(true);const c=$('rglist').lastElementChild;c.querySelector('[data-f=name]').focus()};
 $('rglist').addEventListener('toggle',e=>{const d=e.target.closest('.rgc');if(!d)return;const r=RG[d.dataset.i],id=r.id||'n'+d.dataset.i;if(d.open)RGO.add(id);else RGO.delete(id)},true);
 $('rglist').addEventListener('change',e=>{const d=e.target.closest('.rgc');if(!d)return;const r=RG[d.dataset.i],el=e.target;
-  if(el.dataset.f){const v=el.value;if(el.dataset.f==='fuel'){if(v!==r.fuel){r.fuel=v;r.burners=[]}}else if(el.dataset.f==='min')r.min=v===''?0:Number(v);else if(el.dataset.f==='max')r.max=v===''?null:Number(v);else r.name=v.trim();
+  if(el.dataset.f){const v=el.value;if(el.dataset.f==='fuel'){if(v!==r.fuel){r.fuel=v;r.burners=[]}}else if(el.dataset.f==='min')r.min=v===''?0:Number(v);else if(el.dataset.f==='max')r.max=v===''?null:Number(v);else if(el.dataset.f==='power')r.power=v;else r.name=v.trim();
     // redraw (the bold "overlaps" rows depend on the limits) but keep the cursor where the person tabbed to
     const i=d.dataset.i;setTimeout(()=>{const a=document.activeElement,af=a&&a.closest('.rgc')&&a.dataset.f,ai=af&&a.closest('.rgc').dataset.i;rgDraw(true);
       if(af){const n=$('rglist').querySelector(`.rgc[data-i="${ai}"] [data-f="${af}"]`);if(n)n.focus()}});return}
@@ -906,7 +907,7 @@ $('rglist').addEventListener('change',e=>{const d=e.target.closest('.rgc');if(!d
 $('rglist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.preventDefault();const i=+b.closest('.rgc').dataset.i,r=RG[i];
   if(b.dataset.a==='up'&&i>0)[RG[i-1],RG[i]]=[RG[i],RG[i-1]];else if(b.dataset.a==='down'&&i<RG.length-1)[RG[i+1],RG[i]]=[RG[i],RG[i+1]];
   else if(b.dataset.a==='del'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click again to remove';setTimeout(()=>{delete b.dataset.armed;b.textContent='Remove'},3000);return}RG.splice(i,1)}
-  else if(b.dataset.a==='fill'){const lo=Number(r.min)||0,hi=r.max==null?Infinity:Number(r.max);for(const x of list)if(x.fuel===r.fuel&&x.min<=hi&&x.max>=lo&&!r.burners.some(o=>o.k===keyOf(x)))r.burners.push({k:keyOf(x),tier:''})}
+  else if(b.dataset.a==='fill'){const lo=Number(r.min)||0,hi=r.max==null?Infinity:Number(r.max);for(const x of list)if(x.fuel===r.fuel&&x.min<=hi&&x.max>=lo&&(x.power||[]).some(p=>/VDC$/.test(p)===(r.power==='dc'))&&!r.burners.some(o=>o.k===keyOf(x)))r.burners.push({k:keyOf(x),tier:''})}
   rgDraw(true)});
 $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
   try{RG=await call('PUT','/api/ranges',{ranges:RG.map(r=>({...r,id:/^n\d+$/.test(r.id)?'':r.id}))});RGO.clear();rgDirty(false);rgDraw();if(BK.length)bkDraw();showMsg($('rgmsg'),'ok','Saved. The matrix page shows the ranges now.')}
@@ -970,7 +971,7 @@ function bkClose(){if((BK.some(bkChanged)||bkRgChanged())&&!confirm('Discard you
 function bkGroups(){$('bkgroups').innerHTML=BKG.map(([g,l])=>`<label class="chk"><input type="checkbox" data-g="${g}" ${BKON.has(g)?'checked':''}> ${l}</label>`).join('')}
 // rows are grouped by firing range (Admin → Firing ranges, in that order) and sorted by minimum rate inside each.
 // A burner goes in the first range it's been put in on the Firing ranges tab; burners in no range stay at the end, in the usual order.
-const bkGroup=r=>{const o=r.o,k=keyOf(r.base);return RG.findIndex(x=>x.fuel===o.fuel&&x.burners.some(y=>y.k===k))};
+const bkGroup=r=>{const o=r.o,k=keyOf(r.base),sc=bkSec(o);return RG.findIndex(x=>x.fuel===o.fuel&&(sc===2||(x.power==='dc')===(sc===1))&&x.burners.some(y=>y.k===k))};
 // fuel sections like the matrix page: AC oil, DC oil (12 / 24 VDC only), then gas. An oil burner that also runs on AC is under AC oil.
 const BKSEC=['AC Oil','DC Oil (12 / 24 VDC)','Gas'],bkSec=o=>o.fuel==='gas'?2:(o.power||[]).length&&o.power.every(x=>/VDC$/.test(x))?1:0;
 function bkRows(){const q=$('bkq').value.trim().toLowerCase(),fu=$('bkfuel').value,br=$('bkbrand').value;

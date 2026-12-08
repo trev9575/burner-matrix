@@ -300,7 +300,7 @@ Price panel on that customer's RFQs takes the discount off automatically (it can
 - **Good until** defaults from Settings. The RFQ list flags quotes that run out within 7 days and expired ones, Data check lists them,
   and an expired quote has **Re-quote at today's prices**.
 
-**Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel,
+**Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel, AC or DC — a DC range is used only on the DC chart and an AC one only on the AC chart, so a burner that runs on both, like the EHASR, is listed under whichever range it's in on each chart —
 from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
 *Best*, *Custom* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
 order listed. On the matrix, each chart is split into a section per range (the range is shaded across the scale), best
