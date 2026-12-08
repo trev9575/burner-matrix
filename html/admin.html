@@ -914,8 +914,8 @@ $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
 
 /* ---------- bulk edit (a table of every burner; lives in the Burners tab) ---------- */
 // one column per editable field; get() reads the value shown, set() writes it back the way the single editor would
-const BKG=[['ranges','Firing range'],['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
-let BK=[],RGBASE='[]',BKON=new Set(['ranges','basics','power','appr']),BKSEL=new Set();
+const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
+let BK=[],RGBASE='[]',BKON=new Set(['basics','power','appr']),BKSEL=new Set();
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
   {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v}},
@@ -954,7 +954,7 @@ const BKC=[
 // A burner in more than one range gets the same tier in each. Saved with the ranges.
 const TIEROPT=[['','—'],['good','Good'],['better','Better'],['best','Best'],['custom','Custom']];
 const tierOf=(list,o)=>{const k=keyOf(o),x=list.find(x=>x.fuel===o.fuel&&x.burners.some(y=>y.k===k));return x?x.burners.find(y=>y.k===k).tier||'':''};
-const bkRgCols=()=>[{id:'tier',g:'ranges',l:'Tier',t:'sel',o:TIEROPT,na:o=>!RG.some(x=>x.burners.some(y=>y.k===keyOf(o))),
+const bkRgCols=()=>[{id:'tier',g:'basics',l:'Tier',t:'sel',o:TIEROPT,na:o=>!RG.some(x=>x.burners.some(y=>y.k===keyOf(o))),
   get:o=>tierOf(RG,o),getBase:o=>tierOf(JSON.parse(RGBASE),o),
   set:(o,v)=>{const k=keyOf(o);for(const x of RG)for(const y of x.burners)if(y.k===k)y.tier=v;rgDirty(true)}}];
 const bkAll=()=>{const rc=bkRgCols();return[...rc,...BKC]},bkCol=id=>bkAll().find(c=>c.id===id),bkCols=()=>bkAll().filter(c=>BKON.has(c.g));
