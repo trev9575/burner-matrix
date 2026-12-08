@@ -909,7 +909,7 @@ $('rglist').addEventListener('click',e=>{const b=e.target.closest('button[data-a
   else if(b.dataset.a==='fill'){const lo=Number(r.min)||0,hi=r.max==null?Infinity:Number(r.max);for(const x of list)if(x.fuel===r.fuel&&x.min<=hi&&x.max>=lo&&!r.burners.some(o=>o.k===keyOf(x)))r.burners.push({k:keyOf(x),tier:''})}
   rgDraw(true)});
 $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
-  try{RG=await call('PUT','/api/ranges',{ranges:RG.map(r=>({...r,id:/^n\d+$/.test(r.id)?'':r.id}))});RGO.clear();rgDirty(false);rgDraw();showMsg($('rgmsg'),'ok','Saved. The matrix page shows the ranges now.')}
+  try{RG=await call('PUT','/api/ranges',{ranges:RG.map(r=>({...r,id:/^n\d+$/.test(r.id)?'':r.id}))});RGO.clear();rgDirty(false);rgDraw();if(BK.length)bkDraw();showMsg($('rgmsg'),'ok','Saved. The matrix page shows the ranges now.')}
   catch(err){showMsg($('rgmsg'),'err',esc(err.message))}finally{b.disabled=false}};
 
 /* ---------- bulk edit (a table of every burner; lives in the Burners tab) ---------- */
@@ -960,12 +960,10 @@ async function bkOpen(){if(!leaveOk())return;await loadBurners();if($('rgsave').
 function bkClose(){if(BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;BK=[];$('t-burners').classList.remove('bkon');$('bulk').hidden=true;renderList()}
 function bkGroups(){$('bkgroups').innerHTML=BKG.map(([g,l])=>`<label class="chk"><input type="checkbox" data-g="${g}" ${BKON.has(g)?'checked':''}> ${l}</label>`).join('')}
 // rows are grouped by firing range (Admin → Firing ranges, in that order) and sorted by minimum rate inside each.
-// A burner goes in the first range it's been put in; if it's in none, the first range of its fuel its minimum rate falls in.
-// Burners with no rate or outside every range stay at the end, in the usual order.
-const bkGroup=r=>{const o=r.o,k=keyOf(r.base);let g=RG.findIndex(x=>x.fuel===o.fuel&&x.burners.some(y=>y.k===k));
-  if(g<0&&Number.isFinite(o.min)&&o.min>0)g=RG.findIndex(x=>x.fuel===o.fuel&&o.min>=(Number(x.min)||0)&&(x.max==null||x.max===''||o.min<=Number(x.max)));return g};
+// A burner goes in the first range it's been put in on the Firing ranges tab; burners in no range stay at the end, in the usual order.
+const bkGroup=r=>{const o=r.o,k=keyOf(r.base);return RG.findIndex(x=>x.fuel===o.fuel&&x.burners.some(y=>y.k===k))};
 // fuel sections like the matrix page: AC oil, DC oil (12 / 24 VDC only), then gas. An oil burner that also runs on AC is under AC oil.
-const BKSEC=['AC oil','DC oil (12 / 24 VDC)','Gas'],bkSec=o=>o.fuel==='gas'?2:(o.power||[]).length&&o.power.every(x=>/VDC$/.test(x))?1:0;
+const BKSEC=['AC Oil','DC Oil (12 / 24 VDC)','Gas'],bkSec=o=>o.fuel==='gas'?2:(o.power||[]).length&&o.power.every(x=>/VDC$/.test(x))?1:0;
 function bkRows(){const q=$('bkq').value.trim().toLowerCase(),fu=$('bkfuel').value,br=$('bkbrand').value;
   const rows=BK.map((r,i)=>[r,i,bkGroup(r),bkSec(r.o)]).filter(([r])=>(!fu||r.o.fuel===fu)&&(!br||r.o.brand===br)&&(!q||(r.o.brand+' '+r.o.name).toLowerCase().includes(q)));
   const last=RG.length;return rows.sort((a,b)=>{if(a[3]!==b[3])return a[3]-b[3];const ga=a[2]<0?last:a[2],gb=b[2]<0?last:b[2];if(ga!==gb)return ga-gb;if(ga===last)return a[1]-b[1];return (a[0].o.min-b[0].o.min)||(a[0].o.max-b[0].o.max)||a[1]-b[1]})}

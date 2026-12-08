@@ -1002,7 +1002,7 @@ const tierTag=t=>t?`<span class="tier t-${t}">${TIERL[t]}</span>`:'';
 function rangesFor(x){const rq=reqMBH(),all=RANGES.filter(r=>inRange(x,r));if(rq==null)return all;const v=x.f==='oil'?rq/G:rq;return all.filter(r=>v>=r.min&&(r.max==null||v<=r.max))}
 // chart groups. A burner on both AC and DC is in both oil charts, unless the Power filter rules out one of them.
 // Unpowered burners (A55/A60) go with the AC gas chart.
-const DCV=['12dc','24dc'],LGRP=[{k:'dcoil',f:'oil',dc:true,t:'DC oil (12 / 24 VDC)'},{k:'acoil',f:'oil',dc:false,t:'AC oil'},{k:'dcgas',f:'gas',dc:true,t:'DC gas (12 / 24 VDC)'},{k:'acgas',f:'gas',dc:false,t:'AC gas'}];
+const DCV=['12dc','24dc'],LGRP=[{k:'dcoil',f:'oil',dc:true,t:'DC Oil (12 / 24 VDC)'},{k:'acoil',f:'oil',dc:false,t:'AC Oil'},{k:'dcgas',f:'gas',dc:true,t:'DC Gas (12 / 24 VDC)'},{k:'acgas',f:'gas',dc:false,t:'AC Gas'}];
 function inGrp(x,g,any){if(x.f!==g.f)return false;const dc=x.v.some(v=>DCV.includes(v)),ac=x.v.some(v=>!DCV.includes(v))||!x.v.length;
   if(!(g.dc?dc:ac))return false;if(any||!S.volt.length||x.v.includes('none'))return true;return S.volt.some(v=>x.v.includes(v)&&DCV.includes(v)===g.dc)}
 // log scale from the group's smallest to largest burner (all burners, so it doesn't jump while filtering), rounded out to 1-2-5 steps
