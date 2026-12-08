@@ -2,7 +2,7 @@
 
 Internal field-sales tool for choosing Beckett and Wayne (incl. Comet) oil and gas burners.
 Filter by fuel, required firing rate (GPH or MBH), power available (with a 50 Hz option), approvals (UL Listed,
-UL Recognized, CSA, Mass Code Approved), firing mode, application and footprint; three charts (DC Oil, AC Oil and AC Gas;
+UL Recognized, CSA, Mass Code Approved), firing mode, application and footprint; three charts (AC Oil, DC Oil and AC Gas;
 oil in GPH, gas in MBH, each on its own log scale) show every matching burner's firing range against the job. A burner
 that runs on both AC and DC appears in both oil charts unless the Power filter rules one out.
 
