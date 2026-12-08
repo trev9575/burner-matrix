@@ -641,7 +641,7 @@ async function boot(){try{me=await call('GET','/api/me');start()}catch(e){showLo
 function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/');return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=`${me.name} (${me.role})`;$('usertab').hidden=me.role!=='admin';$('prtab').hidden=me.role!=='admin';$('settab').hidden=me.role!=='admin';tab('burners');loadBurners()}
 
 /* ---------- tabs ---------- */
-function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&(BK.some(bkChanged)||(BK.length&&bkRgChanged()))&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   ['burners','xref','ranges','pricing','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='pricing')loadPricing();if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 
@@ -889,9 +889,9 @@ function rgDraw(dirty){if(dirty)rgDirty(true);
         <label class="f">Fuel<select data-f="fuel"><option value="oil"${r.fuel==='oil'?' selected':''}>Oil (GPH)</option><option value="gas"${r.fuel==='gas'?' selected':''}>Gas (MBH)</option></select></label>
         <label class="f">From <span class="u">${RGUNIT(r.fuel)}</span><input type="number" data-f="min" min="0" step="any" value="${r.min??''}" placeholder="0"></label>
         <label class="f">To <span class="u">${RGUNIT(r.fuel)}, blank = no top</span><input type="number" data-f="max" min="0" step="any" value="${r.max??''}"></label></div>
-        <div class="row" style="justify-content:space-between"><span class="u">Bold burners overlap this range. Pick a rating to put a burner in it.</span><button class="btn" type="button" data-a="fill">Add every overlapping burner</button></div>
+        <div class="row" style="justify-content:space-between"><span class="u">Bold burners overlap this range. Tick a burner to put it in. Set Good / Better / Best / Custom in Burners → Bulk edit (table), <i>Firing ranges</i> columns.</span><button class="btn" type="button" data-a="fill">Add every overlapping burner</button></div>
         <table class="rgt"><tbody>${bs.map(b=>{const k=keyOf(b),t=on.has(k)?on.get(k):null;return`<tr class="${ov(b)?'ov':''}${t!=null?' on':''}"><td><b>${esc(b.brand)} ${esc(b.name)}</b></td><td>${b.fuel==='oil'?`${b.min}–${b.max} GPH`:`${b.min.toLocaleString()}–${b.max.toLocaleString()} MBH`}</td>
-          <td style="text-align:right"><select data-k="${esc(k)}" aria-label="${esc(b.brand+' '+b.name)} in this range"><option value="-"${t==null?' selected':''}>Not in this range</option>${Object.entries(RGT).map(([v,l])=>`<option value="${v}"${t===v?' selected':''}>${l}</option>`).join('')}</select></td></tr>`}).join('')}</tbody></table></div></details>`}).join('')
+          <td class="u" style="text-align:right">${t?RGT[t]:''}</td><td style="text-align:right;width:1%"><label class="chk" style="justify-content:flex-end;white-space:nowrap"><input type="checkbox" data-k="${esc(k)}"${t!=null?' checked':''}> In this range</label></td></tr>`}).join('')}</tbody></table></div></details>`}).join('')
     :'<div class="u" style="padding:8px 2px">No firing ranges yet. Add one, e.g. <b>Gas up to 200 MBH</b>.</div>'}
 const rgTxt=r=>{const a=Number(r.min)||0,b=r.max===''||r.max==null?null:Number(r.max),u=RGUNIT(r.fuel);return b==null?`${a}+ ${u}`:a>0?`${a}–${b} ${u}`:`up to ${b} ${u}`};
 $('rgadd').onclick=()=>{const id='n'+Date.now();RG.push({id,name:'',fuel:'gas',min:0,max:null,burners:[]});RGO.add(id);rgDraw(true);const c=$('rglist').lastElementChild;c.querySelector('[data-f=name]').focus()};
@@ -901,8 +901,8 @@ $('rglist').addEventListener('change',e=>{const d=e.target.closest('.rgc');if(!d
     // redraw (the bold "overlaps" rows depend on the limits) but keep the cursor where the person tabbed to
     const i=d.dataset.i;setTimeout(()=>{const a=document.activeElement,af=a&&a.closest('.rgc')&&a.dataset.f,ai=af&&a.closest('.rgc').dataset.i;rgDraw(true);
       if(af){const n=$('rglist').querySelector(`.rgc[data-i="${ai}"] [data-f="${af}"]`);if(n)n.focus()}});return}
-  if(el.dataset.k){rgDirty(true);const k=el.dataset.k;r.burners=r.burners.filter(x=>x.k!==k);if(el.value!=='-')r.burners.push({k,tier:el.value});
-    const tr=el.closest('tr');tr.classList.toggle('on',el.value!=='-');d.querySelector('summary .u').textContent=`${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${r.burners.filter(x=>list.some(b=>keyOf(b)===x.k)).length} burners`}});
+  if(el.dataset.k){rgDirty(true);const k=el.dataset.k,was=r.burners.find(x=>x.k===k);r.burners=r.burners.filter(x=>x.k!==k);if(el.checked)r.burners.push({k,tier:was?was.tier:''});
+    const tr=el.closest('tr');tr.classList.toggle('on',el.checked);d.querySelector('summary .u').textContent=`${r.fuel==='oil'?'Oil':'Gas'} · ${rgTxt(r)} · ${r.burners.filter(x=>list.some(b=>keyOf(b)===x.k)).length} burners`}});
 $('rglist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.preventDefault();const i=+b.closest('.rgc').dataset.i,r=RG[i];
   if(b.dataset.a==='up'&&i>0)[RG[i-1],RG[i]]=[RG[i],RG[i-1]];else if(b.dataset.a==='down'&&i<RG.length-1)[RG[i+1],RG[i]]=[RG[i],RG[i+1]];
   else if(b.dataset.a==='del'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click again to remove';setTimeout(()=>{delete b.dataset.armed;b.textContent='Remove'},3000);return}RG.splice(i,1)}
@@ -914,8 +914,8 @@ $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
 
 /* ---------- bulk edit (a table of every burner; lives in the Burners tab) ---------- */
 // one column per editable field; get() reads the value shown, set() writes it back the way the single editor would
-const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
-let BK=[],BKON=new Set(['basics','power','appr']),BKSEL=new Set();
+const BKG=[['ranges','Firing ranges'],['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
+let BK=[],RGBASE='[]',BKON=new Set(['ranges','basics','power','appr']),BKSEL=new Set();
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
   {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v}},
@@ -950,14 +950,22 @@ const BKC=[
   {id:'parts',g:'sales',l:'Parts availability',t:'sel',o:[['','Not set'],['best','Best'],['good','Good'],['bad','Bad']],get:o=>o.parts||'',set:(o,v)=>put(o,'parts',v)},
   {id:'service',g:'sales',l:'Ease of service',t:'sel',o:[['','Not set'],['easy','Easy'],['medium','Medium'],['hard','Hard']],get:o=>o.service||'',set:(o,v)=>put(o,'service',v)},
   {id:'notes',g:'sales',l:'Selling note',t:'text',w:'w',get:o=>o.notes,set:(o,v)=>o.notes=v.trim()}];
-const bkCol=id=>BKC.find(c=>c.id===id),bkCols=()=>BKC.filter(c=>BKON.has(c.g));
+// one column per firing range: in it or not, and its Good / Better / Best / Custom rating (saved with the ranges)
+const RGOPT=[['-','—'],['','In range'],['good','Good'],['better','Better'],['best','Best'],['custom','Custom']];
+const rgTier=(list,j,o)=>{const x=list[j];if(!x)return'-';const m=x.burners.find(y=>y.k===keyOf(o));return m?m.tier||'':'-'};
+const bkRgCols=()=>RG.map((x,j)=>({id:'rg:'+j,g:'ranges',l:x.name||'Unnamed range',t:'sel',o:RGOPT,na:o=>o.fuel!==x.fuel,
+  get:o=>rgTier(RG,j,o),getBase:o=>rgTier(JSON.parse(RGBASE),j,o),
+  set:(o,v)=>{const k=keyOf(o),r=RG[j];r.burners=r.burners.filter(y=>y.k!==k);if(v!=='-')r.burners.push({k,tier:v});rgDirty(true)}}));
+const bkAll=()=>{const rc=bkRgCols();return[...rc,...BKC]},bkCol=id=>bkAll().find(c=>c.id===id),bkCols=()=>bkAll().filter(c=>BKON.has(c.g));
+const bkRgChanged=()=>JSON.stringify(RG.map(x=>({...x,burners:[...x.burners].sort((a,b)=>a.k<b.k?-1:1)})))!==JSON.stringify(JSON.parse(RGBASE).map(x=>({...x,burners:[...x.burners].sort((a,b)=>a.k<b.k?-1:1)})));
 const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
 const bkChanged=r=>canon(r.o)!==canon(r.base),bkErr=r=>bkChanged(r)?S.check(r.o):[];
-async function bkOpen(){if(!leaveOk())return;await loadBurners();if($('rgsave').textContent==='Save ranges')try{RG=await call('GET','/api/ranges')}catch(e){}BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));BKSEL.clear();
+async function bkOpen(){if(!leaveOk())return;await loadBurners();if($('rgsave').textContent==='Save ranges')try{RG=await call('GET','/api/ranges')}catch(e){}
+  RGBASE=JSON.stringify(RG);BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));BKSEL.clear();
   $('t-burners').classList.add('bkon');$('bulk').hidden=false;$('bkmsg').hidden=true;
   {const cur=$('bkbrand').value,bs=[...new Set(BK.map(r=>r.o.brand))].sort();$('bkbrand').innerHTML='<option value="">All manufacturers</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('')}
   bkGroups();bkColOpts();bkDraw()}
-function bkClose(){if(BK.some(bkChanged)&&!confirm('Discard your unsaved bulk edits?'))return;BK=[];$('t-burners').classList.remove('bkon');$('bulk').hidden=true;renderList()}
+function bkClose(){if((BK.some(bkChanged)||bkRgChanged())&&!confirm('Discard your unsaved bulk edits?'))return;if(bkRgChanged()){RG=JSON.parse(RGBASE);rgDirty(false)}BK=[];$('t-burners').classList.remove('bkon');$('bulk').hidden=true;renderList()}
 function bkGroups(){$('bkgroups').innerHTML=BKG.map(([g,l])=>`<label class="chk"><input type="checkbox" data-g="${g}" ${BKON.has(g)?'checked':''}> ${l}</label>`).join('')}
 // rows are grouped by firing range (Admin → Firing ranges, in that order) and sorted by minimum rate inside each.
 // A burner goes in the first range it's been put in on the Firing ranges tab; burners in no range stay at the end, in the usual order.
@@ -967,7 +975,7 @@ const BKSEC=['AC Oil','DC Oil (12 / 24 VDC)','Gas'],bkSec=o=>o.fuel==='gas'?2:(o
 function bkRows(){const q=$('bkq').value.trim().toLowerCase(),fu=$('bkfuel').value,br=$('bkbrand').value;
   const rows=BK.map((r,i)=>[r,i,bkGroup(r),bkSec(r.o)]).filter(([r])=>(!fu||r.o.fuel===fu)&&(!br||r.o.brand===br)&&(!q||(r.o.brand+' '+r.o.name).toLowerCase().includes(q)));
   const last=RG.length;return rows.sort((a,b)=>{if(a[3]!==b[3])return a[3]-b[3];const ga=a[2]<0?last:a[2],gb=b[2]<0?last:b[2];if(ga!==gb)return ga-gb;if(ga===last)return a[1]-b[1];return (a[0].o.min-b[0].o.min)||(a[0].o.max-b[0].o.max)||a[1]-b[1]})}
-function bkCell(r,c){const o=r.o,na=c.na&&c.na(o),v=c.get(o),ch=JSON.stringify(c.get(r.base))!==JSON.stringify(v)?' ch':'',lab=esc(o.name+' '+c.l);
+function bkCell(r,c){const o=r.o,na=c.na&&c.na(o),v=c.get(o),ch=JSON.stringify(c.getBase?c.getBase(r.base):c.get(r.base))!==JSON.stringify(v)?' ch':'',lab=esc(o.name+' '+c.l);
   if(na)return`<td class="na" title="Doesn't apply to this burner"></td>`;
   if(c.t==='chk')return`<td class="${ch}"><input type="checkbox" data-c="${c.id}" ${v?'checked':''} aria-label="${lab}"></td>`;
   if(c.t==='sel'){const op=typeof c.o==='function'?c.o(o):c.o;return`<td class="${ch}"><select data-c="${c.id}" aria-label="${lab}">${op.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('')}</select></td>`}
@@ -981,9 +989,9 @@ function bkDraw(){const cols=bkCols(),rows=bkRows(),gs=BKG.filter(([g])=>BKON.ha
     <tr class="c"><th class="st"><input type="checkbox" id="bkall" aria-label="Select all shown" ${rows.length&&rows.every(([,i])=>BKSEL.has(i))?'checked':''}></th><th class="st2">Burner</th>${cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([r,i,g,sc],n)=>{const newSec=n===0||rows[n-1][3]!==sc,sec=newSec?`<tr class="bksh"><td colspan="${cols.length+2}"><span class="bkgl">${BKSEC[sc]} <span class="u">${rows.filter(x=>x[3]===sc).length}</span></span></td></tr>`:'';
       const head=sec+(RG.length&&(newSec||rows[n-1][2]!==g)?`<tr class="bkgh"><td colspan="${cols.length+2}"><span class="bkgl">${g<0?'Not in a firing range':`<b>${esc(RG[g].name||'Unnamed range')}</b> <span class="u">${RG[g].fuel==='oil'?'Oil':'Gas'} · ${rgTxt(RG[g])}</span>`}</span></td></tr>`:'');return head+bkRow(r,i)}).join('')||`<tr><td colspan="${cols.length+2}" class="u" style="padding:14px">No burners match.</td></tr>`}</tbody>`;bkStatus()}
-function bkStatus(){const n=BK.filter(bkChanged).length,bad=BK.filter(r=>bkErr(r).length).length;$('bkdirty').hidden=!n;$('bkdirty').textContent=`${n} burner${n===1?'':'s'} changed`+(bad?` · ${bad} with problems`:'');
-  $('bksave').disabled=!n||bad>0;$('bkundo').disabled=!n;$('bkn').textContent=`${BKSEL.size} selected`;$('bkapply').disabled=!BKSEL.size}
-function bkColOpts(){$('bkcol').innerHTML=BKG.map(([g,l])=>`<optgroup label="${l}">${BKC.filter(c=>c.g===g).map(c=>`<option value="${c.id}">${esc(c.l)}</option>`).join('')}</optgroup>`).join('');bkValCtl()}
+function bkStatus(){const n=BK.filter(bkChanged).length,bad=BK.filter(r=>bkErr(r).length).length,rc=bkRgChanged();$('bkdirty').hidden=!n&&!rc;$('bkdirty').textContent=[n?`${n} burner${n===1?'':'s'} changed`:'',rc?'firing ranges changed':''].filter(Boolean).join(' · ')+(bad?` · ${bad} with problems`:'');
+  $('bksave').disabled=(!n&&!rc)||bad>0;$('bkundo').disabled=!n&&!rc;$('bkn').textContent=`${BKSEL.size} selected`;$('bkapply').disabled=!BKSEL.size}
+function bkColOpts(){$('bkcol').innerHTML=BKG.map(([g,l])=>`<optgroup label="${l}">${bkAll().filter(c=>c.g===g).map(c=>`<option value="${c.id}">${esc(c.l)}</option>`).join('')}</optgroup>`).join('');bkValCtl()}
 function bkValCtl(){const c=bkCol($('bkcol').value);
   $('bkval').innerHTML=c.t==='chk'?'<select id="bkv"><option value="1">Ticked</option><option value="">Unticked</option></select>'
     :c.t==='sel'?`<select id="bkv">${(typeof c.o==='function'?[['','None'],...S.POWER.filter(x=>x!=='no power').map(x=>[x,x])]:c.o).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>`
@@ -999,15 +1007,16 @@ $('bkt').addEventListener('change',e=>{const el=e.target;if(el.id==='bkall'){bkR
   if(el.hasAttribute('data-sel')){el.checked?BKSEL.add(i):BKSEL.delete(i);tr.classList.toggle('sel',el.checked);return bkStatus()}
   const c=bkCol(el.dataset.c);if(!c)return;bkSet(i,c,c.t==='chk'?el.checked:el.value);
   const f=document.activeElement===el?el.dataset.c:null;
-  if(['min','max','fuel'].includes(c.id)||(/^pw:/.test(c.id)&&bkSec(BK[i].o)!==+tr.dataset.sec)){const sy=scrollY;bkDraw();scrollTo(0,sy);const n=f&&$('bkt').querySelector(`tr[data-i="${i}"] [data-c="${f}"]`);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}return} // a new rate can move it to another range
+  if(['min','max','fuel'].includes(c.id)||/^rg:/.test(c.id)||(/^pw:/.test(c.id)&&bkSec(BK[i].o)!==+tr.dataset.sec)){const sy=scrollY;bkDraw();scrollTo(0,sy);const n=f&&$('bkt').querySelector(`tr[data-i="${i}"] [data-c="${f}"]`);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}return} // a new rate can move it to another range
   tr.outerHTML=bkRow(BK[i],i);bkStatus(); // redraw the row (one tick can change others, e.g. UL Listed / Recognized)
   if(f){const n=$('bkt').querySelector(`tr[data-i="${i}"] [data-c="${f}"]`);if(n&&n.type!=='checkbox')n.focus()}});
 $('bkapply').onclick=()=>{const c=bkCol($('bkcol').value),v=$('bkv').value;let n=0,skip=0;for(const i of BKSEL)bkSet(i,c,c.t==='chk'?!!v:v)?n++:skip++;bkDraw();
   showMsg($('bkmsg'),'ok',`Set ${esc(c.l)} on ${n} burner${n===1?'':'s'}${skip?` (skipped ${skip} it doesn't apply to)`:''}. Not saved yet.`)};
-$('bkundo').onclick=()=>{BK.forEach(r=>r.o=JSON.parse(JSON.stringify(r.base)));bkDraw();$('bkmsg').hidden=true};
-$('bksave').onclick=async()=>{const ch=BK.filter(bkChanged);if(!ch.length)return;$('bksave').disabled=true;
-  try{const out=await call('POST','/api/burners/bulk',{changes:ch.map(r=>({base:r.base,burner:r.o}))});list=out.burners;
-    BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));bkDraw();showMsg($('bkmsg'),'ok',`Saved ${ch.length} burner${ch.length===1?'':'s'}. You can undo it from History.`)}
+$('bkundo').onclick=()=>{BK.forEach(r=>r.o=JSON.parse(JSON.stringify(r.base)));if(bkRgChanged()){RG=JSON.parse(RGBASE);rgDirty(false)}bkDraw();$('bkmsg').hidden=true};
+$('bksave').onclick=async()=>{const ch=BK.filter(bkChanged),rc=bkRgChanged();if(!ch.length&&!rc)return;$('bksave').disabled=true;
+  try{if(ch.length){const out=await call('POST','/api/burners/bulk',{changes:ch.map(r=>({base:r.base,burner:r.o}))});list=out.burners;BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}))}
+    if(rc){RG=await call('PUT','/api/ranges',{ranges:RG.map(r=>({...r,id:/^n\d+$/.test(r.id)?'':r.id}))});RGBASE=JSON.stringify(RG);rgDirty(false);RGO.clear()}
+    bkDraw();showMsg($('bkmsg'),'ok',[ch.length?`Saved ${ch.length} burner${ch.length===1?'':'s'}. You can undo it from History.`:'',rc?'Saved the firing ranges.':''].filter(Boolean).join(' '))}
   catch(err){showMsg($('bkmsg'),'err',(err.errors||[err.message]).map(esc).join('<br>'));bkStatus()}};
 // Excel: every column group (checkboxes stay checkboxes, dropdowns stay dropdowns), the rows the table lists now, unsaved edits included
 $('bkxl').onclick=async()=>{const b=$('bkxl');b.disabled=true;
