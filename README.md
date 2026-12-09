@@ -216,8 +216,8 @@ option that would leave no burners together with what's already chosen (includin
 grayed out and can't be picked. 120 VAC is always selectable, since it records that the site has 120 V (which
 turns off the step-down transformer warning). Hover it to see why; change another filter or press Reset to free it up.
 
-**Being phased out.** In a burner's Power section, tick *Being phased out warning*, pick the *Recommended replacement* and add an optional
-note (e.g. last order date). The burner gets a *Phasing out* tag in the matrix, and when a rep starts an RFQ for it they see a warning
+**Discontinuation Notice.** In a burner's Power section, tick *Discontinuation Notice*, pick the *Recommended replacement* and add an optional
+note (e.g. last order date). The burner gets a *Discontinuation notice* tag in the matrix, and when a rep starts an RFQ for it they see a warning
 with three choices: use the replacement instead (the RFQ opens for it), continue with this burner, or go back. Data check flags a
 replacement that's no longer in the matrix.
 
