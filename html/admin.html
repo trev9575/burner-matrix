@@ -1035,9 +1035,9 @@ $('bksave').onclick=async()=>{const ch=BK.filter(bkChanged),rc=bkRgChanged();if(
 $('bkxl').onclick=async()=>{const b=$('bkxl');b.disabled=true;
   try{const lab=(c,o)=>(typeof c.o==='function'?c.o(o):c.o),G=Object.fromEntries(BKG);
     const cols=[{header:'Brand',group:'Burner',type:'text',width:10},{header:'Model',group:'Burner',type:'text',width:16},
-      ...BKC.map(c=>({header:c.l,group:G[c.g],type:c.t==='chk'?'bool':c.t==='num'?'number':c.t==='sel'?'list':'text',width:c.t==='chk'?Math.min(14,Math.max(8,c.l.length*.9)):c.w==='w'?50:c.w==='m'?30:14,
+      ...bkAll().map(c=>({header:c.l,group:G[c.g],type:c.t==='chk'?'bool':c.t==='num'?'number':c.t==='sel'?'list':'text',width:c.t==='chk'?Math.min(14,Math.max(8,c.l.length*.9)):c.w==='w'?50:c.w==='m'?30:14,
         options:c.t==='sel'?(typeof c.o==='function'?S.POWER.filter(x=>x!=='no power'):c.o.filter(([k])=>k!=='').map(([,l])=>l)):undefined}))];
-    const rows=bkRows().map(([r])=>[r.o.brand,r.o.name,...BKC.map(c=>{const o=r.o;if(c.na&&c.na(o))return null;const v=c.get(o);
+    const rows=bkRows().map(([r])=>[r.o.brand,r.o.name,...bkAll().map(c=>{const o=r.o;if(c.na&&c.na(o))return null;const v=c.get(o);
       if(c.t==='chk')return !!v;if(c.t==='num')return v===''||v==null?null:Number(v);if(c.t==='sel'){if(v===''||v==null)return '';const hit=lab(c,o).find(([k])=>k===v);return hit?hit[1]:v}return v??''})]);
     const r=await fetch('/api/burners/export.xlsx',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-BM':'1'},body:JSON.stringify({cols,rows})});
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Export failed');
