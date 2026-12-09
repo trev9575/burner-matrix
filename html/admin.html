@@ -954,10 +954,13 @@ const BKC=[
 // Tier: the burner's Good / Better / Best / Custom rating in its firing range (put burners in ranges on the Firing ranges tab).
 // A burner in more than one range gets the same tier in each. Saved with the ranges.
 const TIEROPT=[['','—'],['good','Good'],['better','Better'],['best','Best'],['custom','Custom']];
-const tierOf=(list,o)=>{const k=keyOf(o),x=list.find(x=>x.fuel===o.fuel&&x.burners.some(y=>y.k===k));return x?x.burners.find(y=>y.k===k).tier||'':''};
+const tierOf=(list,o,f='tier')=>{const k=keyOf(o),x=list.find(x=>x.fuel===o.fuel&&x.burners.some(y=>y.k===k));return x?x.burners.find(y=>y.k===k)[f]||'':''};
 const bkRgCols=()=>[{id:'tier',g:'basics',l:'Tier',t:'sel',o:TIEROPT,na:o=>!RG.some(x=>x.burners.some(y=>y.k===keyOf(o))),
   get:o=>tierOf(RG,o),getBase:o=>tierOf(JSON.parse(RGBASE),o),
-  set:(o,v)=>{const k=keyOf(o);for(const x of RG)for(const y of x.burners)if(y.k===k)y.tier=v;rgDirty(true)}}];
+  set:(o,v)=>{const k=keyOf(o);for(const x of RG)for(const y of x.burners)if(y.k===k)y.tier=v;rgDirty(true)}},
+  {id:'tierwhy',g:'basics',l:'Why this tier',t:'text',w:'w',ph:'Optional',na:o=>!RG.some(x=>x.burners.some(y=>y.k===keyOf(o))),
+  get:o=>tierOf(RG,o,'why'),getBase:o=>tierOf(JSON.parse(RGBASE),o,'why'),
+  set:(o,v)=>{const k=keyOf(o),t=String(v||'').trim().slice(0,300);for(const x of RG)for(const y of x.burners)if(y.k===k){if(t)y.why=t;else delete y.why}rgDirty(true)}}];
 const bkAll=()=>{const rc=bkRgCols();return[...rc,...BKC]},bkCol=id=>bkAll().find(c=>c.id===id),bkCols=()=>bkAll().filter(c=>BKON.has(c.g));
 const bkRgChanged=()=>JSON.stringify(RG.map(x=>({...x,burners:[...x.burners].sort((a,b)=>a.k<b.k?-1:1)})))!==JSON.stringify(JSON.parse(RGBASE).map(x=>({...x,burners:[...x.burners].sort((a,b)=>a.k<b.k?-1:1)})));
 const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);

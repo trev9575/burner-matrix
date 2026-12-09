@@ -396,7 +396,8 @@ function cleanRanges(list) {
     const bs = [], bk = new Set();
     for (const b of Array.isArray(r.burners) ? r.burners.slice(0, 200) : []) {
       const k = String(b && b.k || '').toLowerCase().slice(0, 120); if (!k || bk.has(k)) continue; bk.add(k);
-      bs.push({ k, tier: TIERS.includes(b.tier) ? b.tier : '' });
+      const why = String(b.why || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+      bs.push({ k, tier: TIERS.includes(b.tier) ? b.tier : '', ...(why ? { why } : {}) });
     }
     out.push({ id, name, fuel: r.fuel, power: r.power === 'dc' || r.power === 'ac' ? r.power : guessPower(bs), min, max, burners: bs });
   }
