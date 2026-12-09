@@ -1319,7 +1319,7 @@ async function api(req, res, url) {
     const LBL = Pricing.LABELS, rows = [];
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
-      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.price, c.note || '', c.id]);
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.price ?? '', c.note || '', c.id]);
       for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', a.price, a.note || '', a.id]);
     }
     const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['ID (leave as is)', 'Price']]
@@ -1381,8 +1381,9 @@ async function api(req, res, url) {
     if (!Array.isArray(b.cols) || !b.cols.length || b.cols.length > 300 || !Array.isArray(b.rows) || b.rows.length > 2000) return send(res, 400, { error: 'Nothing to export' });
     const cols = b.cols.map(c => ({ header: str(c && c.header, 80), group: str(c && c.group, 40), type: T.includes(c && c.type) ? c.type : 'text', width: Math.min(60, Math.max(6, +(c && c.width) || 0)) || undefined,
       options: Array.isArray(c && c.options) ? c.options.slice(0, 40).map(o => str(o, 60)) : undefined }));
-    const rows = b.rows.map(r => cols.map((c, i) => { const v = Array.isArray(r) ? r[i] : null;
-      return c.type === 'bool' ? (v === true || v === false ? v : null) : c.type === 'number' ? (typeof v === 'number' && isFinite(v) ? v : null) : (v == null ? '' : str(v, 2000)); }));
+    const rows = b.rows.map(r => r && !Array.isArray(r) && typeof r.band === 'string' ? { band: str(r.band, 120), note: str(r.note, 120), kind: r.kind === 'sec' ? 'sec' : 'grp' } : cols.map((c, i) => { const v = Array.isArray(r) ? r[i] : null;
+      if (v && typeof v === 'object' && v.na) return null; // doesn't apply to this burner: shaded, like the table
+      return c.type === 'bool' ? (v === true || v === false ? v : null) : c.type === 'number' ? (typeof v === 'number' && isFinite(v) ? v : '') : (v == null ? '' : str(v, 2000)); }));
     const d = new Date().toISOString().slice(0, 10);
     return send(res, 200, XLSX.buildGrid({ sheet: 'Burners', title: 'Burner matrix ' + d, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       { 'Content-Disposition': `attachment; filename="Burners ${d}.xlsx"`, 'Cache-Control': 'no-store' });
