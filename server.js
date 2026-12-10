@@ -162,14 +162,12 @@ const cookie = (val, maxAge) =>
 // ---------- login rate limit ----------
 const attempts = new Map();
 const clientIp = req => (TRUST_PROXY && (req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
-const limited = ip => {
-  const a = attempts.get(ip); const now = Date.now();
-  if (!a || now - a.t > 15 * 60e3) return false;
-  return a.n >= 8;
-};
-setInterval(() => { const now = Date.now(); for (const [ip, a] of attempts) if (now - a.t > 15 * 60e3) attempts.delete(ip); }, 10 * 60e3).unref();
-const failed = ip => { const a = attempts.get(ip); const now = Date.now();
-  if (!a || now - a.t > 15 * 60e3) attempts.set(ip, { n: 1, t: now }); else a.n++; };
+// wrong passwords: 8 for one username from one address locks that username there for 15 minutes; 40 from one address (any
+// usernames) locks the address. Per username so one person's typos don't lock out a whole office behind one address or proxy.
+const over = (k, max) => { const a = attempts.get(k); return !!a && Date.now() - a.t <= 15 * 60e3 && a.n >= max; };
+const limited = (ip, name) => over('u|' + ip + '|' + name, 8) || over('ip|' + ip, 40);
+const bump = k => { const a = attempts.get(k), now = Date.now(); if (!a || now - a.t > 15 * 60e3) attempts.set(k, { n: 1, t: now }); else a.n++; };
+const failed = (ip, name) => { bump('u|' + ip + '|' + name); bump('ip|' + ip); if (attempts.size > 5000) for (const [k, a] of attempts) if (Date.now() - a.t > 15 * 60e3) attempts.delete(k); };
 
 // ---------- helpers ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -682,11 +680,11 @@ async function api(req, res, url) {
 
   if (p === '/api/login' && m === 'POST') {
     const ip = clientIp(req);
-    if (limited(ip)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
-    const { name = '', password = '', remember = false } = await readBody(req, 4096);
-    const u = users.find(x => x.name === String(name).trim().toLowerCase());
-    if (!u || !checkPw(String(password), u.hash)) { failed(ip); return send(res, 401, { error: 'Wrong username or password' }); }
-    attempts.delete(ip);
+    const { name = '', password = '', remember = false } = await readBody(req, 4096), nm = String(name).trim().toLowerCase().slice(0, 120);
+    if (limited(ip, nm)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
+    const u = users.find(x => x.name === nm);
+    if (!u || !checkPw(String(password), u.hash)) { failed(ip, nm); return send(res, 401, { error: 'Wrong username or password' }); }
+    attempts.delete('u|' + ip + '|' + nm);
     const life = remember ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600; // seconds
     return send(res, 200, { name: u.name, role: u.role }, undefined, { 'Set-Cookie': cookie(makeToken(u.name, u.ver || 0, life * 1000), life) });
   }
@@ -1238,6 +1236,8 @@ async function api(req, res, url) {
         if (k < 0 || JSON.stringify(ex[k]) === JSON.stringify(bx)) continue;
         const nb = JSON.parse(JSON.stringify(o)); nb.rfqForm.extra[k] = JSON.parse(JSON.stringify(bx)); if (Schema.check(nb).length) continue; list[j] = nb; n++; }
       if (n) shared.push(`${bx.label} on ${n} other burner${n === 1 ? '' : 's'}`); }
+    if (i >= 0 && keyOf(burner) !== String(original).toLowerCase()) { const ok = String(original).toLowerCase(); // renamed: burners that name it as their replacement follow
+      for (const [j, o] of list.entries()) if (o !== burner && o.phaseOutBy && o.phaseOutBy.toLowerCase() === ok) list[j] = { ...o, phaseOutBy: keyOf(burner) }; }
     const e = saveBurners(list, me.name, (i >= 0 ? 'Edited ' : 'Added ') + burner.brand + ' ' + burner.name + (shared.length ? ` (also updated shared box ${shared.join(', ')})` : '')); if (!e) act((i >= 0 ? 'Edited burner ' : 'Added burner ') + burner.brand + ' ' + burner.name, LAST_HIST);
     if (!e && i >= 0 && keyOf(burner) !== String(original).toLowerCase()) { // renamed: keep cross-references pointing at it
       const xs = getXref(), ok = String(original).toLowerCase(), nk = keyOf(burner); let ch = false;
@@ -1292,11 +1292,12 @@ async function api(req, res, url) {
     if (!isFinite(v) || !v || (mode === 'pct' && (v <= -100 || v > 1000)) || Math.abs(v) > 1e7) return send(res, 422, { error: mode === 'pct' ? 'Enter the change as a percent, e.g. 4.5 or -3' : 'Enter the dollar change, e.g. 25 or -10' });
     const keys = new Set((Array.isArray(b.keys) ? b.keys : []).map(x => String(x).toLowerCase())), names = new Map(getBurners().map(x => [keyOf(x), x.brand + ' ' + x.name]));
     const fix = n => { let x = mode === 'pct' ? n * (1 + v / 100) : n + v; x = rnd ? Math.round(x / rnd) * rnd : Math.round(x * 100) / 100; return x; };
-    const changes = [], seenAdd = new Set();
+    const changes = [], seenAdd = new Set(), below = []; // configuration prices this would take to $0 or less
     for (const [k, e] of Object.entries(all)) { if (!keys.has(k)) continue;
-      if (what !== 'adders') for (const c of e.configs) if (c.price != null) { const to = Math.max(0, fix(c.price)); if (to !== c.price) changes.push({ k, burner: names.get(k) || k, kind: 'Configuration', name: c.name, from: c.price, to, ref: c }); }
+      if (what !== 'adders') for (const c of e.configs) if (c.price != null) { const to = fix(c.price); if (to <= 0 && c.price > 0) { below.push(`${names.get(k) || k} ${c.name}`); continue; } if (to !== c.price) changes.push({ k, burner: names.get(k) || k, kind: 'Configuration', name: c.name, from: c.price, to, ref: c }); }
       if (what !== 'configs') for (const a of e.adders) { const to = fix(a.price); if (to === a.price) continue; // a shared adder changes once, everywhere it's used
         changes.push({ k, burner: names.get(k) || k, kind: 'Cost adder', name: a.name, from: a.price, to, ref: a, dup: seenAdd.has(a.id) }); seenAdd.add(a.id); } }
+    if (below.length) return send(res, 422, { error: `That would take ${below.length} configuration price${below.length === 1 ? '' : 's'} to $0 or less (e.g. ${below[0]}). Use a smaller change, or leave those burners out.` });
     if (b.apply) { if (!changes.length) return send(res, 422, { error: 'Nothing to change' });
       for (const c of changes) c.ref.price = c.to; const now = new Date().toISOString(); for (const c of changes) if (all[c.k]) all[c.k].at = now;
       for (const c of changes.filter(c => c.kind === 'Cost adder')) for (const e of Object.values(all)) for (const a of e.adders) if (a.id === c.ref.id) a.price = c.to;
@@ -1454,7 +1455,8 @@ async function api(req, res, url) {
   }
   if (p === '/api/password' && m === 'POST') {
     const { current = '', next = '' } = await readBody(req, 4096);
-    if (!checkPw(String(current), me.hash)) return send(res, 401, { error: 'Current password is wrong' });
+    const pk = clientIp(req); if (limited(pk, me.name)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
+    if (!checkPw(String(current), me.hash)) { failed(pk, me.name); return send(res, 401, { error: 'Current password is wrong' }); }
     if (String(next).length < 8) return send(res, 422, { error: 'New password must be at least 8 characters' });
     me.hash = hashPw(String(next)); me.ver = (me.ver || 0) + 1; saveUsers();
     // keep the same kind of session (a "keep me signed in" session stays long)

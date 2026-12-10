@@ -920,7 +920,7 @@ $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
 /* ---------- bulk edit (a table of every burner; lives in the Burners tab) ---------- */
 // one column per editable field; get() reads the value shown, set() writes it back the way the single editor would
 const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
-let BK=[],RGBASE='[]',BKON=new Set(['basics','power','appr']),BKSEL=new Set();
+let BK=[],RGBASE='[]',RGWAS=false,BKON=new Set(['basics','power','appr']),BKSEL=new Set();
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
   {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v}},
@@ -968,7 +968,7 @@ const bkRgChanged=()=>JSON.stringify(RG.map(x=>({...x,burners:[...x.burners].sor
 const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
 const bkChanged=r=>canon(r.o)!==canon(r.base),bkErr=r=>bkChanged(r)?S.check(r.o):[];
 async function bkOpen(){if(!leaveOk())return;await loadBurners();if($('rgsave').textContent==='Save ranges')try{RG=await call('GET','/api/ranges')}catch(e){}
-  RGBASE=JSON.stringify(RG);BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));BKSEL.clear();
+  RGBASE=JSON.stringify(RG);RGWAS=$('rgsave').textContent!=='Save ranges'; /* range edits already pending before the table opened */BK=list.map(b=>({base:b,o:JSON.parse(JSON.stringify(b))}));BKSEL.clear();
   $('t-burners').classList.add('bkon');$('bulk').hidden=false;$('bkmsg').hidden=true;
   {const cur=$('bkbrand').value,bs=[...new Set(BK.map(r=>r.o.brand))].sort();$('bkbrand').innerHTML='<option value="">All manufacturers</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('')}
   bkGroups();bkColOpts();bkDraw()}
@@ -996,7 +996,7 @@ function bkDraw(){const cols=bkCols(),rows=bkRows(),gs=BKG.filter(([g])=>BKON.ha
     <tr class="c"><th class="st"><input type="checkbox" id="bkall" aria-label="Select all shown" ${rows.length&&rows.every(([,i])=>BKSEL.has(i))?'checked':''}></th><th class="st2">Burner</th>${cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([r,i,g,sc],n)=>{const newSec=n===0||rows[n-1][3]!==sc,sec=newSec?`<tr class="bksh"><td colspan="${cols.length+2}"><span class="bkgl">${BKSEC[sc]} <span class="u">${rows.filter(x=>x[3]===sc).length}</span></span></td></tr>`:'';
       const head=sec+(RG.length&&(newSec||rows[n-1][2]!==g)?`<tr class="bkgh"><td colspan="${cols.length+2}"><span class="bkgl">${g<0?'Not in a firing range':`<b>${esc(RG[g].name||'Unnamed range')}</b> <span class="u">${RG[g].fuel==='oil'?'Oil':'Gas'} · ${rgTxt(RG[g])}</span>`}</span></td></tr>`:'');return head+bkRow(r,i)}).join('')||`<tr><td colspan="${cols.length+2}" class="u" style="padding:14px">No burners match.</td></tr>`}</tbody>`;bkStatus()}
-function bkStatus(){const n=BK.filter(bkChanged).length,bad=BK.filter(r=>bkErr(r).length).length,rc=bkRgChanged();$('bkdirty').hidden=!n&&!rc;$('bkdirty').textContent=[n?`${n} burner${n===1?'':'s'} changed`:'',rc?'firing ranges changed':''].filter(Boolean).join(' · ')+(bad?` · ${bad} with problems`:'');
+function bkStatus(){const n=BK.filter(bkChanged).length,bad=BK.filter(r=>bkErr(r).length).length,rc=bkRgChanged();if(!RGWAS)rgDirty(rc);$('bkdirty').hidden=!n&&!rc;$('bkdirty').textContent=[n?`${n} burner${n===1?'':'s'} changed`:'',rc?'firing ranges changed':''].filter(Boolean).join(' · ')+(bad?` · ${bad} with problems`:'');
   $('bksave').disabled=(!n&&!rc)||bad>0;$('bkundo').disabled=!n&&!rc;$('bkn').textContent=`${BKSEL.size} selected`;$('bkapply').disabled=!BKSEL.size}
 function bkColOpts(){$('bkcol').innerHTML=BKG.map(([g,l])=>`<optgroup label="${l}">${bkAll().filter(c=>c.g===g).map(c=>`<option value="${c.id}">${esc(c.l)}</option>`).join('')}</optgroup>`).join('');bkValCtl()}
 function bkValCtl(){const c=bkCol($('bkcol').value);
