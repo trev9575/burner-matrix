@@ -388,8 +388,6 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `minChamber` | Optional. Minimum combustion chamber size at max firing rate, `[length, width, height]` in inches (all three). The matrix's *Combustion chamber size* filter shows a burner when the appliance's chamber is at least this in each direction. (Older `flameLength` / `flameWidth` were removed at start-up.) |
 | `turndown` | Optional. Modulation turndown as a number, e.g. `8` for 8:1. On/off-only burners count as 1:1 |
 | `overfire` | Optional. Max overfire (combustion chamber) pressure the burner handles, inches WC |
-| `parts` | Optional. Aftermarket part availability: `"best"`, `"good"` or `"bad"` |
-| `service` | Optional. Ease of service: `"easy"`, `"medium"` or `"hard"` |
 | `airTubes` | Optional. Air tube lengths you can order, in inches (decimals OK), e.g. `["6", "7.5", "9"]`. Picked in admin from a dropdown of every length used on any burner, or added there. The RFQ's Air Tube Length becomes a dropdown of these plus “Other (see notes)” |
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |

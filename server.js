@@ -245,6 +245,7 @@ const getBurners = () => readJSON(F.burners, []);
 const HMETA = new Map(); // history file -> {id, at, by, action}
 let LAST_HIST = null; // id of the burner-history snapshot the last saveBurners made (read right after, in the same tick)
 const saveBurners = (list, who, action) => {
+  for (const b of list) if (b && typeof b === 'object') { delete b.parts; delete b.service; } // dropped fields: older files, undos and imports may still carry them
   const errs = Schema.checkAll(list);
   if (errs.length) return errs;
   const stamp = new Date().toISOString();
@@ -1679,6 +1680,9 @@ function migrate() {
   }
 }
 try { migrate(); } catch (e) { console.error('Data update failed:', e.message); }
+// parts availability and ease of service were dropped: clear them from saved burners once (undoable from History)
+{ const l = getBurners(); if (l.some(b => 'parts' in b || 'service' in b)) { for (const b of l) { delete b.parts; delete b.service; }
+  const r = saveBurners(l, 'system', 'Removed parts availability and ease of service'); if (Array.isArray(r) && r.length) console.error('Could not clear parts / service:', r.slice(0, 3)); } }
 server.listen(PORT, () => {
   console.log(`Burner matrix on port ${PORT}, data in ${DATA}`);
   setTimeout(() => localizePhotos().catch(e => console.warn('Photo download failed:', e.message)), 3000);

@@ -327,10 +327,6 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
             </div>
           </section>
           <section class="bsec"><h3>Sales</h3>
-            <div class="grid">
-            <label class="f">Aftermarket part availability<select name="parts"><option value="">Not set</option><option value="best">Best</option><option value="good">Good</option><option value="bad">Bad</option></select></label>
-            <label class="f">Ease of service<select name="service"><option value="">Not set</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
-            </div>
             <label class="f">Selling note<textarea name="notes"></textarea></label>
           </section>
           <section class="bsec"><h3>RFQ form <span class="u">change the RFQ sheet for this burner only: hide or rename boxes, turn boxes into dropdowns, add new boxes</span></h3>
@@ -956,8 +952,6 @@ const BKC=[
   // dims are stored height, width, length; shown L, W, H. Blank all three to go back to "not published"
   ...[['Length',2],['Width',1],['Height',0]].map(([l,i])=>({id:'dim'+i,g:'size',l,t:'num',ph:o=>Array.isArray(o.dims)?'':o.dims,get:o=>Array.isArray(o.dims)?o.dims[i]??'':'',set:(o,v)=>{
     const d=Array.isArray(o.dims)?[...o.dims]:[null,null,null];d[i]=v===''?null:Number(v);o.dims=d.every(x=>x==null)?'not published':d}})),
-  {id:'parts',g:'sales',l:'Parts availability',t:'sel',o:[['','Not set'],['best','Best'],['good','Good'],['bad','Bad']],get:o=>o.parts||'',set:(o,v)=>put(o,'parts',v)},
-  {id:'service',g:'sales',l:'Ease of service',t:'sel',o:[['','Not set'],['easy','Easy'],['medium','Medium'],['hard','Hard']],get:o=>o.service||'',set:(o,v)=>put(o,'service',v)},
   {id:'notes',g:'sales',l:'Selling note',t:'text',w:'w',get:o=>o.notes,set:(o,v)=>o.notes=v.trim()}];
 // Tier: the burner's Good / Better / Best / Custom rating in its firing range (put burners in ranges on the Firing ranges tab).
 // A burner in more than one range gets the same tier in each. Saved with the ranges.
@@ -1154,7 +1148,7 @@ const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.
 document.addEventListener('change',e=>{if(e.target.name==='phaseOut'&&$('pof'))$('pof').hidden=!e.target.checked});
 function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true;f.hidden=false;$('delc').hidden=true;$('fmsg').hidden=true;
   f.reset();const o=b||{fuel:'oil',power:[],modes:[],applications:[],dims:'not published'};
-  for(const k of['name','fuel','min','max','link','notes','image','turndown','overfire','parts','service'])E[k].value=o[k]??'';
+  for(const k of['name','fuel','min','max','link','notes','image','turndown','overfire'])E[k].value=o[k]??'';
   ['mcL','mcW','mcH'].forEach((k,i)=>E[k].value=Array.isArray(o.minChamber)?o.minChamber[i]??'':'');
   if(typeof o.turndown==='number')E.turndown.value=o.turndown+':1';
   if(isCopy)E.name.value=o.name+' (copy)';
@@ -1188,7 +1182,6 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   if(E.varOn.checked){const st=varState();o.variants=S.UL_CLASSES.filter(u=>st[u]&&st[u].on).map(u=>({ul:u,power:o.power.filter(p=>st[u].p.includes(p))}));
     o.approvals=[...o.variants.map(v=>v.ul).filter(u=>u!=='Non-UL'),...ap.filter(a=>!/^UL /.test(a))]} // variants decide UL; approvals are known
   const at=[...f.querySelectorAll('[name=tubeOpt]:checked')].map(x=>x.value).sort(tubeSort);if(at.length){o.airTubes=at;if(E.airTubeStd.value&&at.includes(E.airTubeStd.value))o.airTubeStd=E.airTubeStd.value}
-  if(E.parts.value)o.parts=E.parts.value;if(E.service.value)o.service=E.service.value;
   o.notes=t('notes');o.link=t('link');if(t('image'))o.image=t('image');
   const rf=rfOut();if(rf)o.rfqForm=rf;
   for(const k of Object.keys(o))if(o[k]===undefined||o[k]==='')delete o[k];return o}

@@ -9,7 +9,7 @@
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
   const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'parts', 'service', 'stepDown', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'stepDown', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
   // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
   // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
   // Fixed ones get their choices from the burner or the matrix, so only their label can change; Company can't be hidden.
@@ -76,8 +76,6 @@
     if ('title' in r && !ok(r.title, 60)) e.push('rfqForm: the extra section title must be 1–60 characters');
     return e;
   }
-  const PARTS = ['best', 'good', 'bad'];
-  const SERVICE = ['easy', 'medium', 'hard'];
 
   const str = v => typeof v === 'string' && v.trim().length > 0;
   const num = v => typeof v === 'number' && isFinite(v) && v > 0;
@@ -118,8 +116,6 @@
     if ('flameWidth' in b && !num(b.flameWidth)) e.push('flameWidth: flame width/diameter in inches (a number above 0), or leave it out');
     if ('turndown' in b && !(typeof b.turndown === 'number' && b.turndown >= 1 && b.turndown <= 100)) e.push('turndown: ratio as a number, e.g. 8 for 8:1 (1 = on/off), or leave it out');
     if ('overfire' in b && !(typeof b.overfire === 'number' && b.overfire >= 0 && b.overfire <= 50)) e.push('overfire: max overfire (combustion chamber) pressure in inches WC, or leave it out');
-    if ('parts' in b && !PARTS.includes(b.parts)) e.push('parts: best, good or bad, or leave it out');
-    if ('service' in b && !SERVICE.includes(b.service)) e.push('service: easy, medium or hard, or leave it out');
     if ('biofuel' in b && !str(b.biofuel)) e.push('biofuel: remove it or describe the rating (e.g. "B20")');
     if ('propane' in b && !str(b.propane)) e.push('propane: remove it or describe how (e.g. "Conversion kit")');
     if ('propane' in b && b.fuel === 'oil') e.push('propane: only applies to gas burners');
@@ -171,6 +167,6 @@
     return out;
   }
 
-  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, PARTS, SERVICE, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);
