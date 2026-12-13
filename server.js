@@ -537,7 +537,7 @@ function quoteSheet(r, q) {
   const f = r.fields || {}, brand = r.burner.brand, logo = /wayne/i.test(brand) ? 'wayne' : 'beckett', by = users.find(u => u.name === q.by) || {};
   const L = q.lines, items = L ? L.items : [{ kind: 'config', name: `${brand} ${r.burner.name} burner, as specified on RFQ ${r.no}`, price: q.value }];
   const total = q.value != null ? q.value : L ? L.total : null, diff = L && q.value != null && Math.abs(L.total - q.value) >= 0.01;
-  const spec = [f['q-v'], f['q-m'], f['q-tube'] && 'Air tube ' + f['q-tube'], f['q-ctlw'] || f['q-ctl']].filter(Boolean).map(x => String(x).replace(/\s*\(std\)\s*$/, ''));
+  const spec = [f['q-v'], f['q-m'], f['q-gtd'] && 'Gas train ' + String(f['q-gtd']).replace(/\s*\(std\)\s*$/, '').toLowerCase(), f['q-tube'] && 'Air tube ' + f['q-tube'], f['q-ctlw'] || f['q-ctl']].filter(Boolean).map(x => String(x).replace(/\s*\(std\)\s*$/, ''));
   const terms = quoteTerms();
   return `<!doctype html><html><head><meta charset="utf-8"><title>Quote ${e(q.no || r.no)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -745,7 +745,7 @@ async function api(req, res, url) {
       ['Follow-up due', 13], ['Days idle', 9, 'number'], ['Emailed on', 11, 'date'], ['Emailed to', 28],
       ['Company', 28], ['Contact', 20], ['Phone', 15], ['Email', 26], ['Project / job', 28], ['Site address', 34], ['Quantity', 9], ['Required by', 13], ['Customer ref / PO', 16],
       ['Burner brand', 12], ['Burner model', 16], ['Fuel', 6], ['Appliance make / model', 24], ['Appliance type', 20], ['Required input', 20], ['Fuel type', 18], ['Power on site', 18],
-      ['Voltage', 16], ['Firing mode', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Controls / panel', 20], ['Other options', 20], ['Burner-specific boxes', 30], ['Notes', 40],
+      ['Voltage', 16], ['Firing mode', 12], ['Gas train direction', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Controls / panel', 20], ['Other options', 20], ['Burner-specific boxes', 30], ['Notes', 40],
       ['Quote #', 14], ['Quoted by', 18], ['Quoted on', 11, 'date'], ['Comments', 10, 'number'],
     ].map(([header, width, type]) => ({ header, width, type }));
     const rows = all.map(r => { const s = rfqSummary(r), last = (r.sends || []).slice(-1)[0];
@@ -754,7 +754,7 @@ async function api(req, res, url) {
         s.followUp ? 'Yes' : '', st === 'sent' || st === 'quoted' ? s.idleDays : '', last ? last.at : '', last ? last.to.join(', ') : '',
         F_(r, 'q-co'), F_(r, 'q-ct'), F_(r, 'q-ph'), F_(r, 'q-em'), F_(r, 'q-job'), F_(r, 'q-addr'), F_(r, 'q-qty'), F_(r, 'q-need'), F_(r, 'q-po'),
         r.burner.brand, r.burner.name, r.burner.fuel, F_(r, 'q-app'), F_(r, 'q-type'), F_(r, 'q-rate'), F_(r, 'q-fuel'), F_(r, 'q-pwr'),
-        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-ctl'), F_(r, 'q-opt'), extraBoxes(r), F_(r, 'q-notes'),
+        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-gtd'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-ctl'), F_(r, 'q-opt'), extraBoxes(r), F_(r, 'q-notes'),
         r.quote ? r.quote.no || '' : '', r.quote ? r.quote.byFull || r.quote.by : '', r.quote ? r.quote.at : '', (r.comments || []).length]; });
     const name = `RFQs-${new Date().toISOString().slice(0, 10)}.xlsx`;
     return send(res, 200, XLSX.build({ sheet: 'RFQs', cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1094,6 +1094,7 @@ async function api(req, res, url) {
     if (rm[2] === '/send' && m === 'POST') {
       if (!Mail.configured()) return send(res, 503, { error: 'Email is not set up on the server yet (SMTP settings)' });
       const REQ = { 'q-co': 'Company', 'q-ct': 'Contact', 'q-ph': 'Phone', 'q-v': 'Voltage', 'q-m': 'Firing mode', 'q-mount': 'Mounting' };
+      if (r.burner.fuel === 'gas' && /modulat/i.test(r.fields['q-m'] || '')) REQ['q-gtd'] = 'Gas Train Direction';
       const miss = Object.keys(REQ).filter(k => !String(r.fields[k] || '').trim());
       if (miss.length) { const n = miss.map(k => REQ[k]); return send(res, 422, { error: `Fill in ${n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]} before emailing.` }); }
       const b = await readBody(req, 8192);

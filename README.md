@@ -326,7 +326,7 @@ whenever an approval is ticked (Data check warns about them). *Show in the matri
 clicks *Create RFQ* for that burner with only voltages above 120 V ticked in the Power filter (and 120 VAC not ticked),
 a popup says a step-down transformer is required if 120 VAC isn't available at the site, which adds cost; they can go
 back or continue. Admin → Settings has a master switch to turn these popups off for everyone.
-If the burner has a Panel option table on its RFQ form, the panel becomes required on that RFQ and starts on PCL01 (the rep can pick another part, but not none), and the note says so. If they continue, the RFQ sheet (and its PDF and copied text) carries a locked **Step-down transformer required** note
+**Gas Train Direction.** On a gas burner's RFQ, picking *Modulating* as the firing mode shows a required *Gas Train Direction* box (Left, the standard, or Right); it starts on Left and goes away (and is cleared) if another firing mode is picked. If the burner has a Panel option table on its RFQ form, the panel becomes required on that RFQ and starts on PCL01 (the rep can pick another part, but not none), and the note says so. If they continue, the RFQ sheet (and its PDF and copied text) carries a locked **Step-down transformer required** note
 with the site power they selected. Nobody can edit or remove it; *Copy to new RFQ* carries it over.
 
 **Oil-To-Gas Conversion Tool.** Pick 1 or 2 nozzles (each can be a different size) and the pump pressure; it works out the real

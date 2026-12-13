@@ -23,7 +23,7 @@
     { id: 'q-of', label: 'Overfire pressure', sec: 'application', fixed: true }, { id: 'q-alt', label: 'Altitude', sec: 'application' },
     { id: 'q-gp', label: 'Gas supply pressure (gas burners)', sec: 'application' }, { id: 'q-ol', label: 'Oil supply (oil burners)', sec: 'application', dd: true },
     { id: 'q-vent', label: 'Venting / draft', sec: 'application', dd: true },
-    { id: 'q-v', label: 'Voltage', sec: 'config', fixed: true }, { id: 'q-m', label: 'Firing mode', sec: 'config', fixed: true },
+    { id: 'q-v', label: 'Voltage', sec: 'config', fixed: true }, { id: 'q-m', label: 'Firing mode', sec: 'config', fixed: true }, { id: 'q-gtd', label: 'Gas Train Direction', sec: 'config', fixed: true },
     { id: 'q-mount', label: 'Mounting', sec: 'config', dd: true }, { id: 'q-tube', label: 'Air Tube Length', sec: 'config', fixed: true },
     { id: 'q-ins', label: 'Insertion Depth', sec: 'config' }, { id: 'q-ctlw', label: 'Control', sec: 'config', dd: true },
     { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
