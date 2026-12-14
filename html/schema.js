@@ -9,7 +9,7 @@
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
   const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'stepDown', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'stepDown', 'gasTrain', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
   // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
   // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
   // Fixed ones get their choices from the burner or the matrix, so only their label can change; Company can't be hidden.
@@ -123,6 +123,8 @@
       e.push('airTubes: a list of the air tube lengths you can order (e.g. ["6", "9", "13"]), each listed once, or leave it out');
     if ('airTubeStd' in b && !(Array.isArray(b.airTubes) && b.airTubes.includes(b.airTubeStd))) e.push('airTubeStd: must be one of the available air tube lengths (or leave it out)');
     if ('stepDown' in b && b.stepDown !== true) e.push('stepDown: use true, or remove the field');
+    // gas burners: which side the gas train can come from (left is standard); left out = either side
+    if ('gasTrain' in b && !(b.fuel === 'gas' && Array.isArray(b.gasTrain) && b.gasTrain.length && subset(b.gasTrain, ['left', 'right']) && new Set(b.gasTrain).size === b.gasTrain.length)) e.push(b.fuel === 'gas' ? 'gasTrain: tick left, right or both' : 'gasTrain: gas burners only');
     // being phased out: a warning when a rep starts an RFQ for it, with the burner to use instead (brand|name) and a note
     if ('phaseOut' in b && b.phaseOut !== true) e.push('phaseOut: use true, or remove the field');
     if ('phaseOutBy' in b && !(b.phaseOut === true && str(b.phaseOutBy) && b.phaseOutBy.length <= 120 && b.phaseOutBy.includes('|'))) e.push('phaseOutBy: the replacement burner (only with phaseOut)');

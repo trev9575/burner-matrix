@@ -287,6 +287,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           <section class="bsec"><h3>Firing and use</h3>
             <div class="box">
               <fieldset><legend>Firing modes</legend><div id="f-modes"></div></fieldset>
+              <fieldset id="f-gtw" hidden><legend>Gas train direction</legend><label class="chk"><input type="checkbox" name="gasTrain" value="left"> Left (std)</label><label class="chk"><input type="checkbox" name="gasTrain" value="right"> Right</label><span class="u" style="font-size:12.5px">Sides the gas train can come from. A modulating RFQ for this burner offers only these.</span></fieldset>
               <fieldset><legend>Applications</legend><div id="f-apps"></div></fieldset>
             </div>
             <div class="grid">
@@ -923,7 +924,7 @@ const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps
 let BK=[],RGBASE='[]',RGWAS=false,BKON=new Set(['basics','power','appr']),BKSEL=new Set();
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
-  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v}},
+  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v;if(v!=='gas')delete o.gasTrain}},
   {id:'min',g:'basics',l:'Min rate',t:'num',get:o=>o.min,set:(o,v)=>o.min=v===''?NaN:Number(v)},
   {id:'max',g:'basics',l:'Max rate',t:'num',get:o=>o.max,set:(o,v)=>o.max=v===''?NaN:Number(v)},
   {id:'link',g:'basics',l:'Product link',t:'text',w:'m',get:o=>o.link,set:(o,v)=>o.link=v.trim()},
@@ -936,6 +937,7 @@ const BKC=[
     set:(o,v)=>{const h=new Set(o.hz50===true?o.power.filter(x=>S.HZ50.includes(x)):o.hz50||[]);v?h.add(pw):h.delete(pw);const a=S.HZ50.filter(x=>h.has(x));if(a.length)o.hz50=a;else delete o.hz50}})),
   {id:'powerStd',g:'power',l:'Std supply',t:'sel',o:o=>[['','None'],...o.power.filter(x=>x!=='no power').map(x=>[x,x])],get:o=>o.powerStd||'',set:(o,v)=>put(o,'powerStd',v)},
   {id:'stepDown',g:'power',l:'Step-down warn',t:'chk',get:o=>o.stepDown===true,set:(o,v)=>put(o,'stepDown',v||undefined)},
+  ...['left','right'].map(d=>({id:'gt:'+d,g:'modes',l:'Gas train '+d,t:'chk',na:o=>o.fuel!=='gas',get:o=>(o.gasTrain||['left','right']).includes(d),set:(o,v)=>{const c=o.gasTrain||['left','right'];o.gasTrain=['left','right'].filter(x=>x===d?v:c.includes(x))}})),
   ...S.MODES.map(m=>({id:'md:'+m,g:'modes',l:PMODEL[m]||m,t:'chk',get:o=>o.modes.includes(m),set:(o,v)=>o.modes=v?S.MODES.filter(x=>x===m||o.modes.includes(x)):o.modes.filter(x=>x!==m)})),
   ...S.APPS.map(a=>({id:'ap:'+a,g:'apps',l:a,t:'chk',get:o=>o.applications.includes(a),set:(o,v)=>o.applications=v?S.APPS.filter(x=>x===a||o.applications.includes(x)):o.applications.filter(x=>x!==a)})),
   // approvals: unticking the last one means "not entered yet"; None = entered, has none. UL Listed / Recognized swap, and follow UL variants
@@ -1142,7 +1144,7 @@ function varsUI(st){const on=E.varOn.checked;$('vars').hidden=!on;st=st||varStat
   E.apNone.disabled=on;E.apNone.parentNode.style.opacity=on?'.45':'';if(on)varSync()}
 // keep the locked UL boxes showing what the variants say
 function varSync(){const st=varState();for(const n of['UL Listed','UL Recognized'])f.querySelector(`[name=approvals][value="${n}"]`).checked=!!(st[n]&&st[n].on);E.apNone.checked=false}
-const units=()=>{const g=E.fuel.value==='gas';document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH')};
+const units=()=>{const g=E.fuel.value==='gas';$('f-gtw').hidden=!g;document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH')};
 const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'none'};
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
 document.addEventListener('change',e=>{if(e.target.name==='phaseOut'&&$('pof'))$('pof').hidden=!e.target.checked});
@@ -1158,6 +1160,7 @@ function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true
    E.phaseOutBy.innerHTML='<option value="">None picked</option>'+['oil','gas'].map(fu=>`<optgroup label="${fu==='oil'?'Oil':'Gas'}">${opts.filter(b=>b.fuel===fu).map(b=>`<option value="${esc(keyOf(b))}">${esc(b.brand+' '+b.name)}${b.discontinued?' (discontinued)':b.phaseOut?' (discontinuation notice)':''}</option>`).join('')}</optgroup>`).join('');
    if(o.phaseOutBy&&!opts.some(b=>keyOf(b)===o.phaseOutBy.toLowerCase()))E.phaseOutBy.insertAdjacentHTML('beforeend',`<option value="${esc(o.phaseOutBy)}">${esc(o.phaseOutBy)} (no longer in the list)</option>`);
    E.phaseOut.checked=o.phaseOut===true;E.phaseOutBy.value=o.phaseOutBy?o.phaseOutBy.toLowerCase():'';E.phaseOutNote.value=o.phaseOutNote||'';$('pof').hidden=!E.phaseOut.checked}const hz=o.hz50===true?S.HZ50:Array.isArray(o.hz50)?o.hz50:[];f.querySelectorAll('[name=hz50]').forEach(c=>c.checked=hz.includes(c.value));E.apNone.checked=Array.isArray(o.approvals)&&!o.approvals.length;tubeOpts(o.airTubes,o.airTubeStd);
+  f.querySelectorAll('[name=gasTrain]').forEach(c=>c.checked=(o.gasTrain||['left','right']).includes(c.value));
   for(const [n,arr] of[['power',o.power],['modes',o.modes],['applications',o.applications],['approvals',o.approvals]])f.querySelectorAll(`[name=${n}]`).forEach(c=>c.checked=(arr||[]).includes(c.value));
   const pub=Array.isArray(o.dims);E.dimmode.value=pub?'published':(o.dims||'not published');
   E.dh.value=pub?o.dims[0]:'';E.dw.value=pub?o.dims[1]:'';E.dd.value=pub?o.dims[2]:'';
@@ -1170,6 +1173,7 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   o.name=t('name');o.brand=E.brandSel.value===NEWB?t('brandNew'):E.brandSel.value;o.fuel=E.fuel.value;o.min=n('min');o.max=n('max');
   o.power=[...f.querySelectorAll('[name=power]:checked')].map(x=>x.value);if(E.powerStd.value)o.powerStd=E.powerStd.value;
   o.modes=[...f.querySelectorAll('[name=modes]:checked')].map(x=>x.value);
+  if(o.fuel==='gas')o.gasTrain=['left','right'].filter(v=>f.querySelector(`[name=gasTrain][value=${v}]`).checked);
   o.dims=E.dimmode.value==='published'?[n('dh'),n('dw'),n('dd')]:E.dimmode.value;if(Array.isArray(o.dims)&&o.dims.some(v=>v===undefined))o.dims=undefined;
   o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
   const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');
@@ -1314,7 +1318,7 @@ $('rfui').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.rfmv){const[i,d]=t.dataset.rfmv.split(':').map(Number),j=i+d;if(j<0||j>=RFF.extra.length)return;[RFF.extra[i],RFF.extra[j]]=[RFF.extra[j],RFF.extra[i]];rfUI();rfTouch();return}
   if(t.dataset.rfreset!==undefined&&confirm('Put this burner back on the standard RFQ form?')){rfInit(null);rfTouch()}});
 
-const LBL={phaseOut:'Discontinuation Notice',phaseOutBy:'Recommended replacement',phaseOutNote:'Phase-out note',rfqForm:'RFQ form',name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
+const LBL={gasTrain:'Gas train direction',phaseOut:'Discontinuation Notice',phaseOutBy:'Recommended replacement',phaseOutNote:'Phase-out note',rfqForm:'RFQ form',name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
 const nice=m=>{let k=m.match(/^Missing "(\w+)"$/);if(k)return`${LBL[k[1]]||k[1]}: required`;k=m.match(/^(\w+):(.*)$/);return k&&LBL[k[1]]?LBL[k[1]]+':'+k[2]:m};
 const showMsg=(el,kind,html)=>{el.className='msg '+kind;el.innerHTML=html;el.hidden=false};
 f.onsubmit=async e=>{e.preventDefault();const b=read();const errs=S.check(b);
