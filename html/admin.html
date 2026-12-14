@@ -678,7 +678,7 @@ const pLoad=()=>{const e=PR[PCUR]||P0;PROWS=pClone(e.configs).map(pTubeOld);PADD
 // RFQ dropdowns that can be added as a column: the standard ones (unless this burner's form hides them) and the burner's own dropdowns / option tables
 const pColSrc=()=>pFields().filter(d=>(d.type==='choice'&&d.src==='q')||(d.own&&(d.type==='choice'||d.type==='table'))).map(d=>({f:d.f,label:d.label,own:!!d.own,opts:d.type==='table'?d.parts:pROpts(d,{},'is')}));
 const pXCols=()=>PCOLS.extra.map(e=>pColSrc().find(x=>x.f===e.f)||{f:e.f,label:'(box removed from the RFQ form)',opts:[],gone:true});
-const PMODEL={'on/off':'On/Off','low-high-low':'Lo-Hi-Lo','modulating':'Modulating'};
+const PMODEL={'on/off':'On/Off','on/off-lfs':'On/Off with LFS','low-high-low':'Lo-Hi-Lo','modulating':'Modulating'};
 // long form (names, help) and short form (dropdowns)
 const pVal=(f,v)=>f==='hz'?(v?v+' Hz':''):f==='mode'?PMODEL[v]||v:f==='ctl'?{with:'With control',without:'Without control'}[v]||v:f==='tube'?{short:'Tube 9″ or less',long:'Tube over 9″'}[v]||v:v;
 const pOpt=(f,v)=>f==='ctl'?{with:'With',without:'Without'}[v]:f==='tube'?{short:'9″ or less',long:'Over 9″'}[v]:pVal(f,v);
@@ -936,7 +936,7 @@ const BKC=[
     set:(o,v)=>{const h=new Set(o.hz50===true?o.power.filter(x=>S.HZ50.includes(x)):o.hz50||[]);v?h.add(pw):h.delete(pw);const a=S.HZ50.filter(x=>h.has(x));if(a.length)o.hz50=a;else delete o.hz50}})),
   {id:'powerStd',g:'power',l:'Std supply',t:'sel',o:o=>[['','None'],...o.power.filter(x=>x!=='no power').map(x=>[x,x])],get:o=>o.powerStd||'',set:(o,v)=>put(o,'powerStd',v)},
   {id:'stepDown',g:'power',l:'Step-down warn',t:'chk',get:o=>o.stepDown===true,set:(o,v)=>put(o,'stepDown',v||undefined)},
-  ...S.MODES.map(m=>({id:'md:'+m,g:'modes',l:m,t:'chk',get:o=>o.modes.includes(m),set:(o,v)=>o.modes=v?S.MODES.filter(x=>x===m||o.modes.includes(x)):o.modes.filter(x=>x!==m)})),
+  ...S.MODES.map(m=>({id:'md:'+m,g:'modes',l:PMODEL[m]||m,t:'chk',get:o=>o.modes.includes(m),set:(o,v)=>o.modes=v?S.MODES.filter(x=>x===m||o.modes.includes(x)):o.modes.filter(x=>x!==m)})),
   ...S.APPS.map(a=>({id:'ap:'+a,g:'apps',l:a,t:'chk',get:o=>o.applications.includes(a),set:(o,v)=>o.applications=v?S.APPS.filter(x=>x===a||o.applications.includes(x)):o.applications.filter(x=>x!==a)})),
   // approvals: unticking the last one means "not entered yet"; None = entered, has none. UL Listed / Recognized swap, and follow UL variants
   ...S.APPROVALS.map(a=>({id:'apr:'+a,g:'appr',l:a,t:'chk',na:o=>Array.isArray(o.variants)&&/^UL /.test(a),get:o=>Array.isArray(o.approvals)&&o.approvals.includes(a),set:(o,v)=>{
@@ -1122,7 +1122,7 @@ addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='
 const f=$('bf'),E=f.elements;
 $('f-appr').innerHTML=S.APPROVALS.map(t=>`<label class="chk"><input type="checkbox" name="approvals" value="${t}"> ${t}</label>`).join('')+'<label class="chk"><input type="checkbox" name="apNone"> None of these</label>';
 $('f-power').innerHTML=S.POWER.map(t=>`<label class="chk"><input type="checkbox" name="power" value="${t}"> ${t}</label>`+(S.HZ50.includes(t)?`<label class="chk hzc off"><input type="checkbox" name="hz50" value="${t}" disabled> also 50 Hz</label>`:'')).join('');
-$('f-modes').innerHTML=S.MODES.map(t=>`<label class="chk"><input type="checkbox" name="modes" value="${t}"> ${t}</label>`).join('');
+$('f-modes').innerHTML=S.MODES.map(t=>`<label class="chk"><input type="checkbox" name="modes" value="${t}"> ${PMODEL[t]||t}</label>`).join('');
 $('f-apps').innerHTML=S.APPS.map(t=>`<label class="chk"><input type="checkbox" name="applications" value="${t}"> ${t}</label>`).join('');
 E.powerStd.innerHTML+=S.POWER.map(t=>`<option value="${t}">${t}</option>`).join('');
 // each 50 Hz box belongs to its voltage (120 VAC, 208-240 VAC 1P) and only works while that voltage is ticked

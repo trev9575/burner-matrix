@@ -379,7 +379,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `min`, `max` | Firing range: **GPH** for oil, **MBH** for gas |
 | `power` | Any of `"12 VDC"`, `"24 VDC"`, `"120 VAC"`, `"208-240 VAC 1P"`, `"208-240 VAC 3P"`, `"480 VAC 3P"`, `"no power"` |
 | `powerStd` | Optional. Which `power` value is standard; shown as a **Std** tag |
-| `modes` | Any of `"on/off"`, `"low-high-low"`, `"modulating"` |
+| `modes` | Any of `"on/off"`, `"on/off-lfs"` (On/Off with low fire start), `"low-high-low"`, `"modulating"` |
 | `dims` | `[height, width, length]` in inches (stored in that order; shown everywhere as L × W × H), or `"spec sheet"`, or `"not published"` |
 | `applications` | Any of `"residential"`, `"light commercial"`, `"commercial/industrial"`, `"pressure washers/road equipment"`, `"oil-to-gas conversion"`, `"ovens/process"` |
 | `notes` | Short selling note |

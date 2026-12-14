@@ -2,7 +2,7 @@
    (scripts/validate.js). Edit the vocab lists here if a new option is ever needed. */
 (function (root) {
   const POWER = ['12 VDC', '24 VDC', '120 VAC', '208-240 VAC 1P', '208-240 VAC 3P', '480 VAC 3P', 'no power'];
-  const MODES = ['on/off', 'low-high-low', 'modulating'];
+  const MODES = ['on/off', 'on/off-lfs', 'low-high-low', 'modulating']; // on/off-lfs = On/Off with low fire start
   const APPS = ['residential', 'light commercial', 'commercial/industrial', 'pressure washers/road equipment', 'oil-to-gas conversion', 'ovens/process'];
   const APPROVALS = ['UL Listed', 'UL Recognized', 'CSA', 'Mass Code Approved'];
   const UL_CLASSES = ['UL Listed', 'UL Recognized', 'Non-UL'];
