@@ -1006,7 +1006,8 @@ const rUnit=f=>f==='oil'?'GPH':'MBH',rTxt=r=>{const n=v=>+(+v).toFixed(2);return
 const inRange=(x,r)=>r.fuel===x.f&&r.burners.some(o=>o.k===bkey(x)),tierIn=(x,r)=>(r.burners.find(o=>o.k===bkey(x))||{}).tier||'',whyIn=(x,r)=>r?(r.burners.find(o=>o.k===bkey(x))||{}).why||'':'';
 const tierTag=(t,why)=>t?`<span class="tier t-${t}"${why?` title="${esc(why)}"`:''}>${TIERL[t]}</span>`:'';
 // the ranges to show for a burner in the table: with a required rate, only ranges that contain it
-function rangesFor(x){const rq=reqMBH(),all=RANGES.filter(r=>inRange(x,r));if(rq==null)return all;const v=x.f==='oil'?rq/G:rq;return all.filter(r=>v>=r.min&&(r.max==null||v<=r.max))}
+// the burner's firing ranges; with a required input, the one(s) that input falls in, or else all of the burner's own (so its tier still shows, as on the chart)
+function rangesFor(x){const rq=reqMBH(),all=RANGES.filter(r=>inRange(x,r));if(rq==null)return all;const v=x.f==='oil'?rq/G:rq,hit=all.filter(r=>v>=r.min&&(r.max==null||v<=r.max));return hit.length?hit:all}
 // chart groups. A burner on both AC and DC is in both oil charts, unless the Power filter rules out one of them.
 // Unpowered burners (A55/A60) go with the AC gas chart.
 const DCV=['12dc','24dc'],LGRP=[{k:'acoil',f:'oil',dc:false,t:'AC Oil'},{k:'dcoil',f:'oil',dc:true,t:'DC Oil (12 / 24 VDC)'},{k:'dcgas',f:'gas',dc:true,t:'DC Gas (12 / 24 VDC)'},{k:'acgas',f:'gas',dc:false,t:'AC Gas'}];
