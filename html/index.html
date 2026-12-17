@@ -694,7 +694,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <fieldset><legend>Fuel</legend><div class="seg" id="f-fuel"></div></fieldset>
     <fieldset class="f-rate">
       <label class="lbl" for="rate">Required firing rate</label>
-      <div class="row"><input type="number" id="rate" min="0" step="any" inputmode="decimal" placeholder="e.g. 1.25"><select id="unit" aria-label="Rate unit" style="width:96px;flex:none"><option value="gph">GPH</option><option value="mbh">MBH</option></select></div>
+      <div class="row"><input type="number" id="rate" min="0" step="any" inputmode="decimal" placeholder="e.g. 1.25"><select id="unit" aria-label="Rate unit" style="width:124px;flex:none"><option value="gph">GPH</option><option value="mbh">MBH</option><option value="btu">BTU/hr</option><option value="kw">kW</option><option value="bhp">Boiler HP</option></select></div>
       <p class="hint" id="conv">Leave blank to see every rating.</p>
     </fieldset>
     </div>
@@ -1032,9 +1032,12 @@ let S=JSON.parse(JSON.stringify(DEF));try{localStorage.removeItem('burnerSel2')}
 const save=()=>{};
 const seg=(el,opts,key)=>{$(el).innerHTML=opts.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]===v}">${t}</button>`).join('');$(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;if(key==='fuel')fuelUnit();sync();}};
 // picking Oil or Gas switches the rate to that fuel's unit (GPH / MBH); a rate already entered is converted so it means the same input
-function fuelUnit(){const u=S.fuel==='oil'?'gph':S.fuel==='gas'?'mbh':null;if(!u||u===S.unit)return;
+function fuelUnit(){const u=S.fuel==='oil'?'gph':S.fuel==='gas'?'mbh':null;if(!u||u===S.unit||!['gph','mbh'].includes(S.unit))return; // kW, boiler HP and BTU/hr are kept as picked
   const r=parseFloat(S.rate);if(r>0)S.rate=String(u==='mbh'?Math.round(r*G):+(r/G).toFixed(2));S.unit=u}
-const reqMBH=()=>{const r=parseFloat(S.rate);if(!(r>0))return null;return S.unit==='gph'?r*G:r};
+// firing-rate units, as MBH (1,000 BTU/hr) of input per unit: 1 kW = 3,412.14 BTU/hr, 1 boiler HP = 33,475 BTU/hr
+const RU={gph:{l:'GPH',k:G,ph:'1.25'},mbh:{l:'MBH',k:1,ph:'175'},btu:{l:'BTU/hr',k:.001,ph:'175000'},kw:{l:'kW',k:3.41214,ph:'50'},bhp:{l:'Boiler HP',k:33.475,ph:'5'}};
+const ru=()=>RU[S.unit]||RU.gph;
+const reqMBH=()=>{const r=parseFloat(S.rate);if(!(r>0))return null;return r*ru().k};
 const fit=(x,r)=>{if(r==null)return null;const[a,b]=mb(x);if(r<a||r>b)return 'out';const t=(Math.log(r)-Math.log(a))/(Math.log(b)-Math.log(a)||1);return t>=.15&&t<=.85?'ok':'edge'};
 const PCH={'12dc':['12 VDC','dc'],'24dc':['24 VDC','dc'],'120':['120 VAC','ac1'],'240':['208–240 VAC 1Φ','ac1'],'3p240':['208–240 VAC 3Φ','ac3'],'3p480':['480 VAC 3Φ','ac3'],'none':['No power needed','np']};
 const CAP=t=>t[0].toUpperCase()+t.slice(1);
@@ -1075,8 +1078,8 @@ function render(){altNote();
   const ALL=D.concat(PREV);
   list=ALL.filter(x=>pass(x)).sort((p,q)=>{const o={ok:0,edge:1};if(r!=null&&fit(p,r)!==fit(q,r))return o[fit(p,r)]-o[fit(q,r)];return mb(p)[1]-mb(q)[1]||mb(p)[0]-mb(q)[0]}); // lowest maximum rate first
   $('count').innerHTML=`${list.length}<small>of ${ALL.length} burners match</small>`;
-  $('rate').placeholder=S.unit==='mbh'?'e.g. 175':'e.g. 1.25';
-  $('conv').textContent=r==null?'Leave blank to see every rating.':S.unit==='gph'?`≈ ${Math.round(r).toLocaleString()} MBH input`:`≈ ${(r/G).toFixed(2)} GPH oil equivalent`;
+  $('rate').placeholder='e.g. '+ru().ph;
+  $('conv').textContent=r==null?'Leave blank to see every rating.':S.unit==='gph'?`≈ ${Math.round(r).toLocaleString()} MBH input`:S.unit==='mbh'?`≈ ${(r/G).toFixed(2)} GPH oil equivalent`:`≈ ${Math.round(r).toLocaleString()} MBH input · ${(r/G).toFixed(2)} GPH oil`;
   // one chart per group (AC oil, DC oil, gas); each has its own scale (oil in GPH, gas in MBH) so small burners aren't squeezed
   $('lad').innerHTML=list.length?LGRP.map(g=>{const rows=list.filter(x=>inGrp(x,g));if(!rows.length)return '';
     const sc=grpScale(ALL.filter(x=>inGrp(x,g,true)),g.f),P=v=>(Math.log10(v)-sc.l0)/(sc.l1-sc.l0)*100,U=v=>g.f==='oil'?v/G:v;
@@ -1104,7 +1107,7 @@ function render(){altNote();
   $('dmxnote').textContent=gone.length&&rowsEl.length?`Not shown, no data for these burners yet: ${gone.map(i=>TH[i].replace(/\s*\?$/,'')).join(', ')}.`:'';
   facets();moreUI();
   const xo=$('xonly');if(xo){const n=S.only?S.only.length:0;xo.hidden=!S.only;
-    if(S.only)xo.innerHTML=`<span>${S.onlyKind==='spec'?`Showing the burner specified for <b>${esc(S.onlyLbl)}</b>${S.rate?` at ${esc(S.rate)} ${S.unit==='mbh'?'MBH':'GPH'}`:''}`:`Showing only the ${n>1?n+' replacements':'replacement'} for <b>${esc(S.onlyLbl)}</b>`}${list.length<n?` (${n-list.length} hidden by your other filters)`:''}.</span><button type="button" id="xonlyx">Show all burners</button>`}
+    if(S.only)xo.innerHTML=`<span>${S.onlyKind==='spec'?`Showing the burner specified for <b>${esc(S.onlyLbl)}</b>${S.rate?` at ${esc(S.rate)} ${ru().l}`:''}`:`Showing only the ${n>1?n+' replacements':'replacement'} for <b>${esc(S.onlyLbl)}</b>`}${list.length<n?` (${n-list.length} hidden by your other filters)`:''}.</span><button type="button" id="xonlyx">Show all burners</button>`}
 }
 // Gray out any filter option that, combined with everything else already chosen, would leave no burners.
 const NA='No burners match this together with your other selections';
@@ -1423,7 +1426,7 @@ addEventListener('resize',()=>requestAnimationFrame(sizeSheet));
 const ro=(label,val)=>`<div><span class="k">${label}</span><span class="v">${val}</span></div>`;
 /* ---------- info buttons: plain-English help for technical terms ---------- */
 const GLOSS={
-  rate:['Firing rate / required input','How much fuel the burner burns per hour. Oil is in <b>GPH</b> (gallons per hour); gas is in <b>MBH</b> (thousands of BTU per hour of input). Take it from the appliance’s rating plate or manual (“input”, not “output”). Rule of thumb used here: <b>1 GPH of oil ≈ 140 MBH</b>.'],
+  rate:['Firing rate / required input','How much fuel the burner burns per hour. Oil is in <b>GPH</b> (gallons per hour); gas is in <b>MBH</b> (thousands of BTU per hour of input). Take it from the appliance’s rating plate or manual (“input”, not “output”). Rule of thumb used here: <b>1 GPH of oil ≈ 140 MBH</b>. You can also enter <b>BTU/hr</b>, <b>kW</b> (1 kW = 3,412.14 BTU/hr) or <b>Boiler HP</b> (1 BHP = 33,475 BTU/hr); they\'re converted to MBH of input.'],
   fit:['Sweet spot / Near MAX / Near MIN','Where the required input falls in the burner’s range. <b>Sweet spot</b> = comfortably in the middle, the best choice. <b>Near MAX</b> or <b>Near MIN</b> = it will work but is close to the limit, so there’s little room if the appliance turns out to need more or less. Prefer a sweet-spot burner when there’s a choice.'],
   mode:['Firing mode','How the burner runs once it\'s lit, from simplest to most flexible.<br><b>On/Off</b>: one fixed rate. It lights off and runs at full fire until the call for heat ends. Simple and lowest cost.<br><b>On/Off with LFS</b> (low fire start): still one running rate, but it lights off at a reduced rate and then goes to full fire. A gentler, quieter start with less rumble and stress on the appliance; sometimes needed on larger chambers or by the appliance maker.<br><b>Lo-Hi-Lo</b>: two running rates. It runs at low fire and steps up to high fire when the load needs it, then back down. Fewer starts and smoother heat.<br><b>Modulating</b>: varies smoothly anywhere between its minimum and maximum rate to match the load. Most efficient and most expensive; common on larger commercial boilers.'],
   power:['Power Available on Site','The electrical supply at the burner location. Tick <b>every</b> supply the site has. 120 VAC is the normal single-phase supply; 208–240 VAC and 480 VAC 3-phase are common in commercial and industrial buildings. 12/24 VDC is for mobile equipment such as pressure washers.'],
@@ -1479,7 +1482,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   // matrix choices the RFQ form doesn't ask again (UL class, 50 Hz), kept so the office's price list can be matched
   RFQ.sel=meta.sel||(meta.id||meta.raw?{ul:'',hz50:[]}:{ul:S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':'',hz50:S.hz50.slice()});
   const fz0=fit(x,r);RFQ.fit=meta.fit!==undefined?meta.fit:(fz0==='edge'?where(x,r):fz0||'');
-  const rateTxt=r==null?'':(S.unit==='gph'?`${S.rate} GPH (≈ ${Math.round(r).toLocaleString()} MBH)`:`${Number(S.rate).toLocaleString()} MBH${x.f==='oil'?` (≈ ${(r/G).toFixed(2)} GPH)`:''}`);
+  const rateTxt=r==null?'':(S.unit==='gph'?`${S.rate} GPH (≈ ${Math.round(r).toLocaleString()} MBH)`:S.unit==='mbh'?`${Number(S.rate).toLocaleString()} MBH${x.f==='oil'?` (≈ ${(r/G).toFixed(2)} GPH)`:''}`:`${Number(S.rate).toLocaleString()} ${ru().l} (≈ ${Math.round(r).toLocaleString()} MBH${x.f==='oil'?`, ${(r/G).toFixed(2)} GPH`:''})`);
   const siteKeys=S.volt.filter(v=>x.v.includes(v));const site=siteKeys.map(vlabel).join(', ');
   const pKeys=['12dc','24dc','120','240','3p240','3p480','none'].filter(k=>x.v.includes(k));
   const pOpts=pKeys.map(k=>vlabel(k)+(x.std===k&&pKeys.length>1?' (std)':''));
