@@ -342,6 +342,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
                 <div class="row" style="flex-wrap:nowrap;gap:6px"><label class="dimf"><input type="number" name="mcL" step="any" min="0" placeholder="Length"><span>Length</span></label><label class="dimf"><input type="number" name="mcW" step="any" min="0" placeholder="Width"><span>Width</span></label><label class="dimf"><input type="number" name="mcH" step="any" min="0" placeholder="Height"><span>Height</span></label></div></div>
               <label class="f"><span>Turndown ratio <span class="u">e.g. 8:1 or 8; blank for on/off</span></span><input type="text" name="turndown" inputmode="decimal" placeholder="e.g. 8:1" autocomplete="off"></label>
               <label class="f"><span>Max overfire pressure <span class="u">in. WC</span></span><input type="number" name="overfire" step="any" min="0"></label>
+              <label class="f"><span>Motor horsepower <span class="u">HP, e.g. 1/7, 1/3, 1.5</span></span><input type="text" name="motorHp" maxlength="12" inputmode="decimal" placeholder="Not set" spellcheck="false"></label>
             </div>
           </section>
           <section class="bsec"><h3>Sales</h3>
@@ -1048,8 +1049,10 @@ $('rgsave').onclick=async()=>{const b=$('rgsave');b.disabled=true;
 
 /* ---------- bulk edit (a table of every burner; lives in the Burners tab) ---------- */
 // one column per editable field; get() reads the value shown, set() writes it back the way the single editor would
-const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size (in)'],['sales','Sales']];
+const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps','Applications'],['appr','Approvals'],['comb','Combustion'],['size','Size & motor'],['sales','Sales']];
 let BK=[],RGBASE='[]',RGWAS=false,BKON=new Set(['basics','power','appr']),BKSEL=new Set();
+// motor HP: "1/3 HP" -> "1/3", "1-1/2" -> "1 1/2", ".5" -> "0.5"
+const hpClean=v=>String(v??'').trim().replace(/\s*h\.?p\.?$/i,'').replace(/^(\d+)-(\d+\/\d+)$/,'$1 $2').replace(/\s+/g,' ').replace(/^\./,'0.');
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
   {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v;if(v!=='gas'){delete o.gasTrain;delete o.gasTrains;delete o.gasTrainStd}}},
@@ -1082,6 +1085,7 @@ const BKC=[
   // dims are stored height, width, length; shown L, W, H. Blank all three to go back to "not published"
   ...[['Length',2],['Width',1],['Height',0]].map(([l,i])=>({id:'dim'+i,g:'size',l,t:'num',ph:o=>Array.isArray(o.dims)?'':o.dims,get:o=>Array.isArray(o.dims)?o.dims[i]??'':'',set:(o,v)=>{
     const d=Array.isArray(o.dims)?[...o.dims]:[null,null,null];d[i]=v===''?null:Number(v);o.dims=d.every(x=>x==null)?'not published':d}})),
+  {id:'motorHp',g:'size',l:'Motor HP',t:'text',ph:'e.g. 1/7',get:o=>o.motorHp??'',set:(o,v)=>put(o,'motorHp',hpClean(v))},
   {id:'notes',g:'sales',l:'Selling note',t:'text',w:'w',get:o=>o.notes,set:(o,v)=>o.notes=v.trim()}];
 // Tier: the burner's Good / Better / Best / Custom rating in its firing range (put burners in ranges on the Firing ranges tab).
 // A burner in more than one range gets the same tier in each. Saved with the ranges.
@@ -1278,7 +1282,7 @@ const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.
 document.addEventListener('change',e=>{if(e.target.name==='phaseOut'&&$('pof'))$('pof').hidden=!e.target.checked});
 function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true;f.hidden=false;$('delc').hidden=true;$('fmsg').hidden=true;
   f.reset();const o=b||{fuel:'oil',power:[],modes:[],applications:[],dims:'not published'};
-  for(const k of['name','fuel','min','max','link','notes','image','turndown','overfire'])E[k].value=o[k]??'';
+  for(const k of['name','fuel','min','max','link','notes','image','turndown','overfire','motorHp'])E[k].value=o[k]??'';
   ['mcL','mcW','mcH'].forEach((k,i)=>E[k].value=Array.isArray(o.minChamber)?o.minChamber[i]??'':'');
   if(typeof o.turndown==='number')E.turndown.value=o.turndown+':1';
   if(isCopy)E.name.value=o.name+' (copy)';
@@ -1307,6 +1311,7 @@ function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Numb
   o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
   const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');
   for(const k of['overfire'])if(E[k].value!=='')o[k]=Number(E[k].value);
+  {const hp=hpClean(E.motorHp.value);if(hp)o.motorHp=hp}
   {const mc=['mcL','mcW','mcH'].map(k=>E[k].value);if(mc.some(v=>v!==''))o.minChamber=mc.map(v=>v===''?NaN:Number(v))} // all three, or the check says which is missing
   const td=t('turndown');if(td){const m=/^(\d+(?:\.\d+)?)\s*(?::\s*1)?$/.exec(td);o.turndown=m?Number(m[1]):td}
   if(E.stepDown.checked)o.stepDown=true;
@@ -1447,7 +1452,7 @@ $('rfui').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.rfmv){const[i,d]=t.dataset.rfmv.split(':').map(Number),j=i+d;if(j<0||j>=RFF.extra.length)return;[RFF.extra[i],RFF.extra[j]]=[RFF.extra[j],RFF.extra[i]];rfUI();rfTouch();return}
   if(t.dataset.rfreset!==undefined&&confirm('Put this burner back on the standard RFQ form?')){rfInit(null);rfTouch()}});
 
-const LBL={gasTrain:'Gas train direction',phaseOut:'Discontinuation Notice',phaseOutBy:'Recommended replacement',phaseOutNote:'Phase-out note',rfqForm:'RFQ form',name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
+const LBL={motorHp:'Motor horsepower',gasTrain:'Gas train direction',phaseOut:'Discontinuation Notice',phaseOutBy:'Recommended replacement',phaseOutNote:'Phase-out note',rfqForm:'RFQ form',name:'Model name',brand:'Brand',fuel:'Fuel',min:'Min firing rate',max:'Max firing rate',power:'Power available',powerText:'Power notes',powerStd:'Standard supply',stepDown:'Step-down transformer warning',airTubes:'Available air tube lengths',airTubeStd:'Standard air tube length',modes:'Firing modes',dims:'Chassis dimensions',airTube:'Air tube',applications:'Applications',notes:'Selling note',link:'Link',biofuel:'Fuel ratings',propane:'Propane',image:'Photo',flameLength:'Flame length',flameWidth:'Flame width',turndown:'Turndown',overfire:'Overfire pressure',parts:'Part availability',service:'Ease of service',hz50:'50 Hz',approvals:'Approvals',variants:'UL variants',minChamber:'Min. chamber size at max rate'};
 const nice=m=>{let k=m.match(/^Missing "(\w+)"$/);if(k)return`${LBL[k[1]]||k[1]}: required`;k=m.match(/^(\w+):(.*)$/);return k&&LBL[k[1]]?LBL[k[1]]+':'+k[2]:m};
 const showMsg=(el,kind,html)=>{el.className='msg '+kind;el.innerHTML=html;el.hidden=false};
 f.onsubmit=async e=>{e.preventDefault();const b=read();const errs=S.check(b);

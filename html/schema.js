@@ -9,7 +9,7 @@
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
   const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'stepDown', 'gasTrain', 'gasTrains', 'gasTrainStd', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'motorHp', 'stepDown', 'gasTrain', 'gasTrains', 'gasTrainStd', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
   // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
   // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
   // Fixed ones get their choices from the burner or the matrix, so only their label can change; Company can't be hidden.
@@ -115,6 +115,8 @@
     if ('flameLength' in b && !num(b.flameLength)) e.push('flameLength: flame length in inches (a number above 0), or leave it out');
     if ('flameWidth' in b && !num(b.flameWidth)) e.push('flameWidth: flame width/diameter in inches (a number above 0), or leave it out');
     if ('turndown' in b && !(typeof b.turndown === 'number' && b.turndown >= 1 && b.turndown <= 100)) e.push('turndown: ratio as a number, e.g. 8 for 8:1 (1 = on/off), or leave it out');
+    // motor horsepower as written on the spec sheet: a decimal (0.25, 1.5) or a fraction (1/7, 1 1/2)
+    if ('motorHp' in b && !(typeof b.motorHp === 'string' && /^(\d{1,2}(\.\d{1,3})?|\d{1,2}\/\d{1,3}|\d{1,2} \d{1,2}\/\d{1,3})$/.test(b.motorHp) && !/^0+(\.0*)?$/.test(b.motorHp) && !/\/0+$/.test(b.motorHp))) e.push('motorHp: motor horsepower as a number or fraction, e.g. 1/7, 1/3, 1.5 (or leave it out)');
     if ('overfire' in b && !(typeof b.overfire === 'number' && b.overfire >= 0 && b.overfire <= 50)) e.push('overfire: max overfire (combustion chamber) pressure in inches WC, or leave it out');
     if ('biofuel' in b && !str(b.biofuel)) e.push('biofuel: remove it or describe the rating (e.g. "B20")');
     if ('propane' in b && !str(b.propane)) e.push('propane: remove it or describe how (e.g. "Conversion kit")');
