@@ -1091,7 +1091,7 @@ function render(){altNote();
     const sc=grpScale(ALL.filter(x=>inGrp(x,g,true)),g.f),P=v=>(Math.log10(v)-sc.l0)/(sc.l1-sc.l0)*100,U=v=>g.f==='oil'?v/G:v;
     const gl=sc.ticks.map(t=>`<div class="grid" style="left:${P(t)}%"></div>`).join('');
     const rv=r!=null?Math.min(Math.max(U(r),10**sc.l0),10**sc.l1):null,req=rv!=null?`<div class="req" style="left:${P(rv)}%"></div>`:'';
-    return`<div class="lgrp"><h3>${g.t}<small>${g.f==='oil'?'GPH':'input MBH'} · ${rows.length} burner${rows.length>1?'s':''}</small></h3>
+    return`<div class="lgrp"><h3>${g.t}<small>${g.f==='oil'?'GPH':'MBH'} · ${rows.length} burner${rows.length>1?'s':''}</small></h3>
       <div class="axis"><div></div><div class="track">${sc.ticks.map(t=>`<span style="left:${P(t)}%">${t>=1000?t/1000+'k':t}</span>`).join('')}</div></div>
       ${(()=>{const row=(x,t,why)=>{const a=U(mb(x)[0]),b=U(mb(x)[1]),fz=fit(x,r);return`<div class="lr" data-n="${esc(x.n)}" title="${esc(x.b+' '+x.n)}: ${fmt(x)}"><div class="nm"><span class="nmt">${esc(x.n)}<small>${x.prev?'Preview':esc(x.b)}</small></span>${tierTag(t,why)}</div><div class="track">${gl}${req}<div class="bar ${x.f}${x.disc?' off':''}${fz==='edge'?' edgebar':''}" style="left:${P(a)}%;width:${Math.max(P(b)-P(a),.8)}%"></div></div></div>`};
         // with firing ranges set up for this fuel, the rows are split into one section per range (a shaded band marks the range), then the rest
