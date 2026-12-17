@@ -389,7 +389,8 @@ const GT_RE = /^[A-Z0-9][A-Z0-9-]{0,23}$/;
 // each train's specs: high gas pressure limit (psi), pipe size (in), valve voltage(s), the firing modes and approvals it suits
 const GT_PIPE = ['1/2', '3/4', '1', '1-1/4', '1-1/2', '2', '2-1/2', '3', '4'], GT_VOLTS = ['24 VAC', '120 VAC', '208-240 VAC', '12 VDC', '24 VDC'], GT_APPR = ['UL Listed', 'UL Recognized', 'CSA', 'Mass Code Approved', 'CSD-1', 'FM'];
 const gtPick = (v, all) => Array.isArray(v) ? all.filter(x => v.includes(x)) : [];
-const getGasTrains = () => { const l = readJSON(F.gastrains, null); return Array.isArray(l) ? l.filter(t => t && GT_RE.test(t.code)) : GT_SEED.map(code => ({ code, note: '' })); };
+const gtSort = l => l.sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true })); // A–Z, numbers in number order (HGT04 before HGT13)
+const getGasTrains = () => { const l = readJSON(F.gastrains, null); return gtSort(Array.isArray(l) ? l.filter(t => t && GT_RE.test(t.code)) : GT_SEED.map(code => ({ code, note: '' }))); };
 function cleanGasTrains(list) {
   if (!Array.isArray(list) || list.length > 500) return { error: 'Send the list of gas trains' };
   const out = [], seen = new Set(), ren = new Map();
@@ -406,7 +407,7 @@ function cleanGasTrains(list) {
     for (const [f, all] of [['volts', GT_VOLTS], ['modes', Schema.MODES], ['approvals', GT_APPR]]) { const v = gtPick(t[f], all); if (v.length) o[f] = v; }
     out.push(o);
   }
-  return { list: out, ren };
+  return { list: gtSort(out), ren };
 }
 function cleanRanges(list) {
   if (!Array.isArray(list) || list.length > 100) return { error: 'Send the list of ranges' };
