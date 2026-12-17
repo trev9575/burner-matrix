@@ -1389,6 +1389,41 @@ async function api(req, res, url) {
       const t = `Imported ${listName(pf, which)} from Excel${b.name ? ' (' + String(b.name).slice(0, 60) + ')' : ''}: ${plan.changes.length} change${plan.changes.length === 1 ? '' : 's'}`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
     return send(res, 200, { changes: plan.changes, errors: plan.errors, applied: !!b.apply, all: b.apply ? all : undefined });
   }
+  if (p === '/api/pricing/adders/template.xlsx' && m === 'GET') { // a blank sheet for cost adders, in the layout the importer reads
+    const cols = [['Cost adder', 34, 'text'], ['Amount', 12, 'money'], ['Note', 40, 'text']].map(([header, width, type]) => ({ header, group: 'Cost adders', type, width }));
+    return send(res, 200, XLSX.buildGrid({ sheet: 'Cost adders', title: 'Cost adders: one per row, name and amount (use a minus amount for a deduct, e.g. -35)', cols, rows: [] }),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', { 'Content-Disposition': 'attachment; filename="Cost-adders-template.xlsx"' });
+  }
+  if (p === '/api/pricing/adders/read' && m === 'POST') { // { name, data (base64), burner? } -> the cost adders in the sheet; nothing is saved here
+    const b = (await readBody(req, 12 * 1024 * 1024)) || {};
+    let grid; try { const buf = Buffer.from(String(b.data || ''), 'base64'); grid = /\.csv$/i.test(String(b.name || '')) ? XRead.readCsv(buf.toString('utf8')) : XRead.readFirstSheet(buf); }
+    catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Upload an .xlsx or .csv.' }); }
+    const cell = v => String(v ?? '').trim(), money = v => { const t = cell(v).replace(/[$,\s]/g, '').replace(/^[−–]/, '-').replace(/^\((.*)\)$/, '-$1'); if (!t) return null; const n = Number(t); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+    // find the header row: one cell names the adder, another the amount (the template, the price-list download, or a sheet of your own)
+    let hr = -1, cN = 0, cA = 1, cT = -1, cB = -1, cY = -1;
+    for (let r = 0; r < Math.min(grid.length, 12) && hr < 0; r++) {
+      const row = (grid[r] || []).map(x => cell(x).toLowerCase()), fi = re => row.findIndex(x => re.test(x));
+      const n = fi(/^(cost adders?|adders?|name|description|item|option)$/), a = fi(/^(amount|price|cost|list price|adder price|\$)$/);
+      if (n >= 0 && a >= 0) { hr = r; cN = n; cA = a; cT = fi(/^(notes?|comments?|details?)$/); cB = fi(/^burner$/); cY = fi(/^type$/); }
+    }
+    const want = String(b.burner || '').trim().toLowerCase(), out = [], errors = [], seen = new Map();
+    for (let r = hr + 1; r < grid.length; r++) {
+      const row = grid[r] || [], name = cell(row[cN]).replace(/\s+/g, ' '), raw = cell(row[cA]); if (!name && !raw) continue;
+      if (cY >= 0 && cell(row[cY]) && !/adder/i.test(cell(row[cY]))) continue; // the full price-list sheet: skip configurations
+      if (cB >= 0 && want && cell(row[cB]) && cell(row[cB]).toLowerCase() !== want) continue; // a sheet for several burners: just this one
+      const at = `Row ${r + 1}`;
+      if (hr < 0 && r === 0 && money(raw) !== null && isNaN(money(raw))) continue; // an unlabelled header row
+      if (!name) { errors.push(`${at}: an amount with no cost adder name`); continue; }
+      if (name.length > 80) { errors.push(`${at}: “${name.slice(0, 40)}…” is over 80 characters`); continue; }
+      const price = money(raw); if (price === null || isNaN(price)) { errors.push(`${at}: “${name}” needs an amount (a number; minus for a deduct)`); continue; }
+      const k = name.toLowerCase(); if (seen.has(k)) { errors.push(`${at}: “${name}” is also on row ${seen.get(k)}`); continue; } seen.set(k, r + 1);
+      out.push({ name, price, note: cT >= 0 ? cell(row[cT]).slice(0, 300) : undefined });
+      if (out.length > 500) return send(res, 422, { error: 'That’s over 500 cost adders: split the sheet up' });
+    }
+    if (!out.length && !errors.length && cY >= 0) return send(res, 422, { error: `That sheet has no cost adders${want && cB >= 0 ? ' for ' + String(b.burner).slice(0, 40) : ''}.` });
+    if (!out.length && !errors.length) return send(res, 422, { error: 'No cost adders found. Put the names in a “Cost adder” column and the amounts in an “Amount” column (download the template to see).' });
+    return send(res, 200, { rows: out, errors, hasNote: cT >= 0 });
+  }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
     const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r0 = null;

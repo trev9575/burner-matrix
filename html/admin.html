@@ -625,6 +625,16 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pidcancel">Cancel</button><button type="button" class="btn pri" id="pidgo" disabled>Apply changes</button></div>
       </div>
     </dialog>
+    <dialog id="aid" class="otd" style="max-width:760px" aria-labelledby="aidt">
+      <div style="display:grid;gap:12px">
+        <h2 id="aidt" style="margin:0">Import cost adders from Excel</h2>
+        <p class="u" style="margin:0" id="aidl"></p>
+        <div id="aidout"></div>
+        <div id="aiderr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:space-between;gap:8px"><a class="btn" href="/api/pricing/adders/template.xlsx" download>Download template</a><span class="row" style="gap:8px"><button type="button" class="btn" id="aidpick">Choose a different file</button><button type="button" class="btn" id="aidcancel">Cancel</button><button type="button" class="btn pri" id="aidgo" disabled>Import</button></span></div>
+      </div>
+    </dialog>
+    <input type="file" id="adxf" accept=".xlsx,.csv" hidden>
     <dialog id="pnd" class="otd" style="max-width:520px" aria-labelledby="pndt">
       <form method="dialog" style="display:grid;gap:12px" id="pndf">
         <h2 id="pndt" style="margin:0">Next price list</h2>
@@ -753,7 +763,7 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
       :'<div class="empty" style="padding:18px;border:1px dashed var(--rule);border-radius:4px">No configurations yet. Click <b>+ Add configuration</b>, <b>Add every combination</b>, or copy them from another burner.</div>'}
     <p class="u" style="margin:0;font-size:12.5px">Settings left on <i>Any</i> match every RFQ. When more than one configuration fits an RFQ, the most specific one wins (e.g. “120 VAC · On/Off” beats “120 VAC”). Air tube is 9″ or less vs. over 9″; a 9″ tube counts as 9″ or less. A blank name is filled in from the settings when you save. <b>Columns:</b> ✕ in a heading takes that setting off this burner’s table; <b>+ Column</b> adds another one the price depends on (an RFQ dropdown such as Appliance type, or one of this burner’s own RFQ boxes) or puts a removed one back.</p>`;
   ad.hidden=false;
-  ad.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Cost adders</h2><button class="btn" type="button" id="adadd">+ Add cost adder</button></div>
+  ad.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Cost adders</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="adxl" title="Add or update this burner’s cost adders from an Excel or CSV sheet">Import from Excel</button><button class="btn" type="button" id="adadd">+ Add cost adder</button></span></div>
     <p class="u" style="margin:0">Extras put on top of whichever configuration is picked, e.g. <i>CSD-1 controls</i>, <i>Extended warranty</i>, <i>Freight</i>. On a quote they show as tick boxes under the price list, and ticking one adds it to the price. Use a minus amount for a deduct.</p>
     ${PADD.length?`<div class="prwrap" style="max-height:none"><table class="prt"><thead><tr><th>Cost adder</th><th>Amount</th><th>Put on</th><th>Note</th><th></th></tr></thead><tbody>
       ${PADD.map((a,i)=>{const open=POPEN.has(a),r=a.rule||{when:'all',conds:[]},rt=pRuleTxt(a.rule);
@@ -813,6 +823,7 @@ $('pmain').addEventListener('change',e=>{if(e.target.id!=='prcopy'||!e.target.va
   const an=new Set(PADD.map(a=>String(a.name).trim().toLowerCase()));for(const a of src.adders)if(!an.has(a.name.toLowerCase())){PADD.push({...a,id:''});an.add(a.name.toLowerCase());na++}
   pDirty(n+na>0||PDIRTY);prDraw();toast(n+na?`Copied ${n} configuration${n===1?'':'s'}${na?` and ${na} cost adder${na===1?'':'s'}`:''}${cl?` (${cl} setting${cl===1?'':'s'} this burner doesn't have set to Any)`:''}`:'Nothing new to copy')});
 $('padd').addEventListener('click',e=>{const t=e.target;
+  if(t.id==='adxl'){$('adxf').click();return}
   if(t.id==='adadd'){PADD.push({id:'',name:'',price:'',note:''});pDirty(true);prDraw();const r=$('padd').querySelectorAll('[data-f=name]');if(r.length)r[r.length-1].focus();return}
   if(t.dataset.adel!=null){POPEN.delete(PADD[+t.dataset.adel]);PADD.splice(+t.dataset.adel,1);pDirty(true);prDraw();return}
   const ro=t.closest('[data-ropen]');if(ro){const a=PADD[ro.dataset.ropen];if(POPEN.has(a))POPEN.delete(a);else{POPEN.add(a);if(!a.rule||!a.rule.conds.length){a.rule={when:'all',conds:[{f:'alt',op:'>',v:''}]}}}prDraw();return}
@@ -878,6 +889,30 @@ async function pImp(apply){if(!PIMP)return;$('pidgo').disabled=true;$('piderr').
     $('pidgo').disabled=!!r.errors.length||!r.changes.length;if(PDIRTY)$('pidl').textContent+=' Your unsaved edits on the open burner are kept on screen; save or undo them after.'}
   catch(err){$('pidout').innerHTML='';$('piderr').textContent=err.message;$('piderr').hidden=false}}
 $('pidgo').onclick=()=>pImp(true);$('pidcancel').onclick=()=>{$('pid').close();PIMP=null};
+// cost adders from a sheet: read on the server, previewed here, put into this burner's (unsaved) adders, then saved with Save pricing
+let AIMP=null;
+const fmtM=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2});
+$('adxf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10*1024*1024)return toast('That file is over 10 MB');
+  const rd=new FileReader();rd.onload=()=>aImp({name:f.name,data:String(rd.result).split(',')[1]});rd.readAsDataURL(f)};
+async function aImp(file){const b=pBurner();if(!b)return;$('aidgo').disabled=true;$('aiderr').hidden=true;$('aidl').textContent=`${file.name} → ${b.brand} ${b.name}`;$('aidout').innerHTML='<p class="u">Reading the file…</p>';if(!$('aid').open)$('aid').showModal();
+  try{const r=await call('POST','/api/pricing/adders/read',{name:file.name,data:file.data,burner:b.name});
+    const cur=new Map(PADD.map((a,i)=>[String(a.name||'').trim().toLowerCase(),i]));
+    AIMP=r.rows.map(x=>{const i=cur.get(x.name.toLowerCase()),a=i==null?null:PADD[i],was=a?(a.price===''||a.price==null?null:Number(String(a.price).replace(/[$,]/g,''))):null,nt=x.note!=null&&x.note!==''&&x.note!==(a&&a.note||'');
+      return{...x,i,was,st:a==null?'new':was!==x.price||nt?'upd':'same',sh:a&&a.id?pShared(a.id):0,on:true}});
+    const n=k=>AIMP.filter(x=>x.st===k).length;
+    $('aidout').innerHTML=(r.errors.length?`<div class="msg err"><b>${r.errors.length} row${r.errors.length===1?'':'s'} skipped:</b><ul style="margin:6px 0 0;padding-left:18px">${r.errors.slice(0,20).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${r.errors.length>20?`…and ${r.errors.length-20} more`:''}</div>`:'')
+      +(AIMP.length?`<p style="margin:0">${[n('new')&&`<b>${n('new')} new</b>`,n('upd')&&`<b>${n('upd')} updated</b>`,n('same')&&`${n('same')} already the same`].filter(Boolean).join(', ')}. Untick any you don’t want. Cost adders not in the sheet are left as they are.</p>
+      <div class="prwrap" style="max-height:46vh"><table class="prt"><thead><tr><th></th><th>Cost adder</th><th style="text-align:right">Was</th><th style="text-align:right">Now</th><th>Note</th></tr></thead><tbody>${AIMP.map((x,j)=>`<tr${x.st==='same'?' class="u"':''}><td><input type="checkbox" data-j="${j}"${x.st==='same'?' disabled':' checked'} aria-label="Import ${esc(x.name)}"></td>
+        <td>${esc(x.name)} ${x.st==='new'?'<span class="pnew">new</span>':x.st==='upd'?'<span class="pnew" style="background:#fff4cc;color:#6b5200">update</span>':''}${x.sh?` <span class="u" style="font-size:12px">(shared with ${x.sh} other burner${x.sh===1?'':'s'})</span>`:''}</td>
+        <td style="text-align:right">${x.was==null||isNaN(x.was)?'':fmtM(x.was)}</td><td style="text-align:right">${fmtM(x.price)}</td><td>${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`:'');
+    $('aidgo').disabled=!AIMP.some(x=>x.st!=='same')}
+  catch(err){$('aidout').innerHTML='';$('aiderr').textContent=err.message;$('aiderr').hidden=false}}
+$('aidout').addEventListener('change',e=>{const j=e.target.dataset.j;if(j==null)return;AIMP[j].on=e.target.checked;$('aidgo').disabled=!AIMP.some(x=>x.on&&x.st!=='same')});
+$('aidgo').onclick=()=>{let a=0,u=0;for(const x of AIMP||[]){if(!x.on||x.st==='same')continue;
+    if(x.i==null){PADD.push({id:'',name:x.name,price:String(x.price),note:x.note||''});a++}else{const o=PADD[x.i];o.price=String(x.price);if(x.note)o.note=x.note;u++}}
+  $('aid').close();AIMP=null;if(a+u){pDirty(true);prDraw()}toast(`${a?`Added ${a}`:''}${a&&u?', ':''}${u?`updated ${u}`:''} cost adder${a+u===1?'':'s'}. Click Save pricing to keep ${a+u===1?'it':'them'}.`)};
+$('aidcancel').onclick=()=>{$('aid').close();AIMP=null};$('aidpick').onclick=()=>$('adxf').click();
+
 // bulk change
 let PBK=null;
 const pbKeys=()=>{const w=$('pbwho').value,fu=$('pbfuel').value,q=$('pq').value.trim().toLowerCase(),br=$('pbr').value;
