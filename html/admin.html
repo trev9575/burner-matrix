@@ -1052,7 +1052,7 @@ const BKG=[['basics','Basics'],['power','Power'],['modes','Firing modes'],['apps
 let BK=[],RGBASE='[]',RGWAS=false,BKON=new Set(['basics','power','appr']),BKSEL=new Set();
 const numOr=v=>v===''||v==null?undefined:Number(v),put=(o,k,v)=>{if(v===undefined||v===''||v===false)delete o[k];else o[k]=v};
 const BKC=[
-  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v;if(v!=='gas')delete o.gasTrain}},
+  {id:'fuel',g:'basics',l:'Fuel',t:'sel',o:[['oil','Oil'],['gas','Gas']],get:o=>o.fuel,set:(o,v)=>{o.fuel=v;if(v!=='gas'){delete o.gasTrain;delete o.gasTrains;delete o.gasTrainStd}}},
   {id:'min',g:'basics',l:'Min rate',t:'num',get:o=>o.min,set:(o,v)=>o.min=v===''?NaN:Number(v)},
   {id:'max',g:'basics',l:'Max rate',t:'num',get:o=>o.max,set:(o,v)=>o.max=v===''?NaN:Number(v)},
   {id:'link',g:'basics',l:'Product link',t:'text',w:'m',get:o=>o.link,set:(o,v)=>o.link=v.trim()},
@@ -1171,7 +1171,7 @@ $('bkxl').onclick=async()=>{const b=$('bkxl');b.disabled=true;
     if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Export failed');
     const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=(r.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)?.[1]||'Burners.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
   }catch(err){showMsg($('bkmsg'),'err',esc(err.message))}finally{b.disabled=false}};
-addEventListener('beforeunload',e=>{if(BK.some(bkChanged)||PDIRTY||$('rgsave').textContent!=='Save ranges'){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(BK.some(bkChanged)||PDIRTY||$('rgsave').textContent!=='Save ranges'||GTDIRTY){e.preventDefault();e.returnValue=''}});
 
 /* ---------- burner manuals (Settings) ---------- */
 let MAN={items:[]},manPoll=null;

@@ -243,8 +243,12 @@ const keyOf = b => (b.brand + '|' + b.name).toLowerCase();
 const getBurners = () => readJSON(F.burners, []);
 const HMETA = new Map(); // history file -> {id, at, by, action}
 let LAST_HIST = null; // id of the burner-history snapshot the last saveBurners made (read right after, in the same tick)
+// gas-only fields go when a burner turns oil (editor, bulk edit, import), and a standard gas train must be one of its trains
+const gasOnly = b => { if (!b || typeof b !== 'object') return b; if (b.fuel !== 'gas') { delete b.gasTrain; delete b.gasTrains; delete b.gasTrainStd; }
+  if (b.gasTrainStd && !(Array.isArray(b.gasTrains) && b.gasTrains.includes(b.gasTrainStd))) delete b.gasTrainStd; return b; };
 const saveBurners = (list, who, action) => {
   for (const b of list) if (b && typeof b === 'object') { delete b.parts; delete b.service; } // dropped fields: older files, undos and imports may still carry them
+  for (const b of list) gasOnly(b);
   const errs = Schema.checkAll(list);
   if (errs.length) return errs;
   const stamp = new Date().toISOString();
@@ -399,8 +403,8 @@ function cleanGasTrains(list) {
     if (!code) return { error: 'Every gas train needs a part number' };
     if (!GT_RE.test(code)) return { error: `${code.slice(0, 30)}: use letters, numbers and dashes only (up to 24)` };
     if (seen.has(code)) return { error: `${code} is listed twice` }; seen.add(code);
-    const note = String(t.note || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
-    const from = String(t.from || '').toUpperCase(); if (from && from !== code) ren.set(from, code);
+    const note = String(typeof t.note === 'string' ? t.note : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+    const from = typeof t.from === 'string' ? t.from.toUpperCase() : ''; if (from && from !== code) ren.set(from, code);
     const o = { code, note }, psi = t.psi === '' || t.psi == null ? null : Number(t.psi);
     if (psi != null) { if (!(psi > 0 && psi <= 1000)) return { error: `${code}: high gas pressure limit must be a number of psi above 0` }; o.psi = Math.round(psi * 1000) / 1000; }
     if (t.pipe) { const pp = String(t.pipe).replace(/["″]/g, '').trim(); if (!GT_PIPE.includes(pp)) return { error: `${code}: pick a pipe size from the list` }; o.pipe = pp; }
@@ -1274,7 +1278,7 @@ async function api(req, res, url) {
     const list = getBurners();
     const i = original ? list.findIndex(b => keyOf(b) === String(original).toLowerCase()) : -1;
     if (original && i < 0) return send(res, 409, { error: 'That burner was changed or removed by someone else. Reload and try again.' });
-    const errs = Schema.check(burner);
+    gasOnly(burner); const errs = Schema.check(burner);
     if (errs.length) return send(res, 422, { errors: errs });
     const dup = list.findIndex(b => keyOf(b) === keyOf(burner));
     if (dup >= 0 && dup !== i) return send(res, 422, { errors: [`${burner.brand} ${burner.name} already exists`] });
@@ -1487,7 +1491,7 @@ async function api(req, res, url) {
       if (keyOf(b) !== k) { errs.push(`${base.brand} ${base.name}: rename it in the Burners tab`); continue; }
       // someone else saved it since this table was loaded
       if (JSON.stringify(list[i]) !== JSON.stringify(base)) { errs.push(`${base.brand} ${base.name} was changed by someone else since you opened the table. Click Back to single burner, then Bulk edit again to load it fresh.`); continue; }
-      const e = Schema.check(b); if (e.length) { errs.push(...e.map(x => `${b.brand} ${b.name}: ${x}`)); continue; }
+      gasOnly(b); const e = Schema.check(b); if (e.length) { errs.push(...e.map(x => `${b.brand} ${b.name}: ${x}`)); continue; }
       if (JSON.stringify(b) !== JSON.stringify(list[i])) { list[i] = b; done.push(b.name); }
     }
     if (errs.length) return send(res, 422, { errors: errs });

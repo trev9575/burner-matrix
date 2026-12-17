@@ -1359,7 +1359,7 @@ const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.leng
 const sel=(id,label,opts,val)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
 // dropdown that starts blank; "Select…" never prints or goes out in a PDF
 // Gas Train Direction: gas burners only, shown and required only when the firing mode is Modulating; starts on Left (std)
-function ttdSync(){const w=$('ttdrow');if(!w||!rfqB)return;const r=rateMBH(($('q-rate')||{}).value),v=ttd(rfqB,r);w.hidden=!v;
+function ttdSync(){const w=$('ttdrow');if(!w||!rfqB)return;const fm=$('q-m'),r=rateMBH(($('q-rate')||{}).value),v=fm&&fm.value&&!/modulat/i.test(fm.value)?null:ttd(rfqB,r);w.hidden=!v; /* only when the RFQ asks for modulating (or hasn't picked a mode yet) */
   if(v)$('ttdv').textContent=`${ttdTxt(v)} at ${Math.round(r).toLocaleString()} MBH required (÷ ${Math.round(mb(rfqB)[0]).toLocaleString()} MBH minimum)`}
 function gtdSync(load){const w=$('gtdw'),m=$('q-m'),g=$('q-gtd');if(!w||!m||!g)return;const on=/modulat/i.test(m.value);w.hidden=!on;
   if(on){REQ['q-gtd']=(w.querySelector('label').firstChild||{}).textContent||'Gas Train Direction';if(!g.value&&!(RFQ&&RFQ.ro))g.value=(g.options[1]||{}).value||''}
@@ -1619,7 +1619,7 @@ async function rfqCoCheck(){const el=$('q-co');if(!el||el.readOnly||!RFQ||RFQ.ro
   if($('dymd').open||el.value.trim()!==v)return;
   const pick=await didYouMean(v,c.map(x=>({...x,sub:coSub(CUST.find(y=>y.company===x.name)||{})})));
   if(pick){el.value=pick;el.dispatchEvent(new Event('input',{bubbles:true}));fitText(el);bookCo(false);toast(`Using ${pick}`)}else if(pick===null)dymKeep(v)}
-$('sheet').addEventListener('change',e=>{if(e.target.id==='q-co')setTimeout(rfqCoCheck,150);if(e.target.id==='q-m')gtdSync()});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='q-co')setTimeout(rfqCoCheck,150);if(e.target.id==='q-m'){gtdSync();ttdSync()}});
 $('sheet').addEventListener('input',e=>{if(e.target.id==='q-rate')ttdSync()});
 // fill a box only if it's empty or was filled by the address book (never over what the rep typed)
 function bookFill(id,val){const el=$(id);if(!el||el.readOnly||!val)return;if(el.value&&!el.dataset.auto)return;el.value=val;el.dataset.auto='1';fitText(el)}
