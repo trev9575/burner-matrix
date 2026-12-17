@@ -48,6 +48,7 @@ const F = {
   customers: path.join(DATA, 'customers.json'),
   xref: path.join(DATA, 'xref.json'),
   ranges: path.join(DATA, 'ranges.json'),
+  gastrains: path.join(DATA, 'gastrains.json'),
   pricing: path.join(DATA, 'pricing.json'),
   xmiss: path.join(DATA, 'xref-misses.json'),
   quotes: path.join(DATA, 'quotes'),
@@ -381,6 +382,32 @@ const getRanges = () => {
 };
 const guessPower = members => { const bs = new Map(getBurners().map(b => [`${b.brand}|${b.name}`.toLowerCase(), b]));
   return members.length && members.every(x => { const b = bs.get(x.k); return b && Array.isArray(b.power) && b.power.length && b.power.every(p => /VDC$/.test(p)); }) ? 'dc' : 'ac'; };
+// gas trains (e.g. HGT04): the list of part numbers, in display order, each with an optional note. Which burners take which train is
+// kept on the burner itself (gasTrains: [codes]) so it follows renames, undo and history like any other burner field.
+const GT_SEED = ["HGT04", "SGT01", "HGT67L", "HGT67H", "HGT69", "ASGT01", "HGT73", "HGT13", "SGT02", "HGT17", "HGT20L", "HGT20H", "HGT22", "HGT24", "HGT26", "HGT30", "SGT03", "HGT34", "HGT37L", "HGT37H", "HGT38", "ASGT02", "HGT40", "HGT42", "HGT46", "SGT04", "HGT50", "HGT54", "ASGT03", "HGT56", "HGT58", "HGT60", "SGT05", "HGT61", "HGT63", "ASGT04", "HGT64", "HGTSP03", "HGT76L", "HGT77", "HGT79", "HGT80", "HGT81"];
+const GT_RE = /^[A-Z0-9][A-Z0-9-]{0,23}$/;
+// each train's specs: high gas pressure limit (psi), pipe size (in), valve voltage(s), the firing modes and approvals it suits
+const GT_PIPE = ['1/2', '3/4', '1', '1-1/4', '1-1/2', '2', '2-1/2', '3', '4'], GT_VOLTS = ['24 VAC', '120 VAC', '208-240 VAC', '12 VDC', '24 VDC'], GT_APPR = ['UL Listed', 'UL Recognized', 'CSA', 'Mass Code Approved', 'CSD-1', 'FM'];
+const gtPick = (v, all) => Array.isArray(v) ? all.filter(x => v.includes(x)) : [];
+const getGasTrains = () => { const l = readJSON(F.gastrains, null); return Array.isArray(l) ? l.filter(t => t && GT_RE.test(t.code)) : GT_SEED.map(code => ({ code, note: '' })); };
+function cleanGasTrains(list) {
+  if (!Array.isArray(list) || list.length > 500) return { error: 'Send the list of gas trains' };
+  const out = [], seen = new Set(), ren = new Map();
+  for (const t of list) {
+    const code = String(t && t.code || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!code) return { error: 'Every gas train needs a part number' };
+    if (!GT_RE.test(code)) return { error: `${code.slice(0, 30)}: use letters, numbers and dashes only (up to 24)` };
+    if (seen.has(code)) return { error: `${code} is listed twice` }; seen.add(code);
+    const note = String(t.note || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+    const from = String(t.from || '').toUpperCase(); if (from && from !== code) ren.set(from, code);
+    const o = { code, note }, psi = t.psi === '' || t.psi == null ? null : Number(t.psi);
+    if (psi != null) { if (!(psi > 0 && psi <= 1000)) return { error: `${code}: high gas pressure limit must be a number of psi above 0` }; o.psi = Math.round(psi * 1000) / 1000; }
+    if (t.pipe) { const pp = String(t.pipe).replace(/["″]/g, '').trim(); if (!GT_PIPE.includes(pp)) return { error: `${code}: pick a pipe size from the list` }; o.pipe = pp; }
+    for (const [f, all] of [['volts', GT_VOLTS], ['modes', Schema.MODES], ['approvals', GT_APPR]]) { const v = gtPick(t[f], all); if (v.length) o[f] = v; }
+    out.push(o);
+  }
+  return { list: out, ren };
+}
 function cleanRanges(list) {
   if (!Array.isArray(list) || list.length > 100) return { error: 'Send the list of ranges' };
   const out = [], seen = new Set();
@@ -603,6 +630,8 @@ function dataCheck() {
     add('Pricing', 'info', 'Prices not changed in over a year', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.at && e.at < yearAgo).map(([k, e]) => `${nm(byK.get(k))} (last changed ${e.at.slice(0, 10)})`), 'Check them against the current price sheet.');
     if (pf.next) add('Pricing', 'info', `Next price list starts ${pf.next.effective}`, [`${Object.keys(pf.next.prices).length} burners priced${pf.next.note ? ' · ' + pf.next.note : ''}`], 'It takes over by itself on that date. Edit it in the Pricing tab (Next price list).');
   }
+  { const gt = new Set(getGasTrains().map(t => t.code)); add('Gas trains', 'warn', 'Burner lists a gas train that’s not in the gas train list', list.flatMap(b => (b.gasTrains || []).filter(c => !gt.has(c)).map(c => `${b.brand} ${b.name} → ${c}`)), 'Add the train in the Gas trains tab, or save the tab, which drops it from the burner.');
+    add('Gas trains', 'info', 'Gas burner with no gas train mapped', gt.size ? list.filter(b => b.fuel === 'gas' && !(b.gasTrains || []).length).map(b => `${b.brand} ${b.name}`) : [], 'Tick its trains in the Gas trains tab.'); }
   add('Firing ranges', 'warn', 'Lists a burner that’s no longer in the matrix', getRanges().flatMap(r => r.burners.filter(x => !keys.has(x.k)).map(x => `${r.name} → ${x.k}`)), 'Open the range in the Firing ranges tab and save it, which drops the missing burner.');
   add('Cross-reference', 'warn', 'No replacement picked (and not marked “no current replacement”)', xs.filter(x => !x.to.length && !x.none).map(x => `${x.brand} ${x.model}`), 'Pick a replacement or tick “No current replacement”.');
   for (const set of SPECS.sets()) {
@@ -1132,6 +1161,8 @@ async function api(req, res, url) {
   if (p === '/api/burners' && m === 'GET') return send(res, 200, getBurners());
   if (p === '/api/xref' && m === 'GET') return send(res, 200, getXref());
   if (p === '/api/ranges' && m === 'GET') return send(res, 200, getRanges());
+  if (p === '/api/gastrains' && m === 'GET') return send(res, 200, getGasTrains());
+  if (p === '/api/gastrains/options' && m === 'GET') return send(res, 200, { pipe: GT_PIPE, volts: GT_VOLTS, modes: Schema.MODES, approvals: GT_APPR });
   if (p === '/api/specs/search' && m === 'GET') { // appliance spec lookup for everyone
     const q = String(url.searchParams.get('q') || '').slice(0, 100), hits = SPECS.search(q, 120);
     return send(res, 200, { guides: SPECS.sets().map(Specs.title), suggest: hits.length ? [] : SPECS.suggest(q), hits: hits.map(({ set, row }) => { const r = set.roles, v = row.v;
@@ -1185,6 +1216,22 @@ async function api(req, res, url) {
       rows: list.slice(0, 300).map(a => ({ at: a.at, by: a.by, t: a.t, h: a.h, kind: kindOf(a), undo: a.h ? (hid.get(a.h) || {}).action : undefined, byFull: names.get(a.by) || (a.by === 'system' ? 'Automatic' : a.by) })) });
   }
   if (p === '/api/data-check' && m === 'GET') { const d = dataCheck(); if (me.role !== 'admin') d.issues = d.issues.filter(x => x.area !== 'Pricing'); return send(res, 200, d); } // prices stay with admins
+  if (p === '/api/gastrains' && m === 'PUT') { // { trains: [{code, note, from?, specs}], map?: { 'brand|name': [codes] }, std?: { 'brand|name': code } } -> the list, and which gas burners take which train
+    const b = (await readBody(req, 512 * 1024)) || {}, out = cleanGasTrains(b.trains); if (out.error) return send(res, 422, { error: out.error });
+    const codes = out.list.map(t => t.code), has = new Set(codes), map = b.map && typeof b.map === 'object' ? b.map : null;
+    const list = getBurners(); let n = 0;
+    for (const [i, o] of list.entries()) {
+      let want = map && Object.prototype.hasOwnProperty.call(map, keyOf(o)) && Array.isArray(map[keyOf(o)]) ? map[keyOf(o)].map(c => String(c).toUpperCase()) : (o.gasTrains || []).map(c => out.ren.get(c) || c);
+      want = o.fuel === 'gas' ? codes.filter(c => want.includes(c)) : []; // keep the list's order; drop removed trains
+      const k = keyOf(o); let std = b.std && typeof b.std === 'object' && Object.prototype.hasOwnProperty.call(b.std, k) ? String(b.std[k] || '').toUpperCase() : (o.gasTrainStd ? out.ren.get(o.gasTrainStd) || o.gasTrainStd : '');
+      if (!want.includes(std)) std = ''; // the standard has to be one of its trains
+      if (JSON.stringify(want) === JSON.stringify(o.gasTrains || []) && std === (o.gasTrainStd || '')) continue;
+      const nb = { ...o }; if (want.length) nb.gasTrains = want; else delete nb.gasTrains; if (std) nb.gasTrainStd = std; else delete nb.gasTrainStd; list[i] = nb; n++;
+    }
+    if (n) { const e = saveBurners(list, me.name, `Gas train mapping (${n} burner${n === 1 ? '' : 's'})`); if (e) return send(res, 422, { error: e.join('; ') }); }
+    writeJSON(F.gastrains, out.list, true); act(`Saved gas trains (${out.list.length} trains${n ? `, ${n} burner${n === 1 ? '' : 's'} remapped` : ''})`, n ? LAST_HIST : undefined);
+    return send(res, 200, { trains: out.list, burners: n ? getBurners() : undefined, changed: n });
+  }
   if (p === '/api/ranges' && m === 'PUT') { // replace the whole list (order matters: it's the order on the chart)
     const b = (await readBody(req, 512 * 1024)) || {}, out = cleanRanges(b.ranges); if (out.error) return send(res, 422, { error: out.error });
     writeJSON(F.ranges, out.list, true); act(`Saved firing ranges (${out.list.map(r => r.name).join(', ') || 'none'})`); return send(res, 200, out.list);

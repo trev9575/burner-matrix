@@ -9,7 +9,7 @@
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
   const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'stepDown', 'gasTrain', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'stepDown', 'gasTrain', 'gasTrains', 'gasTrainStd', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
   // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
   // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
   // Fixed ones get their choices from the burner or the matrix, so only their label can change; Company can't be hidden.
@@ -125,6 +125,9 @@
     if ('stepDown' in b && b.stepDown !== true) e.push('stepDown: use true, or remove the field');
     // gas burners: which side the gas train can come from (left is standard); left out = either side
     if ('gasTrain' in b && !(b.fuel === 'gas' && Array.isArray(b.gasTrain) && b.gasTrain.length && subset(b.gasTrain, ['left', 'right']) && new Set(b.gasTrain).size === b.gasTrain.length)) e.push(b.fuel === 'gas' ? 'gasTrain: tick left, right or both' : 'gasTrain: gas burners only');
+    // gas burners: the gas train part numbers (e.g. HGT04) that fit it, from the Gas trains list
+    if ('gasTrains' in b && !(b.fuel === 'gas' && Array.isArray(b.gasTrains) && b.gasTrains.length && b.gasTrains.length <= 500 && b.gasTrains.every(c => typeof c === 'string' && /^[A-Z0-9][A-Z0-9-]{0,23}$/.test(c)) && new Set(b.gasTrains).size === b.gasTrains.length)) e.push(b.fuel === 'gas' ? 'gasTrains: a list of gas train part numbers, each once, or leave it out' : 'gasTrains: gas burners only');
+    if ('gasTrainStd' in b && !(Array.isArray(b.gasTrains) && b.gasTrains.includes(b.gasTrainStd))) e.push('gasTrainStd: the standard gas train must be one of the burner’s gas trains (or leave it out)');
     // being phased out: a warning when a rep starts an RFQ for it, with the burner to use instead (brand|name) and a note
     if ('phaseOut' in b && b.phaseOut !== true) e.push('phaseOut: use true, or remove the field');
     if ('phaseOutBy' in b && !(b.phaseOut === true && str(b.phaseOutBy) && b.phaseOutBy.length <= 120 && b.phaseOutBy.includes('|'))) e.push('phaseOutBy: the replacement burner (only with phaseOut)');

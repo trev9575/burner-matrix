@@ -141,6 +141,17 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .acl div{padding:9px 12px;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}.acl div small{color:var(--mute);font-size:12px}.acl div[aria-selected=true],.acl div:hover{background:#fde3e5}
 .rgc{border:1px solid var(--rule);border-radius:4px;background:#fff}.rgc>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 12px;cursor:pointer;list-style:none}.rgc>summary::-webkit-details-marker{display:none}
 .rgc>summary b{font-size:15px}.rgc>summary .u{flex:1}.rgc .in{padding:0 12px 12px;display:grid;gap:10px}.rgc .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.gtwrap{overflow:auto;max-height:72vh;border:1px solid var(--rule);border-radius:4px;background:#fff}
+.gtg{border-collapse:separate;border-spacing:0;font-size:13.5px}.gtg th,.gtg td{border-bottom:1px solid var(--rule);padding:3px 4px;background:#fff}
+.gtg thead th{position:sticky;top:0;z-index:2;vertical-align:bottom;border-bottom:2px solid var(--rule)}.gtg .c0{position:sticky;left:0;z-index:1;border-right:1px solid var(--rule)}.gtg thead .c0{z-index:3}
+.gtg .bh{width:44px;min-width:44px;font-weight:500;padding:6px 2px}.gtg .bh span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;max-height:170px;overflow:hidden;text-overflow:ellipsis}.gtg .bh small{color:var(--mute);font-weight:400}
+.gtg td.ck{text-align:center;padding:0;white-space:nowrap}.gtg td.ck label{display:inline-flex;justify-content:center;align-items:center;min-height:34px;min-width:24px;cursor:pointer;vertical-align:middle}.gtg .star{border:0;background:none;padding:0 3px 0 0;font-size:15px;line-height:1;color:#8a6d00;cursor:pointer;vertical-align:middle;min-height:30px}.gtg .star[hidden]{display:none}.gtg td.ck.st{background:#fff4cc}.gtg td.ck input{margin:0}.gtg tr:hover td,.gtg td.hc{background:#f3f6fa}.gtg td.ck.on{background:#e8f0e8}
+.gtg .code{width:110px;font-weight:600;min-height:32px;padding:2px 6px}.gtg .note{width:170px;min-height:32px;padding:2px 6px}.gtg .act{white-space:nowrap}.gtg .act .btn{min-height:30px;padding:2px 8px}.gtg .n{color:var(--mute);font-size:12px;text-align:center}
+.gtg .sh{text-align:left;white-space:nowrap}.gtg .psi{width:74px;min-height:32px;padding:2px 6px}.gtg .pipe{width:auto;min-height:32px;padding:2px 6px}
+.gtg details.ms{position:relative}.gtg details.ms>summary{list-style:none;cursor:pointer;min-height:32px;display:flex;align-items:center;padding:2px 22px 2px 6px;border:1px solid var(--rule);border-radius:4px;background:#fff;width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;position:relative}
+.gtg details.ms>summary::-webkit-details-marker{display:none}.gtg details.ms>summary::after{content:'';position:absolute;right:9px;top:11px;width:6px;height:6px;border:solid #5c6670;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.gtg .mm{position:fixed;z-index:20;background:#fff;border:1px solid var(--rule);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:6px 10px;display:grid;gap:2px;min-width:170px;width:max-content;max-width:280px;right:auto;bottom:auto}
+.gtchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:2px 10px;max-height:220px;overflow:auto}.gtnew{display:grid;gap:8px;border:1px solid var(--rule);border-radius:4px;padding:10px;background:#fafbfc}
 .rgt{width:100%;border-collapse:collapse;font-size:13.5px}.rgt td{padding:4px 6px;border-top:1px solid var(--rule)}.rgt tr.ov td:first-child b{color:var(--ink)}.rgt tr:not(.on) td{color:var(--mute)}.rgt select{min-height:32px;padding:2px 6px;width:auto}
 .tier{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;border-radius:3px;padding:1px 5px;color:#fff}.tier.t-good{background:#c8102e}.tier.t-better{background:#f2c200;color:#2a2a2a}.tier.t-custom{background:#1f5fbf}.tier.t-best{background:#2f7d32}
 .vars{display:grid;gap:6px;margin-top:6px}.varr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;background:#f7f7f4;border-radius:4px;padding:6px 10px}.varr>.chk:first-child{min-width:150px;font-weight:700}.varr .vv{display:flex;flex-wrap:wrap;gap:2px 12px}.varr .vv .chk{font-size:13px;min-height:28px}.varr.off .vv{opacity:.4;pointer-events:none}
@@ -241,6 +252,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <button role="tab" data-t="burners" aria-selected="true">Burners</button>
     <button role="tab" data-t="xref" aria-selected="false">Cross-reference</button>
     <button role="tab" data-t="ranges" aria-selected="false">Firing ranges</button>
+    <button role="tab" data-t="gastrains" aria-selected="false">Gas trains</button>
     <button role="tab" data-t="pricing" aria-selected="false" id="prtab">Pricing</button>
     <button role="tab" data-t="history" aria-selected="false">History</button>
     <button role="tab" data-t="check" aria-selected="false">Data check</button>
@@ -287,6 +299,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           <section class="bsec"><h3>Firing and use</h3>
             <div class="box">
               <fieldset><legend>Firing modes</legend><div id="f-modes"></div></fieldset>
+              <fieldset id="f-gts" hidden><legend>Gas trains</legend><div id="gtchk" class="gtchk"></div><label class="f" style="max-width:260px">Standard gas train<select name="gasTrainStd" id="gtstd"></select></label><span class="u" style="font-size:12.5px">The gas train part numbers that fit this burner. Edit the list, or tick across every burner at once, in the <b>Gas trains</b> tab.</span></fieldset>
               <fieldset id="f-gtw" hidden><legend>Gas train direction</legend><label class="chk"><input type="checkbox" name="gasTrain" value="left"> Left (std)</label><label class="chk"><input type="checkbox" name="gasTrain" value="right"> Right</label><span class="u" style="font-size:12.5px">Sides the gas train can come from. A modulating RFQ for this burner offers only these.</span></fieldset>
               <fieldset><legend>Applications</legend><div id="f-apps"></div></fieldset>
             </div>
@@ -408,6 +421,17 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <p class="u" style="margin:0">Group burners by the firing rate they're sold for, e.g. <b>Gas up to 200 MBH</b>, and rate each one <b>Good</b>, <b>Better</b>, <b>Best</b> or <b>Custom</b> for that range. On the matrix page each range is its own section of the chart (with the range shaded), and the rating shows next to the burner's name in the chart and the table. A burner can be in more than one range. Oil ranges are in GPH, gas in MBH. Ranges show in this order.</p>
         <div id="rgmsg" class="msg" hidden></div>
         <div id="rglist" style="display:grid;gap:12px"></div>
+      </div>
+    </section>
+
+    <section id="t-gastrains" hidden>
+      <div class="panel" style="display:grid;gap:12px">
+        <div class="row" style="justify-content:space-between"><h2>Gas trains</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="gtaddb">+ Add gas trains</button><button class="btn pri" type="button" id="gtsave">Save gas trains</button></span></div>
+        <p class="u" style="margin:0">Each row is a gas train part number, with its specs (high gas pressure limit, pipe size, voltage, the firing modes and approvals it suits), then one column per gas burner, smallest to largest. Tick the burners each train fits, then click the ☆ beside a tick to make that train the burner’s <b>standard</b> (★, one per burner). You can also tick a burner’s trains in its own editor, under Gas trains. Renaming a part number here renames it on every burner that has it, and removing one takes it off them.</p>
+        <div id="gtnew" class="gtnew" hidden><label class="f">Part numbers to add <span class="u">one per line, or separated by spaces or commas</span><textarea id="gtnewt" rows="3" placeholder="HGT85&#10;SGT06"></textarea></label><span class="row" style="gap:8px"><button class="btn pri" type="button" id="gtnewgo">Add to the list</button><button class="btn" type="button" id="gtnewx">Cancel</button></span></div>
+        <div class="row" style="gap:8px"><input type="text" id="gtq" placeholder="Find a gas train or burner" aria-label="Find a gas train or burner" style="flex:1;min-width:160px"><select id="gtbr" aria-label="Manufacturer" style="width:auto"><option value="">All gas burners</option></select><label class="chk"><input type="checkbox" id="gtmod"> Modulating burners only</label><label class="chk"><input type="checkbox" id="gtspec" checked> Show specs</label></div>
+        <div id="gtmsg" class="msg" hidden></div>
+        <div class="gtwrap"><table class="gtg" id="gtg"></table></div>
       </div>
     </section>
 
@@ -646,8 +670,8 @@ async function boot(){try{me=await call('GET','/api/me');start()}catch(e){showLo
 function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/');return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=`${me.name} (${me.role})`;$('usertab').hidden=me.role!=='admin';$('prtab').hidden=me.role!=='admin';$('settab').hidden=me.role!=='admin';tab('burners');loadBurners()}
 
 /* ---------- tabs ---------- */
-function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&(BK.some(bkChanged)||(BK.length&&bkRgChanged()))&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ['burners','xref','ranges','pricing','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='pricing')loadPricing();if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
+function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='gastrains'&&GTDIRTY){if(!confirm('Discard your unsaved gas train changes?'))return;GTDIRTY=false;gtDirty(false)}if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&(BK.some(bkChanged)||(BK.length&&bkRgChanged()))&&!confirm('Discard your unsaved bulk edits?'))return;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  ['burners','xref','ranges','gastrains','pricing','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='pricing')loadPricing();if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='gastrains')loadGT();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 
 /* ---------- pricing (admins) ---------- */
@@ -878,6 +902,62 @@ $('pscancel').onclick=()=>$('psd').close();
 $('psgo').onclick=async()=>{try{const r=await call('POST','/api/pricing/share',{list:PLIST,adder:PSA,keys:[PCUR,...PSON]});pSetAll(r.all);$('psd').close();pLoad();prList();prDraw();
   toast(r.add||r.up||r.rm?`“${PSA.name}”: ${[r.add&&`added to ${r.add}`,r.up&&`updated on ${r.up}`,r.rm&&`removed from ${r.rm}`].filter(Boolean).join(', ')}`:'Nothing to change')}catch(err){$('pserr').textContent=err.message;$('pserr').hidden=false}};
 
+/* ---------- gas trains ---------- */
+// GT: the saved list [{code, note}]. The grid edits GTR (rows, each with a fixed id so a part number can be renamed) and GTM (burner key -> Set of row ids)
+let GT=[],GTR=[],GTM=new Map(),GTS=new Map(),GTDIRTY=false,GTN=0,GTO={pipe:[],volts:[],modes:[],approvals:[]};
+const GTF=[['volts','Voltage'],['modes','Firing modes'],['approvals','Approvals']],gtShort=(f,v)=>f==='modes'?PMODEL[v]||v:v;
+const gtDirty=on=>{GTDIRTY=on;$('gtsave').textContent=on?'Save gas trains (unsaved changes)':'Save gas trains'};
+function gtFill(have){have=have||[];const codes=[...GT.map(t=>t.code),...have.filter(c=>!GT.some(t=>t.code===c))];
+  $('gtchk').innerHTML=codes.length?codes.map(c=>{const t=GT.find(x=>x.code===c);const tip=t?[t.note,t.psi?t.psi+' psi max':'',t.pipe?t.pipe+'″ pipe':'',(t.volts||[]).join('/'),(t.modes||[]).map(m=>PMODEL[m]||m).join('/'),(t.approvals||[]).join(', ')].filter(Boolean).join(' · '):'Not in the gas train list any more';return`<label class="chk"${tip?` title="${esc(tip)}"`:''}><input type="checkbox" name="gasTrains" value="${esc(c)}"${have.includes(c)?' checked':''}> ${esc(c)}${t?'':' ⚠'}</label>`}).join(''):'<span class="u">No gas trains yet. Add them in the Gas trains tab.</span>'}
+const gtStdOpts=v=>{const s=$('gtstd'),cur=v!==undefined?v:s.value,on=[...document.querySelectorAll('[name=gasTrains]:checked')].map(x=>x.value);s.innerHTML='<option value="">None set</option>'+on.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join('');s.disabled=!on.length};
+const gtBurners=()=>list.filter(b=>b.fuel==='gas').sort((a,b)=>a.max-b.max||a.min-b.min||(a.brand+a.name).localeCompare(b.brand+b.name));
+function gtReset(){GTR=GT.map(t=>({...t,id:++GTN,from:t.code,note:t.note||'',psi:t.psi??'',pipe:t.pipe||'',volts:t.volts||[],modes:t.modes||[],approvals:t.approvals||[]}));GTM=new Map(gtBurners().map(b=>[keyOf(b),new Set(GTR.filter(r=>(b.gasTrains||[]).includes(r.code)).map(r=>r.id))]));
+  GTS=new Map(gtBurners().map(b=>{const r=GTR.find(r=>r.code===b.gasTrainStd);return[keyOf(b),r?r.id:null]}));gtDirty(false)}
+async function loadGT(){if(GTDIRTY)return gtDraw();try{[list,GT,GTO]=await Promise.all([call('GET','/api/burners'),call('GET','/api/gastrains'),call('GET','/api/gastrains/options')])}catch(err){return showMsg($('gtmsg'),'err',esc(err.message))}
+  $('gtmsg').hidden=true;const br=[...new Set(gtBurners().map(b=>b.brand))];$('gtbr').innerHTML='<option value="">All gas burners</option>'+br.map(b=>`<option>${esc(b)}</option>`).join('');gtReset();gtDraw()}
+const gtRate=b=>`${b.min.toLocaleString()}–${b.max.toLocaleString()} MBH`;
+function gtDraw(){const q=$('gtq').value.trim().toLowerCase(),br=$('gtbr').value,mo=$('gtmod').checked,sp=$('gtspec').checked;
+  let bs=gtBurners().filter(b=>(!br||b.brand===br)&&(!mo||(b.modes||[]).includes('modulating')));
+  const bq=q&&bs.filter(b=>(b.brand+' '+b.name).toLowerCase().includes(q));if(bq&&bq.length)bs=bq; // a burner name narrows the columns, otherwise it filters the trains
+  const rows=GTR.map((r,i)=>[r,i]).filter(([r])=>!q||(bq&&bq.length)||r.code.toLowerCase().includes(q)||r.note.toLowerCase().includes(q));
+  const cnt=r=>[...GTM.values()].filter(s=>s.has(r.id)).length;
+  $('gtg').innerHTML=`<thead><tr><th class="c0" style="text-align:left">Gas train</th><th style="text-align:left">Note</th>${sp?`<th class="sh">High gas limit <span class="u">psi</span></th><th class="sh">Pipe size <span class="u">in</span></th>${GTF.map(([,l])=>`<th class="sh">${l}</th>`).join('')}`:''}${bs.map(b=>`<th class="bh" title="${esc(b.brand+' '+b.name)} · ${gtRate(b)}${(b.modes||[]).includes('modulating')?' · modulating':''}"><span>${esc(b.name)} <small>${b.max>=1000?(b.max/1000).toLocaleString()+'k':b.max}</small></span></th>`).join('')}<th class="n" title="How many burners take it">Burners</th><th></th></tr></thead>
+  <tbody>${rows.length?rows.map(([r,i])=>`<tr data-r="${r.id}"><td class="c0"><input type="text" class="code" data-f="code" value="${esc(r.code)}" maxlength="24" aria-label="Part number" spellcheck="false"></td><td><input type="text" class="note" data-f="note" value="${esc(r.note)}" maxlength="120" placeholder="Optional" aria-label="Note for ${esc(r.code)}"></td>${sp?`<td><input type="number" class="psi" data-f="psi" min="0" step="any" value="${r.psi}" aria-label="High gas pressure limit, psi, ${esc(r.code)}"></td>
+    <td><select class="pipe" data-f="pipe" aria-label="Pipe size, ${esc(r.code)}"><option value="">–</option>${GTO.pipe.map(v=>`<option${r.pipe===v?' selected':''}>${v}</option>`).join('')}</select></td>
+    ${GTF.map(([f,l])=>`<td><details class="ms" data-f="${f}"><summary title="${esc(r[f].map(v=>gtShort(f,v)).join(', '))}">${r[f].length?esc(r[f].map(v=>gtShort(f,v)).join(', ')):'<span class="u">Any / not set</span>'}</summary><div class="mm" role="group" aria-label="${l}, ${esc(r.code)}">${GTO[f].map(v=>`<label class="chk"><input type="checkbox" value="${esc(v)}"${r[f].includes(v)?' checked':''}> ${esc(gtShort(f,v))}</label>`).join('')}</div></details></td>`).join('')}`:''}
+    ${bs.map(b=>{const k=keyOf(b),on=GTM.get(k).has(r.id);const st=GTS.get(k)===r.id;return`<td class="ck${on?' on':''}${st?' st':''}" data-k="${esc(k)}"><label title="${esc(r.code)} on ${esc(b.brand+' '+b.name)}"><input type="checkbox"${on?' checked':''} aria-label="${esc(r.code)} on ${esc(b.name)}"></label><button type="button" class="star" data-a="std" title="${st?`Standard gas train for ${esc(b.name)}. Click to unset.`:`Make ${esc(r.code)} the standard gas train for ${esc(b.name)}`}" aria-pressed="${st}" ${on?'':'hidden'}>${st?'★':'☆'}</button></td>`}).join('')}
+    <td class="n">${cnt(r)}</td><td class="act"><button class="btn" type="button" data-a="up" ${i?'':'disabled'} title="Move up">↑</button> <button class="btn" type="button" data-a="down" ${i<GTR.length-1?'':'disabled'} title="Move down">↓</button> <button class="btn dan" type="button" data-a="del" title="Remove this gas train">✕</button></td></tr>`).join('')
+    :`<tr><td colspan="${bs.length+4+(sp?5:0)}" class="u" style="padding:10px">${GTR.length?'No gas trains match.':'No gas trains yet. Use + Add gas trains.'}</td></tr>`}</tbody>`}
+$('gtq').oninput=gtDraw;$('gtbr').onchange=gtDraw;$('gtmod').onchange=gtDraw;$('gtspec').onchange=gtDraw;
+// pick-several dropdowns: one open at a time, placed over the table so the scroll box doesn't clip them
+$('gtg').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('ms')||!d.open)return;$('gtg').querySelectorAll('details.ms[open]').forEach(x=>{if(x!==d)x.open=false});
+  const r=d.querySelector('summary').getBoundingClientRect(),m=d.querySelector('.mm');m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';const below=r.bottom+4,h=m.offsetHeight;m.style.top=(below+h>innerHeight-4?Math.max(4,r.top-h-4):below)+'px'},true);
+document.addEventListener('click',e=>{if(!e.target.closest('#gtg details.ms'))document.querySelectorAll('#gtg details.ms[open]').forEach(x=>x.open=false)});
+$('gtg').closest('.gtwrap').addEventListener('scroll',()=>document.querySelectorAll('#gtg details.ms[open]').forEach(x=>x.open=false));
+$('gtg').addEventListener('change',e=>{const tr=e.target.closest('tr[data-r]');if(!tr)return;const r=GTR.find(x=>x.id==tr.dataset.r),el=e.target,td=el.closest('td.ck');
+  if(td){const s=GTM.get(td.dataset.k);if(el.checked)s.add(r.id);else{s.delete(r.id);if(GTS.get(td.dataset.k)===r.id)GTS.set(td.dataset.k,null)}td.classList.toggle('on',el.checked);const sb=td.querySelector('.star');sb.hidden=!el.checked;if(!el.checked){td.classList.remove('st');sb.textContent='☆';sb.setAttribute('aria-pressed','false')}tr.querySelector('td.n').textContent=[...GTM.values()].filter(x=>x.has(r.id)).length;gtDirty(true);return}
+  const ms=el.closest('details.ms');if(ms){const f=ms.dataset.f;r[f]=GTO[f].filter(v=>ms.querySelector(`input[value="${CSS.escape(v)}"]`).checked);const t=r[f].map(v=>gtShort(f,v)).join(', '),sm=ms.querySelector('summary');sm.innerHTML=t?esc(t):'<span class="u">Any / not set</span>';sm.title=t;gtDirty(true);return}
+  if(el.dataset.f==='psi'){r.psi=el.value;gtDirty(true);return}if(el.dataset.f==='pipe'){r.pipe=el.value;gtDirty(true);return}
+  if(el.dataset.f==='code'){el.value=el.value.toUpperCase().replace(/\s+/g,'');r.code=el.value;gtDirty(true)}else if(el.dataset.f==='note'){r.note=el.value.trim();gtDirty(true)}});
+$('gtg').addEventListener('mouseover',e=>{const td=e.target.closest('td.ck');$('gtg').querySelectorAll('td.hc').forEach(x=>x.classList.remove('hc'));if(td)$('gtg').querySelectorAll(`td.ck[data-k="${CSS.escape(td.dataset.k)}"]`).forEach(x=>x.classList.add('hc'))});
+$('gtg').addEventListener('mouseleave',()=>$('gtg').querySelectorAll('td.hc').forEach(x=>x.classList.remove('hc')));
+$('gtg').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  if(b.dataset.a==='std'){const td=b.closest('td'),k=td.dataset.k,id=+b.closest('tr').dataset.r;GTS.set(k,GTS.get(k)===id?null:id);gtDirty(true);const y=$('gtg').closest('.gtwrap'),sx=y.scrollLeft,sy=y.scrollTop;gtDraw();y.scrollLeft=sx;y.scrollTop=sy;return}const id=+b.closest('tr').dataset.r,i=GTR.findIndex(x=>x.id===id),r=GTR[i];
+  if(b.dataset.a==='up'&&i>0)[GTR[i-1],GTR[i]]=[GTR[i],GTR[i-1]];else if(b.dataset.a==='down'&&i<GTR.length-1)[GTR[i+1],GTR[i]]=[GTR[i],GTR[i+1]];
+  else if(b.dataset.a==='del'){const n=[...GTM.values()].filter(x=>x.has(id)).length;if(!b.dataset.armed){b.dataset.armed=1;b.textContent=n?`Remove (on ${n})?`:'Remove?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='✕'}},3000);return}GTR.splice(i,1);GTM.forEach(s=>s.delete(id));GTS.forEach((v,k)=>{if(v===id)GTS.set(k,null)})}
+  gtDirty(true);gtDraw()});
+$('gtaddb').onclick=()=>{$('gtnew').hidden=false;$('gtnewt').focus()};$('gtnewx').onclick=()=>{$('gtnew').hidden=true;$('gtnewt').value=''};
+$('gtnewgo').onclick=()=>{const cs=[...new Set($('gtnewt').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))],bad=cs.filter(c=>!/^[A-Z0-9][A-Z0-9-]{0,23}$/.test(c)),dup=cs.filter(c=>GTR.some(r=>r.code===c));
+  if(bad.length)return showMsg($('gtmsg'),'err',`Use letters, numbers and dashes only: ${esc(bad.join(', '))}`);
+  const add=cs.filter(c=>!dup.includes(c));add.forEach(code=>GTR.push({id:++GTN,code,from:'',note:'',psi:'',pipe:'',volts:[],modes:[],approvals:[]}));$('gtnew').hidden=true;$('gtnewt').value='';
+  if(add.length)gtDirty(true);showMsg($('gtmsg'),add.length?'ok':'err',(add.length?`Added ${add.length} at the bottom of the list. Tick their burners, then save.`:'Nothing added.')+(dup.length?` Already listed: ${esc(dup.join(', '))}.`:''));gtDraw()};
+$('gtsave').onclick=async()=>{const b=$('gtsave'),seen=new Set();
+  for(const r of GTR){if(!r.code)return showMsg($('gtmsg'),'err','A gas train has no part number. Fill it in or remove the row.');if(seen.has(r.code))return showMsg($('gtmsg'),'err',`${esc(r.code)} is listed twice.`);seen.add(r.code)}
+  b.disabled=true;try{const map={};for(const[k,s]of GTM)map[k]=GTR.filter(r=>s.has(r.id)).map(r=>r.code);
+    const out=await call('PUT','/api/gastrains',{trains:GTR.map(r=>({code:r.code,note:r.note,from:r.from,psi:r.psi,pipe:r.pipe,volts:r.volts,modes:r.modes,approvals:r.approvals})),map,std:Object.fromEntries([...GTS].map(([k,id])=>[k,(GTR.find(r=>r.id===id)||{}).code||'']))});GT=out.trains;if(out.burners){list=out.burners;renderList()}gtReset();gtDraw();
+    showMsg($('gtmsg'),'ok',`Saved.${out.changed?` ${out.changed} burner${out.changed===1?'':'s'} updated (Undo is in History).`:''}`)}
+  catch(err){showMsg($('gtmsg'),'err',esc(err.message))}finally{b.disabled=false}};
+
 /* ---------- firing ranges ---------- */
 let RG=[],RGO=new Set();
 const rgDirty=on=>{$('rgsave').textContent=on?'Save ranges (unsaved changes)':'Save ranges'};
@@ -1076,7 +1156,7 @@ $('covlist').onchange=async e=>{const sel=e.target.closest('select[data-k]');if(
   try{const c=await call('POST','/api/manuals/link',{k:sel.dataset.k,id:sel.value});MAN.coverage=MAN.coverage.map(x=>x.k===c.k?c:x);covDraw()}catch(err){showMsg($('manmsg'),'err',esc(err.message));loadManuals()}};
 
 /* ---------- burner list ---------- */
-async function loadBurners(){list=await call('GET','/api/burners');brandOpts();renderList()}
+async function loadBurners(){list=await call('GET','/api/burners');try{GT=await call('GET','/api/gastrains')}catch(e){}brandOpts();renderList()}
 const NEWB='__new__';
 function brandOpts(extra){const bs=[...new Set(list.map(b=>b.brand).concat(extra?[extra]:[]))].sort((a,b)=>a.localeCompare(b));
   E.brandSel.innerHTML=bs.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('')+`<option value="${NEWB}">+ Add a new brand…</option>`}
@@ -1144,7 +1224,7 @@ function varsUI(st){const on=E.varOn.checked;$('vars').hidden=!on;st=st||varStat
   E.apNone.disabled=on;E.apNone.parentNode.style.opacity=on?'.45':'';if(on)varSync()}
 // keep the locked UL boxes showing what the variants say
 function varSync(){const st=varState();for(const n of['UL Listed','UL Recognized'])f.querySelector(`[name=approvals][value="${n}"]`).checked=!!(st[n]&&st[n].on);E.apNone.checked=false}
-const units=()=>{const g=E.fuel.value==='gas';$('f-gtw').hidden=!g;document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH')};
+const units=()=>{const g=E.fuel.value==='gas';$('f-gtw').hidden=!g;$('f-gts').hidden=!g;document.querySelectorAll('.un').forEach(u=>u.textContent=g?'MBH':'GPH')};
 const dimUI=()=>{$('dims').style.display=E.dimmode.value==='published'?'flex':'none'};
 const pic=()=>{const v=E.image.value.trim();$('pimg').src=v||'';$('pimg').style.visibility=v?'visible':'hidden'};
 document.addEventListener('change',e=>{if(e.target.name==='phaseOut'&&$('pof'))$('pof').hidden=!e.target.checked});
@@ -1160,7 +1240,7 @@ function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true
    E.phaseOutBy.innerHTML='<option value="">None picked</option>'+['oil','gas'].map(fu=>`<optgroup label="${fu==='oil'?'Oil':'Gas'}">${opts.filter(b=>b.fuel===fu).map(b=>`<option value="${esc(keyOf(b))}">${esc(b.brand+' '+b.name)}${b.discontinued?' (discontinued)':b.phaseOut?' (discontinuation notice)':''}</option>`).join('')}</optgroup>`).join('');
    if(o.phaseOutBy&&!opts.some(b=>keyOf(b)===o.phaseOutBy.toLowerCase()))E.phaseOutBy.insertAdjacentHTML('beforeend',`<option value="${esc(o.phaseOutBy)}">${esc(o.phaseOutBy)} (no longer in the list)</option>`);
    E.phaseOut.checked=o.phaseOut===true;E.phaseOutBy.value=o.phaseOutBy?o.phaseOutBy.toLowerCase():'';E.phaseOutNote.value=o.phaseOutNote||'';$('pof').hidden=!E.phaseOut.checked}const hz=o.hz50===true?S.HZ50:Array.isArray(o.hz50)?o.hz50:[];f.querySelectorAll('[name=hz50]').forEach(c=>c.checked=hz.includes(c.value));E.apNone.checked=Array.isArray(o.approvals)&&!o.approvals.length;tubeOpts(o.airTubes,o.airTubeStd);
-  f.querySelectorAll('[name=gasTrain]').forEach(c=>c.checked=(o.gasTrain||['left','right']).includes(c.value));
+  f.querySelectorAll('[name=gasTrain]').forEach(c=>c.checked=(o.gasTrain||['left','right']).includes(c.value));gtFill(o.gasTrains);gtStdOpts(o.gasTrainStd);
   for(const [n,arr] of[['power',o.power],['modes',o.modes],['applications',o.applications],['approvals',o.approvals]])f.querySelectorAll(`[name=${n}]`).forEach(c=>c.checked=(arr||[]).includes(c.value));
   const pub=Array.isArray(o.dims);E.dimmode.value=pub?'published':(o.dims||'not published');
   E.dh.value=pub?o.dims[0]:'';E.dw.value=pub?o.dims[1]:'';E.dd.value=pub?o.dims[2]:'';
@@ -1168,12 +1248,13 @@ function edit(b,isCopy){cur={key:b&&!isCopy?keyOf(b):null};$('none').hidden=true
   const vs={};(o.variants||[]).forEach(v=>vs[v.ul]={on:true,p:v.power});E.varOn.checked=Array.isArray(o.variants);
   rfInit(o.rfqForm);hzUI();ulUI();varsUI(vs);units();dimUI();pic();dirty=!!isCopy;$('dirty').hidden=!dirty;renderList();E.name.focus()}
 f.addEventListener('input',e=>{dirty=true;$('dirty').hidden=false;if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI();if(e.target===E.image)pic()});
-f.addEventListener('change',e=>{if(e.target.name==='power'){hzUI();varsUI()}if(e.target.name==='varOn')varsUI();if(e.target.name==='varUl'){e.target.closest('.varr').classList.toggle('off',!e.target.checked);varSync()}if(e.target.name==='approvals')ulUI(e);if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
+f.addEventListener('change',e=>{if(e.target.name==='gasTrains')gtStdOpts();if(e.target.name==='power'){hzUI();varsUI()}if(e.target.name==='varOn')varsUI();if(e.target.name==='varUl'){e.target.closest('.varr').classList.toggle('off',!e.target.checked);varSync()}if(e.target.name==='approvals')ulUI(e);if(e.target.name==='apNone'&&e.target.checked){f.querySelectorAll('[name=approvals]').forEach(c=>c.checked=false);ulUI()}if(e.target.name==='approvals'&&e.target.checked)E.apNone.checked=false;if(e.target.name==='fuelOpt')fuelSum();if(e.target.name==='tubeOpt')tubeSum();if(e.target===E.airTubeStd)tubeSum();if(e.target===E.brandSel)brandUI();if(e.target===E.fuel)units();if(e.target.name==='dimmode')dimUI()});
 function read(){const t=k=>E[k].value.trim(),n=k=>E[k].value===''?undefined:Number(E[k].value),o={};
   o.name=t('name');o.brand=E.brandSel.value===NEWB?t('brandNew'):E.brandSel.value;o.fuel=E.fuel.value;o.min=n('min');o.max=n('max');
   o.power=[...f.querySelectorAll('[name=power]:checked')].map(x=>x.value);if(E.powerStd.value)o.powerStd=E.powerStd.value;
   o.modes=[...f.querySelectorAll('[name=modes]:checked')].map(x=>x.value);
   if(o.fuel==='gas')o.gasTrain=['left','right'].filter(v=>f.querySelector(`[name=gasTrain][value=${v}]`).checked);
+  if(o.fuel==='gas'){const g=[...f.querySelectorAll('[name=gasTrains]:checked')].map(x=>x.value);if(g.length){o.gasTrains=g;if(g.includes(E.gasTrainStd.value))o.gasTrainStd=E.gasTrainStd.value}}
   o.dims=E.dimmode.value==='published'?[n('dh'),n('dw'),n('dd')]:E.dimmode.value;if(Array.isArray(o.dims)&&o.dims.some(v=>v===undefined))o.dims=undefined;
   o.applications=[...f.querySelectorAll('[name=applications]:checked')].map(x=>x.value);
   const fr=[...f.querySelectorAll('[name=fuelOpt]:checked')].map(x=>x.value);if(fr.length)o.biofuel=fr.join(', ');
