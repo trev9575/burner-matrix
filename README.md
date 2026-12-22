@@ -259,7 +259,7 @@ burners" shows under its label): edit or rename it on any of those burners and s
 Untick a burner in ⇉ to take the box off it; ✕ removes it from the burner you're editing only. In Pricing, the box shows by its label
 (e.g. *Panel*) on every burner that has it.
 
-**Pricing (admins only).** Admin → Pricing has two pages for each burner, *Configurations* and *Cost Adders*. A *configuration* is the
+**Pricing (admins only).** Admin → Pricing has *Configurations* and *Cost Adders* for each burner, and *Controls & Pumps* for the options they share. A *configuration* is the
 burner's model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where the burner comes in both, with a flat price and an optional note.
 *Cost adders* are everything else, put on top of that price (or taken off, as a minus amount). The burner's own options are listed there
 by themselves: with control, each pump type, external or gas valve, air tube over 9", each firing mode and UL class where there is more
@@ -340,7 +340,9 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Minimizing categories.** The arrow in a category heading folds it away in the cost adder tables; the choice is remembered in the browser.
 
-**Pump type and external valve (oil burners).** Both are boxes on oil burner RFQs and cost adders in Pricing. The pump types are 1 (single-stage), C (CleanCut), 2 (two-stage), 3 (two-stage with solenoid) and 4 (two-step). The list can be changed in Settings; a burner can have its own list through its RFQ form. CG4/RG4 have a gas valve choice instead.
+**Pump type and external valve (oil burners).** Both are boxes on oil burner RFQs and cost adders in Pricing. The pump types are 1 (single-stage), C (CleanCut), 2 (two-stage), 3 (two-stage with solenoid) and 4 (two-step). A burner can have its own list through its RFQ form. CG4/RG4 have a gas valve choice instead.
+
+**Controls & Pumps.** Admin → Pricing → *Controls & Pumps* lists the controls and pump types reps can pick on an RFQ, in order, each with a part number and a standard price (controls also say whether they're for oil, gas or all burners). With no controls listed the RFQ asks *With control* / *Without control*; with some listed it offers them by name plus *No control*. Every burner that offers one gets it as a cost adder at the standard price; a price typed under that burner's Cost Adders wins. Renaming one here renames it everywhere and keeps its prices. The names are in `settings.json` (`controls`, `pumpTypes`), the standard prices in `pricing.json` (`std`, separate for the next price list). *Change prices in bulk* on every burner includes them; the Excel sheet has only burners' own prices.
 
 **Part numbers.** Configuration names build themselves as MODEL-VOLTAGE from the Part Number Legend (AFG-120S, CG25-208T). `*` = any voltage (filled in from the RFQ), `?` = no code in the legend. The model code, and whether 208–240 VAC 1Φ is coded 208S or 240S, can be changed per burner above its price table; burners without a code are named by their voltage. A name typed by hand is kept. The codes are in `html/schema.js` (`PN_MODELS`, `PN_VOLT`).
 

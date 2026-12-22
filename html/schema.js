@@ -205,9 +205,10 @@
   // Every option on the RFQ that isn't part of the configuration: control, pump type, external / gas valve, long air tube, firing
   // mode and UL class. Each goes on a quote by itself (its rule) when the RFQ picks it. key = what it stands for on this burner.
   const MODEW = { 'on/off': 'On/Off', 'on/off-lfs': 'On/Off With LFS', 'low-high-low': 'Lo-Hi-Lo', 'modulating': 'Modulating' };
-  function optAdders(b, pumps) {
+  function optAdders(b, pumps, controls) {
     const hide = new Set((b.rfqForm && b.rfqForm.hide) || []), out = [], add = (box, f, v, name, cat) => { if (!hide.has(box)) out.push({ opt: f + ':' + v, name, cat, rule: { when: 'all', conds: [{ f, op: 'is', v }] } }); };
-    add('q-ctlw', 'ctl', 'with', 'With Control', 'Control');
+    if (controls && controls.length) for (const c of controls) add('q-ctlw', 'ctln', c, c, 'Control'); // the controls this burner's RFQ offers by name
+    else add('q-ctlw', 'ctl', 'with', 'With Control', 'Control');
     if (b.fuel === 'oil') for (const p of pumps || []) add('q-pump', 'pump', p, p, 'Pump Type');
     if (b.fuel === 'oil') add('q-oval', 'xv', 'with', 'With External Valve', 'External Valve'); else if (gasValve(b)) add('q-oval', 'xv', 'with', 'With Gas Valve', 'Gas Valve');
     const len = Array.isArray(b.airTubes) ? b.airTubes.map(parseFloat).filter(n => n > 0) : []; if (!len.length || len.some(n => n > 9)) add('q-tube', 'tube', 'long', 'Air Tube Over 9″', 'Air Tube');
