@@ -15,6 +15,7 @@ const Specs = require('./lib/specs.js');
 const Manuals = require('./lib/manuals.js');
 const Pricing = require('./lib/pricing.js');
 const XRead = require('./lib/xlsxread.js');
+const Competitors = require('./lib/competitors.js');
 
 const PORT = +process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || '/data';
@@ -51,6 +52,7 @@ const F = {
   gastrains: path.join(DATA, 'gastrains.json'),
   pricing: path.join(DATA, 'pricing.json'),
   xmiss: path.join(DATA, 'xref-misses.json'),
+  xsug: path.join(DATA, 'xref-suggest-dismissed.json'),
   quotes: path.join(DATA, 'quotes'),
   vapid: path.join(DATA, '.vapid.json'),
   push: path.join(DATA, 'push.json'),
@@ -458,6 +460,7 @@ const readPF = () => { // switches to the next price list once its start date ha
   return pf;
 };
 const getPricing = () => readPF().now;
+const pcopy = o => JSON.parse(JSON.stringify(o));
 const listOf = (pf, which) => which === 'next' ? (pf.next ? pf.next.prices : null) : pf.now;
 const listName = (pf, which) => which === 'next' && pf.next ? `next price list (from ${pf.next.effective})` : 'prices';
 const getXref = () => { const l = readJSON(F.xref, []); return Array.isArray(l) ? l.filter(x => x && x.id && x.brand && x.model && Array.isArray(x.to)) : []; };
@@ -1252,6 +1255,15 @@ async function api(req, res, url) {
     if (!mm[b.k]) return send(res, 404, { error: 'Not found' });
     mm[b.k].dismissed = true; mm[b.k].n = 0; writeJSON(F.xmiss, mm); return send(res, 200, { ok: true });
   }
+  if (p === '/api/xref/suggest' && m === 'GET') { // other makers' burners that aren't in the list yet, with our closest match by firing rate and type
+    const no = readJSON(F.xsug, {}) || {};
+    return send(res, 200, Competitors.suggest(getBurners(), getXref(), keyOf).map(x => no[x.key] ? { ...x, dismissed: true } : x));
+  }
+  if (p === '/api/xref/suggest' && m === 'POST') { // { key, dismiss: true | false }
+    const b = (await readBody(req, 1024)) || {}, c = Competitors.LIST.find(x => Competitors.key(x) === b.key); if (!c) return send(res, 404, { error: 'Not found' });
+    const no = readJSON(F.xsug, {}) || {}; if (b.dismiss === false) delete no[b.key]; else no[b.key] = { by: me.name, at: new Date().toISOString() };
+    writeJSON(F.xsug, no); return send(res, 200, { ok: true });
+  }
   if (p === '/api/xref/export.xlsx' && m === 'GET') { // the whole list (or ?blank=1: just the headings), in the layout the importer reads
     const names = new Map(getBurners().map(b => [keyOf(b), b.brand + ' ' + b.name])), blank = url.searchParams.get('blank') === '1';
     const cols = [['Brand', 20], ['Model', 26], ['Replace with', 44], ['Note', 60]].map(([header, width]) => ({ header, group: 'Cross-reference', type: 'text', width }));
@@ -1385,6 +1397,24 @@ async function api(req, res, url) {
     if (!add && !rm && !up) return send(res, 200, { all, add, rm, up });
     const t = `Cost adder “${a.name}” in ${listName(pf, which)}: ${[add && `added to ${add}`, up && `updated on ${up}`, rm && `removed from ${rm}`].filter(Boolean).join(', ')} burner${add + rm + up === 1 ? '' : 's'}`;
     savePF(pf, me.name, t); act(t, LAST_PHIST); return send(res, 200, { all, add, rm, up });
+  }
+  if (p === '/api/pricing/adders/apply' && m === 'POST') { // { list, adders, on: [burner keys], off: [burner keys], replace }: put several adders on / take them off many burners at once
+    // an adder keeps one id everywhere, so a changed amount, note or rule also goes to every burner that already has it. replace = swap out a different adder with the same name
+    const b = (await readBody(req, 1024 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
+    const cl = Pricing.cleanAdders(b.adders); if (cl.error) return send(res, 422, { error: cl.error }); if (!cl.list.length) return send(res, 422, { error: 'Pick at least one cost adder' });
+    const names = new Map(getBurners().map(x => [keyOf(x), x.brand + ' ' + x.name])), ks = l => new Set((Array.isArray(l) ? l : []).map(x => String(x).toLowerCase()).filter(k => names.has(k))), on = ks(b.on), off = ks(b.off);
+    let add = 0, up = 0, rm = 0; const kept = [], touched = new Set();
+    for (const k of new Set([...Object.keys(all), ...on])) { if (!names.has(k)) continue; const e = all[k] || { configs: [], adders: [] }; let ch = false;
+      for (const a of cl.list) { const j = e.adders.findIndex(x => x.id === a.id);
+        if (off.has(k)) { if (j >= 0) { e.adders.splice(j, 1); rm++; ch = true; } continue; }
+        const same = e.adders.findIndex(x => x.id !== a.id && x.name.toLowerCase() === a.name.toLowerCase());
+        if (j >= 0) { if (same >= 0) return send(res, 422, { error: `${names.get(k)} already has a different cost adder called “${a.name}”` }); if (JSON.stringify(e.adders[j]) !== JSON.stringify(a)) { e.adders[j] = pcopy(a); up++; ch = true; } }
+        else if (on.has(k)) { if (same >= 0) { if (b.replace !== true) { kept.push(`${names.get(k)}: ${a.name}`); continue; } e.adders[same] = pcopy(a); } else { if (e.adders.length >= 100) return send(res, 422, { error: `${names.get(k)} already has 100 cost adders` }); e.adders.push(pcopy(a)); } add++; ch = true; } }
+      if (ch) { touched.add(k); e.at = new Date().toISOString(); all[k] = e; if (!e.configs.length && !e.adders.length) delete all[k]; } }
+    if (touched.size) { const nm = cl.list.length > 3 ? `${cl.list.length} cost adders` : 'Cost adder' + (cl.list.length > 1 ? 's' : '') + ' ' + cl.list.map(a => `“${a.name}”`).join(', ');
+      const t = `${nm} in ${listName(pf, which)}: ${[add && `added ${add}`, up && `updated ${up}`, rm && `removed ${rm}`].filter(Boolean).join(', ')} on ${touched.size} burner${touched.size === 1 ? '' : 's'}`;
+      savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    return send(res, 200, { all, add, up, rm, kept, burners: touched.size });
   }
   if (p === '/api/pricing/bulk' && m === 'POST') { // { list, keys, what: configs|adders|both, mode: pct|amt, value, round, apply }
     const b = (await readBody(req, 256 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
