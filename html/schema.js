@@ -202,7 +202,7 @@
   const xvWord = b => gasValve(b) ? 'gas valve' : 'external valve';
   function describe(b, c, extra, only) {
     const W = { power: v => v, hz: v => v + ' Hz', mode: v => MODEW[v] || v, ul: v => v, ctl: v => v === 'with' ? 'With control' : 'Without control', tube: v => v === 'short' ? 'Tube 9″ or less' : v === 'long' ? 'Tube over 9″' : v,
-      pump: v => v.replace(/\s*\([^()]*\)$/, ''), xv: v => (v === 'with' ? 'With ' : 'Without ') + xvWord(b) };
+      pump: v => String(v).replace(/\s*\([^()]*\)$/, ''), xv: v => (v === 'with' ? 'With ' : 'Without ') + xvWord(b) };
     return [...Object.keys(W).filter(f => c[f] && (!only || only.includes(f))).map(f => W[f](c[f])), ...(extra || []).map(f => (c.x || {})[f] || '')].filter(Boolean).join(' · ');
   }
   // the name a configuration gets by itself: the part number, then any setting the number doesn't cover (two rows never look alike)

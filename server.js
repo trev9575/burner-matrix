@@ -461,7 +461,7 @@ const syncCats = pf => { // one spelling per category, and new ones join the lis
 const gtId = code => crypto.createHash('sha1').update('gastrain:' + code).digest('hex').slice(0, 10);
 const gtMem = () => { const m = readJSON(F.gtprices, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
 const syncGT = pf => { let mem = null; const burners = getBurners();
-  for (const all of [pf.now, pf.next && pf.next.prices]) if (all) for (const b of burners) { const e = all[keyOf(b)]; if (e && e.configs.length) Pricing.syncNames(b, e); } // part numbers follow the settings
+  for (const all of [pf.now, pf.next && pf.next.prices]) if (all) for (const b of burners) { const e = all[keyOf(b)]; if (e && e.configs.length) try { Pricing.syncNames(b, e); } catch (err) { console.error(`Part numbers for ${b.brand} ${b.name}:`, err.message); } } // part numbers follow the settings
   for (const all of [pf.now, pf.next && pf.next.prices]) { if (!all) continue;
     const by = new Map(), ids = new Set(); let cat = null; for (const e of Object.values(all)) for (const a of e.adders) { ids.add(a.id); if (a.gt) { if (!by.has(a.gt)) by.set(a.gt, a); if (cat === null) cat = a.cat || ''; } }
     for (const b of burners) { const k = keyOf(b), want = b.fuel === 'gas' && Array.isArray(b.gasTrains) ? b.gasTrains : [], e = all[k]; if (!e && !want.length) continue;
