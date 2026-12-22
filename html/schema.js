@@ -201,22 +201,32 @@
     return no.includes('?') ? `${no} · ${describe(b, c)}` : no;
   }
 
-  // ---------- a burner's options as cost adders ----------
-  // Every option on the RFQ that isn't part of the configuration: control, pump type, external / gas valve, long air tube, firing
-  // mode and UL class. Each goes on a quote by itself (its rule) when the RFQ picks it. key = what it stands for on this burner.
+  // ---------- cost adders ----------
+  // the built-in options a burner's RFQ offers besides its voltage, controls and pumps: external / gas valve, long air tube, firing mode
+  // and UL class. named: this burner's RFQ offers controls by name, so "With Control" isn't one of its choices
   const MODEW = { 'on/off': 'On/Off', 'on/off-lfs': 'On/Off With LFS', 'low-high-low': 'Lo-Hi-Lo', 'modulating': 'Modulating' };
-  function optAdders(b, pumps, controls) {
-    const hide = new Set((b.rfqForm && b.rfqForm.hide) || []), out = [], add = (box, f, v, name, cat) => { if (!hide.has(box)) out.push({ opt: f + ':' + v, name, cat, rule: { when: 'all', conds: [{ f, op: 'is', v }] } }); };
-    if (controls && controls.length) for (const c of controls) add('q-ctlw', 'ctln', c, c, 'Control'); // the controls this burner's RFQ offers by name
-    else add('q-ctlw', 'ctl', 'with', 'With Control', 'Control');
-    if (b.fuel === 'oil') for (const p of pumps || []) add('q-pump', 'pump', p, p, 'Pump Type');
-    if (b.fuel === 'oil') add('q-oval', 'xv', 'with', 'With External Valve', 'External Valve'); else if (gasValve(b)) add('q-oval', 'xv', 'with', 'With Gas Valve', 'Gas Valve');
-    const len = Array.isArray(b.airTubes) ? b.airTubes.map(parseFloat).filter(n => n > 0) : []; if (!len.length || len.some(n => n > 9)) add('q-tube', 'tube', 'long', 'Air Tube Over 9″', 'Air Tube');
-    if ((b.modes || []).length > 1) for (const m of b.modes) add('q-m', 'mode', m, MODEW[m] || m, 'Firing Mode');
-    if (Array.isArray(b.variants) && b.variants.length > 1) for (const v of b.variants) add('', 'ul', v.ul, v.ul, 'UL Class');
+  function optAdders(b, named) {
+    const hide = new Set((b.rfqForm && b.rfqForm.hide) || []), out = [], add = (box, key, name) => { if (!hide.has(box)) out.push({ key, name }); };
+    if (!named) add('q-ctlw', 'ctl:with', 'With Control');
+    if (b.fuel === 'oil') add('q-oval', 'xv:with', 'With External Valve'); else if (gasValve(b)) add('q-oval', 'gv:with', 'With Gas Valve');
+    const len = Array.isArray(b.airTubes) ? b.airTubes.map(parseFloat).filter(n => n > 0) : []; if (!len.length || len.some(n => n > 9)) add('q-tube', 'tube:long', 'Air Tube Over 9″');
+    if ((b.modes || []).length > 1) for (const m of b.modes) add('q-m', 'mode:' + m, MODEW[m] || m);
+    if (Array.isArray(b.variants) && b.variants.length > 1) for (const v of b.variants) add('', 'ul:' + v.ul, v.ul);
     return out;
   }
+  // is a part used on this burner? used: 'all' | 'oil' | 'gas' | [burner keys]; not / also: burners taken off / added on top
+  function usedOn(it, b) {
+    const k = (b.brand + '|' + b.name).toLowerCase(); if (Array.isArray(it.used)) return it.used.includes(k);
+    return (it.also || []).includes(k) || ((it.used === 'all' || it.used === b.fuel) && !(it.not || []).includes(k));
+  }
 
-  const S = { PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, partNo, describe, autoName, optAdders, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  // the dropdowns an admin's own cost adder categories add to a burner's RFQ. rp = the choices sent by the server (lib/catalog.js forRFQ)
+  const pickBoxes = (b, rp) => ((rp && rp.cats) || []).filter(c => c.kind === 'pick').map(c => ({ id: c.box, label: c.name, sec: 'config', type: 'dropdown', options: [...c.items.filter(i => usedOn(i, b)).map(i => i.name).slice(0, 59), 'None'] })).filter(x => x.options.length > 1);
+  // the burner with those dropdowns on its RFQ form
+  function withPicks(b, rp) { const add = pickBoxes(b, rp), f = b.rfqForm || {}, has = new Set((f.extra || []).map(x => x.id)); return add.length ? { ...b, rfqForm: { ...f, extra: [...add.filter(x => !has.has(x.id)), ...(f.extra || [])] } } : b; }
+  // what a new RFQ starts with: { box id: choice }
+  function pickDefaults(b, rp) { const k = (b.brand + '|' + b.name).toLowerCase(), out = {}; for (const c of (rp && rp.cats) || []) { const own = ((rp.defs || {})[k] || {})[c.id], none = c.kind === 'ctln' ? 'No control' : 'None';
+      const it = own && own !== 'none' ? c.items.find(i => i.id === own) : null, d = own === 'none' ? none : it ? it.name : (c.items.find(i => i.def && usedOn(i, b)) || {}).name || (c.none ? none : ''); if (d) out[c.box] = d; } return out; }
+  const S = { pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

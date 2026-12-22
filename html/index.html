@@ -1370,8 +1370,9 @@ function ttdSync(){const w=$('ttdrow');if(!w||!rfqB)return;const fm=$('q-m'),r=r
 function gtdSync(load){const w=$('gtdw'),m=$('q-m'),g=$('q-gtd');if(!w||!m||!g)return;const on=/modulat/i.test(m.value);w.hidden=!on;
   if(on){REQ['q-gtd']=(w.querySelector('label').firstChild||{}).textContent||'Gas Train Direction';if(!g.value&&!(RFQ&&RFQ.ro))g.value=(g.options[1]||{}).value||''}
   else{delete REQ['q-gtd'];if(!load&&g.value&&!(RFQ&&RFQ.ro))g.value=''}}
-// the controls listed in Pricing → Controls & Pumps for this fuel; none listed = with or without
-const ctlOpts=x=>{const l=((ME&&ME.controls)||[]).filter(c=>!c.fuel||c.fuel===(x.f==='oil'?'oil':'gas')).map(c=>c.name);return l.length?[...l,'No control']:['With control','Without control']};
+// the choices from Pricing → Cost Adders (ME.picks): the controls and pumps for this burner; no controls listed = with or without
+const picksOf=(x,kind)=>{const c=((ME&&ME.picks&&ME.picks.cats)||[]).find(c=>c.kind===kind),b=RFQ&&RFQ.raw||{brand:x.b,name:x.n,fuel:x.f==='oil'?'oil':'gas'};return c?c.items.filter(i=>BurnerSchema.usedOn(i,b)).map(i=>i.name):[]};
+const ctlOpts=x=>{const l=picksOf(x,'ctln');return l.length?[...l,'No control']:['With control','Without control']};
 const hasGV=x=>!!(window.BurnerSchema&&BurnerSchema.gasValve({brand:x.b,name:x.n,fuel:x.f==='oil'?'oil':'gas'}));
 const dd=(id,label,opts,val='',req,wide)=>{if(fcHidden(id))return '';label=fcLabel(id,label);if(FCUR&&FCUR.opts[id]&&!FCUR.fixed.has(id))opts=FCUR.opts[id];if(val&&!opts.includes(val))opts=[...opts,val];
   return`<div class="${wide?'w':''}${req?' rq':''}"><label for="${id}">${label}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><select id="${id}" class="dd"><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`};
@@ -1499,7 +1500,7 @@ const rawOf=x=>RAW.find(o=>(o.brand+'|'+o.name).toLowerCase()===(x.b+'|'+x.n).to
 let RFQ=null;
 // meta: {no, date?, id?, raw?, fit?, fields?, sends?, by?, from?}
 function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name;const r=reqMBH();const[a,b]=mb(x);$('sheet').classList.remove('ro');
-  RFQ={offline:!!meta.offline,oid:meta.oid||'',ymd:meta.ymd||'',ro:!!meta.ro,id:meta.id||null,no:meta.offline?'Offline draft':meta.no,date:meta.date||new Date().toISOString(),raw:meta.raw||rawOf(x),sends:meta.sends||[],by:meta.by||'',byFull:meta.byFull||'',from:meta.from||'matrix',xfmr:typeof meta.xfmr==='string'?meta.xfmr.replace(/\s*This will increase the cost of the burner\.?/,''):'',dirty:false};
+  RFQ={offline:!!meta.offline,oid:meta.oid||'',ymd:meta.ymd||'',ro:!!meta.ro,id:meta.id||null,no:meta.offline?'Offline draft':meta.no,date:meta.date||new Date().toISOString(),raw:meta.raw||BurnerSchema.withPicks(rawOf(x),ME&&ME.picks),sends:meta.sends||[],by:meta.by||'',byFull:meta.byFull||'',from:meta.from||'matrix',xfmr:typeof meta.xfmr==='string'?meta.xfmr.replace(/\s*This will increase the cost of the burner\.?/,''):'',dirty:false};
   // matrix choices the RFQ form doesn't ask again (UL class, 50 Hz), kept so the office's price list can be matched
   RFQ.sel=meta.sel||(meta.id||meta.raw?{ul:'',hz50:[]}:{ul:S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':'',hz50:S.hz50.slice()});
   const fz0=fit(x,r);RFQ.fit=meta.fit!==undefined?meta.fit:(fz0==='edge'?where(x,r):fz0||'');
@@ -1547,7 +1548,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <h3 class="cfgh">Configuration requested</h3>
   <div class="kv">${dd('q-v','Voltage',pOpts,siteKeys.length||pOpts.length===1?pDefault:'',1)}${dd('q-m','Firing mode',mOpts,mOpts.length===1?mOpts[0]:'',1)}${x.f==='gas'?dd('q-gtd','Gas Train Direction',x.gt.map(d=>d==='left'?'Left (std)':'Right'),'',1).replace('<div class="','<div id="gtdw" hidden class="'):''}
     ${dd('q-mount','Mounting',DD.mount,'',1)}${x.tubes.length?dd('q-tube','Air Tube Length',[...x.tubes.map(t=>tubeLbl(t)+(t===x.tubeStd?' (std)':'')),OTHER],x.tubeStd?tubeLbl(x.tubeStd)+' (std)':''):inp('q-tube','Air Tube Length','','inches')}
-    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',ctlOpts(x),'',1)}${x.f==='oil'?dd('q-pump','Pump type',[...((ME&&ME.pumpTypes)||[]),OTHER],'',0,1)+dd('q-oval','External valve',['With external valve','Without external valve']):hasGV(x)?dd('q-oval','Gas valve',['With gas valve','Without gas valve']):''}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
+    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',ctlOpts(x),'',1)}${x.f==='oil'?dd('q-pump','Pump type',[...picksOf(x,'pump'),OTHER],'',0,1)+dd('q-oval','External valve',['With external valve','Without external valve']):hasGV(x)?dd('q-oval','Gas valve',['With gas valve','Without gas valve']):''}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
     ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}${xf('config')}</div>
   ${FCUR.extra.some(e=>e.sec==='extra')?`<h3>${esc(FCUR.title)}</h3><div class="kv">${xf('extra')}</div>`:''}
   <div class="noprint rqnote" id="rqnote"><span class="rqm">*</span> Required before the RFQ can be emailed</div>
@@ -1557,6 +1558,8 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <div class="kv" style="margin-top:12px">${inp('q-rep','Prepared by',mineSheet?repName():(meta.byFull||meta.by||''))}${inp('q-repp','Rep phone',mineSheet?repPhone():'')}${inp('q-repe','Rep email',mineSheet?repEmail():'','','w')}</div>
   <div class="sh-foot">Specifications from the Burner Selection Matrix (${fmtD(RFQ.date)}). Confirm against the current manufacturer spec sheet and the appliance maker's burner specification before quoting.</div>`;
   FCUR=null;
+  // a new RFQ starts with the default control, pump and so on
+  if(!meta.id&&!meta.raw&&RFQ.raw&&ME&&ME.picks)for(const[k,v]of Object.entries(BurnerSchema.pickDefaults(RFQ.raw,ME.picks))){const el=$(k);if(el&&el.tagName==='SELECT'&&!el.value&&[...el.options].some(o=>o.value===v))el.value=v}
   if(meta.fields)for(const[k,v]of Object.entries(meta.fields)){const el=$(k);if(!el||!/^q-/.test(k))continue;
     if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   // fields filled from the matrix filters are fixed; change the filter in the matrix to change them
