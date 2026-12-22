@@ -120,7 +120,7 @@ Match, Possible Specs, Matched On) are ignored when a file is loaded. Stored in 
 model, e.g. *Carlin 301CRD*, and see the Beckett/Wayne burner(s) to sell instead, plus any note. *Show all in the matrix*
 narrows the chart and table to just that entry's replacements (other filters cleared; a banner offers *Show all burners*); *Create RFQ* starts an RFQ with "Replaces Carlin 301CRD."
 in Notes. Editors and admins keep the list in **Admin → Cross-reference** (the brand box suggests brands already used): add, edit or delete entries one at a time,
-or paste many rows from a spreadsheet (Brand, Model, Replacement(s) separated by `;`, Note). The table filters by brand, model and fuel (oil/gas, from the replacement burners). Tick *No current replacement* (or put `none` in a pasted row) when nothing in the line replaces a model; reps then see that instead of a burner. Stored in `xref.json`
+or paste many rows from a spreadsheet (Brand, Model, Replacement(s) separated by `;`, Note). The table filters by brand, model and fuel (oil/gas, from the replacement burners). Tick *Nothing we sell replaces it* (or put `none` in a pasted row) when nothing in the line replaces a model; reps then see that instead of a burner. Stored in `xref.json`
 (included in backups); renaming a burner keeps its cross-references pointing at it.
 
 **Info buttons.** A small **?** next to technical terms (firing rate, firing mode, power, turndown, overfire pressure,
@@ -327,6 +327,10 @@ clicks *Create RFQ* for that burner with only voltages above 120 V ticked in the
 a popup says a step-down transformer is required if 120 VAC isn't available at the site, which adds cost; they can go
 back or continue. Admin → Settings has a master switch to turn these popups off for everyone.
 **Firing rate units.** The required firing rate can be entered in GPH, MBH, BTU/hr, kW (1 kW = 3,412.14 BTU/hr) or Boiler HP (1 BHP = 33,475 BTU/hr). Picking Oil switches GPH/MBH to GPH and Gas to MBH; kW, Boiler HP and BTU/hr stay as picked.
+
+**Entering prices quickly.** A burner with no prices asks what its price depends on (power, firing mode, control, air tube…) and makes one row per combination; settings left unticked stay off the table (+ Column brings one back). In the price and cost adder tables Enter / ↓ / ↑ move between rows, and a block copied from Excel can be pasted onto any name, price or note cell (it fills down, and extra cost adder rows are created). *Save & next burner* walks the list, Ctrl+S saves, and changing burner with unsaved prices offers Save / Don't save / Keep editing. The burner list can be filtered to burners with no prices or with blank ones.
+
+**Entering cross-references quickly.** Replacements are picked by typing (Enter picks, Backspace removes). Several models can be added at once with commas (`301CRD, 401CRD`); the brand stays filled in for the next one, and *Same replacement as last* reuses the previous pick. A model that's already listed is pointed out while typing, with a link to edit it. Edit opens in place in the list, and Copy starts a new entry with the same brand, replacement and note. *Import from Excel* reads an .xlsx/.csv or pasted rows (Brand, Model, Replace with, Note; `;` between replacements, `none` for no replacement), shows new / updated / skipped rows first, and lets you pick a burner for any name it doesn't recognise. *Download Excel* gives the whole list in the same layout.
 
 **Motor horsepower.** Each burner can have a motor HP (`motorHp`), entered in the burner editor or the bulk-edit table's *Size & motor* group, as written on the spec sheet: a decimal or a fraction (1/7, 1/3, 1.5, 1 1/2; "1/3 HP" and "1-1/2" are tidied up). It shows in the matrix's *Motor (HP)* column, right of L × W × H, and on the RFQ's burner details. Blank shows as –.
 

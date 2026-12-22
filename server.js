@@ -470,7 +470,7 @@ const cleanXref = b => {
   const to = [...new Set((Array.isArray(b.to) ? b.to : []).map(k => String(k).toLowerCase()))].slice(0, 6);
   const none = b.none === true; // "we don't currently make anything that replaces this"
   if (none) return { brand, model, note, to: [], none: true };
-  if (!to.length) return { error: 'Pick at least one replacement burner, or tick “No current replacement”.' };
+  if (!to.length) return { error: 'Pick at least one replacement burner, or tick “Nothing we sell replaces it”.' };
   if (to.some(k => !keys.has(k))) return { error: 'One of the replacement burners isn’t in the burner list any more.' };
   return { brand, model, note, to, none: false };
 };
@@ -638,7 +638,7 @@ function dataCheck() {
   { const gt = new Set(getGasTrains().map(t => t.code)); add('Gas trains', 'warn', 'Burner lists a gas train that’s not in the gas train list', list.flatMap(b => (b.gasTrains || []).filter(c => !gt.has(c)).map(c => `${b.brand} ${b.name} → ${c}`)), 'Add the train in the Gas trains tab, or save the tab, which drops it from the burner.');
     add('Gas trains', 'info', 'Gas burner with no gas train mapped', gt.size ? list.filter(b => b.fuel === 'gas' && !(b.gasTrains || []).length).map(b => `${b.brand} ${b.name}`) : [], 'Tick its trains in the Gas trains tab.'); }
   add('Firing ranges', 'warn', 'Lists a burner that’s no longer in the matrix', getRanges().flatMap(r => r.burners.filter(x => !keys.has(x.k)).map(x => `${r.name} → ${x.k}`)), 'Open the range in the Firing ranges tab and save it, which drops the missing burner.');
-  add('Cross-reference', 'warn', 'No replacement picked (and not marked “no current replacement”)', xs.filter(x => !x.to.length && !x.none).map(x => `${x.brand} ${x.model}`), 'Pick a replacement or tick “No current replacement”.');
+  add('Cross-reference', 'warn', 'No replacement picked (and not marked “no current replacement”)', xs.filter(x => !x.to.length && !x.none).map(x => `${x.brand} ${x.model}`), 'Pick a replacement or tick “Nothing we sell replaces it”.');
   for (const set of SPECS.sets()) {
     const t = Specs.title(set), miss = new Map();
     for (const row of set.rows) { const bn = Specs.burnerOf(set, row); if (!specBurnerKey(set.brand, bn, list)) miss.set(bn || '(blank)', (miss.get(bn || '(blank)') || 0) + 1); }
@@ -1251,6 +1251,53 @@ async function api(req, res, url) {
     const b = (await readBody(req, 1024)) || {}, mm = getMisses();
     if (!mm[b.k]) return send(res, 404, { error: 'Not found' });
     mm[b.k].dismissed = true; mm[b.k].n = 0; writeJSON(F.xmiss, mm); return send(res, 200, { ok: true });
+  }
+  if (p === '/api/xref/export.xlsx' && m === 'GET') { // the whole list (or ?blank=1: just the headings), in the layout the importer reads
+    const names = new Map(getBurners().map(b => [keyOf(b), b.brand + ' ' + b.name])), blank = url.searchParams.get('blank') === '1';
+    const cols = [['Brand', 20], ['Model', 26], ['Replace with', 44], ['Note', 60]].map(([header, width]) => ({ header, group: 'Cross-reference', type: 'text', width }));
+    const rows = blank ? [] : getXref().sort((x, y) => x.brand.localeCompare(y.brand) || x.model.localeCompare(y.model, undefined, { numeric: true })).map(x => [x.brand, x.model, x.none ? 'none' : x.to.map(k => names.get(k) || k.replace('|', ' ')).join('; '), x.note || '']);
+    return send(res, 200, XLSX.buildGrid({ sheet: 'Cross-reference', title: 'Cross-reference: separate several replacements with ; and put none when nothing replaces it', cols, rows }),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', { 'Content-Disposition': `attachment; filename="Cross-reference${blank ? '-template' : ''}.xlsx"` });
+  }
+  if (p === '/api/xref/read' && m === 'POST') { // { name, data (base64) } or { text } (pasted) -> the rows in it; nothing is saved here
+    const b = (await readBody(req, 12 * 1024 * 1024)) || {};
+    let grid; try {
+      if (typeof b.text === 'string') { const t = b.text.replace(/\r\n?/g, '\n'); grid = t.includes('\t') ? XRead.readCsv(t, '\t') : XRead.readCsv(t); }
+      else { const buf = Buffer.from(String(b.data || ''), 'base64'); grid = /\.csv$/i.test(String(b.name || '')) ? XRead.readCsv(buf.toString('utf8')) : XRead.readFirstSheet(buf); }
+    } catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Use an .xlsx or .csv.' }); }
+    const cell = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+    let hr = -1, C = { brand: 0, model: 1, to: 2, note: 3 };
+    for (let r = 0; r < Math.min(grid.length, 12) && hr < 0; r++) {
+      const row = (grid[r] || []).map(x => cell(x).toLowerCase()), fi = re => row.findIndex(x => re.test(x));
+      const br = fi(/^(brand|make|manufacturer|competitor|old brand|brand being replaced)$/), mo = fi(/^(model|old model|burner model|model being replaced|part number)$/), to = fi(/^(replace(d|s)? with|replacements?(\(s\))?|use instead|beckett|beckett burner|burner|new burner|sell instead)$/);
+      if (br >= 0 && mo >= 0) { hr = r; C = { brand: br, model: mo, to, note: fi(/^(notes?( for reps)?|comments?)$/) }; }
+    }
+    const out = [];
+    for (let r = hr + 1; r < grid.length; r++) {
+      const row = grid[r] || [], get = k => C[k] >= 0 ? cell(row[C[k]]) : '';
+      const x = { row: r + 1, brand: get('brand'), model: get('model'), to: get('to'), note: get('note') };
+      if (hr < 0 && row.length > 4) x.note = row.slice(3).map(cell).filter(Boolean).join(', '); // a pasted line with commas in its note
+      if (x.brand || x.model || x.to) out.push(x);
+      if (out.length > 3000) return send(res, 422, { error: 'That’s over 3,000 rows: split it up' });
+    }
+    if (!out.length) return send(res, 422, { error: 'No rows found. Use four columns: Brand, Model, Replace with, Note (download the template to see).' });
+    return send(res, 200, { rows: out });
+  }
+  if (p === '/api/xref/bulk' && m === 'POST') { // { rows: [{ brand, model, to, note, none }], update }: add many; update = also change ones already listed
+    const b = (await readBody(req, 4 * 1024 * 1024)) || {}, rows = Array.isArray(b.rows) ? b.rows : [];
+    if (!rows.length || rows.length > 3000) return send(res, 422, { error: 'Nothing to add' });
+    const list = getXref(), now = new Date().toISOString(), at = new Map(list.map((x, i) => [xrefKey(x), i])), errors = [], names = []; let added = 0, updated = 0;
+    for (const r of rows) {
+      const o = r && typeof r === 'object' ? r : {}, v = cleanXref(o); if (v.error) { errors.push(`${String(o.brand || '').slice(0, 60)} ${String(o.model || '').slice(0, 80)}: ${v.error}`.trim()); continue; }
+      const i = at.get(xrefKey(v));
+      if (i != null) { if (b.update === true) { list[i] = { ...list[i], ...v, updated: now, updatedBy: me.name }; updated++; } else errors.push(`${v.brand} ${v.model} is already in the list.`); continue; }
+      const x = { id: crypto.randomBytes(5).toString('hex'), ...v, by: me.name, added: now, updated: now };
+      at.set(xrefKey(x), list.length); list.push(x); names.push(`${x.brand} ${x.model}`); added++;
+    }
+    if (added + updated) { writeJSON(F.xref, list, true);
+      act(added + updated <= 6 && !updated ? `Added cross-reference ${names.join(', ')}` : `Imported cross-references (${added} added, ${updated} updated)`); }
+    else return send(res, 422, { error: errors[0] || 'Nothing to add', errors });
+    return send(res, 200, { added, updated, errors, list });
   }
   const xm = /^\/api\/xref(?:\/([a-f0-9]{10}))?$/.exec(p);
   if (xm && m !== 'GET') { // editors and admins keep the cross-reference list

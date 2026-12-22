@@ -110,10 +110,15 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .prt th{position:sticky;top:0;background:#f2f2ef;color:var(--ink);text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:700;padding:6px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap;z-index:1}
 .prt td{border-bottom:1px solid var(--rule);padding:3px 4px;vertical-align:middle}
 .prt input,.prt select{min-height:32px;padding:3px 6px;font:inherit;width:100%;min-width:0}
-.prt td.nm{min-width:150px}.prt td.pr{width:100px}.prt td.pr input{min-width:64px}.prt td.nt{min-width:110px}.prt td.ac{width:56px;white-space:nowrap;text-align:right}.prt select{min-width:70px}.prt select[data-f=power]{min-width:128px}.prt select[data-f=mode],.prt select[data-f=ul]{min-width:100px}.prt select[data-f=tube]{min-width:92px}
+.prt td.nm{min-width:150px}.prt td.pr{width:118px}.prt td.pr input{min-width:88px}.prt td.nt{min-width:110px}.prt td.ac{width:56px;white-space:nowrap;text-align:right}.prt select{min-width:70px}.prt select[data-f=power]{min-width:128px}.prt select[data-f=mode],.prt select[data-f=ul]{min-width:100px}.prt select[data-f=tube]{min-width:92px}
 .prt td.ac button{border:0;background:none;cursor:pointer;font-size:15px;padding:4px 6px;color:var(--mute)}.prt td.ac button:hover{color:var(--ink)}.prt td.ac button.del:hover{color:#b3141f}
 .prt .money{display:flex;align-items:center;gap:3px}.prt .money i{font-style:normal;color:var(--mute);font-weight:700}
-.prt tr.ch td{background:#fff6c7}.prt input.nop{background:#fdecec}
+.prt tr.ch td{background:#fff6c7}.prt input.nop{background:#fdecec}.prt input.pbad{border-color:#b3141f;outline:1px solid #b3141f}
+.prt input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:2px}#t-xref a.btn,#xid a.btn,#aid a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+@media(max-width:860px){.psv{position:static !important}}@media(max-width:700px){#xlist td:last-child{white-space:normal !important}#xlist td:last-child .btn{margin:0 0 4px}#xlist tr.xedr .xform{width:calc(100vw - 72px);position:sticky;left:0}}
+.psv{position:sticky;top:0;z-index:3;background:var(--panel);padding:8px 0;margin:-8px 0;border-bottom:1px solid var(--rule)}
+.pleft{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13.5px;font-weight:600;color:#7a2b00}.pleft[hidden]{display:none}.pleft .btn{min-height:30px;padding:2px 10px}
+.psu{border:1px solid var(--rule);border-radius:4px;background:#f7f8fa;padding:16px;display:grid;gap:12px}.psu h3,.psu p{margin:0}.psu h3{font-size:16px}.psuo{display:grid;gap:8px}
 .prwrap{overflow:auto;border:1px solid var(--rule);border-radius:4px;max-height:calc(100vh - 300px)}
 .prt td.rlw{max-width:280px}.rlb{border:1px solid var(--rule);background:#fff;border-radius:4px;padding:5px 8px;font:500 12.5px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;cursor:pointer;color:var(--mute);text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rlb.on{color:var(--ink);border-color:#9bb8e0;background:#f2f7fd}.rlb.on b{color:#1f5fbf}
 .prt tr.rlrow td{background:#f7f9fc;padding:10px 12px}.rled{display:grid;gap:8px;font-size:13px}.rled select,.rled input{width:auto;min-height:32px;display:inline-block}.rlc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rlc select[data-r=f]{min-width:200px}.rlc input{min-width:160px}
@@ -166,10 +171,15 @@ input.xbq:focus{border-color:var(--ink);outline:2px solid var(--ink);outline-off
 .xsegw{display:grid;gap:3px}.xsegw>span{font-size:12.5px;font-weight:700;color:var(--mute)}.xseg{display:flex;gap:4px}
 .xseg button{font:600 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;min-height:42px;padding:6px 14px;border:0;border-radius:3px;background:var(--btn,#d6d4cc);color:var(--red);cursor:pointer}.xseg button[aria-pressed=true]{background:var(--red);color:#fff}
 #xlist .bt.no{background:#f0f0ec;color:#55554f}
-#xms.off summary{background:#f0f0ec;color:#8c8c86;cursor:not-allowed}
 .xform{display:grid;gap:12px;background:#f6f6f3;border:1px solid var(--rule);border-radius:4px;padding:14px}.xopts{max-height:260px;overflow:auto}.xopts .bh{font-size:12px;font-weight:700;color:var(--mute);margin:6px 0 2px;text-transform:uppercase;letter-spacing:.04em}
 #xlist td{vertical-align:top}#xlist .bt{display:inline-block;background:#eef3fb;color:var(--gas);font-weight:700;font-size:12.5px;border-radius:3px;padding:1px 7px;margin:0 4px 4px 0}#xlist .bt.oil{background:#fdecee;color:var(--red)}#xlist .bt.gone{background:#eee;color:#888;text-decoration:line-through}
-.ximp summary{cursor:pointer;font-weight:700;font-size:14px}
+.xgrid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr)) !important;align-items:start}.xpw{display:flex;flex-direction:column;gap:4px;min-width:0}
+.xpick{position:relative;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:42px;padding:4px 6px;border:1px solid #b9b9b2;border-radius:3px;background:#fff;cursor:text}.xpick:focus-within{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:-1px}.xpick.off{background:#f0f0ec}
+.xpick>input[type=text]{flex:1 1 90px;min-width:90px;width:auto;border:0;outline:0;background:none;min-height:30px;padding:2px 4px}.xpick>span{display:contents}.xpick .acl{left:-1px;right:-1px}
+.xchip{display:inline-flex;align-items:center;gap:2px;background:#eef3fb;color:var(--gas);font-weight:700;font-size:13px;border-radius:3px;padding:2px 2px 2px 8px}.xchip.oil{background:#fdecee;color:var(--red)}.xchip button{border:0;background:none;color:inherit;font-size:13px;line-height:1;padding:6px;cursor:pointer}
+.xdup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff4cc;border:1px solid #e0c66b;border-radius:4px;padding:8px 10px;font-size:13.5px}.xdup .btn{min-height:30px;padding:2px 10px}
+#xlist tr.xedr>td{padding:0}#xlist tr.xedr .xform{border:0;border-left:3px solid var(--red);border-radius:0}#xlist tr.xnew td{background:#fff6c7}
+.xit td{vertical-align:top;padding:6px 8px}.xit tr.bad td{background:#fdf3f3}.xit select{min-width:170px;margin-top:4px}.xit .why{color:#9a1f2b;font-size:12.5px}
 .btn.ok{background:#1d7a3a;color:#fff}.chklist{display:grid;gap:10px}.chk1{border:1px solid var(--rule);border-left:4px solid #8c8c86;border-radius:4px;padding:10px 12px;background:#fff}.chk1.error{border-left-color:var(--red)}.chk1.warn{border-left-color:#e0a800}
 .chk1 summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}.chk1 summary b{font-size:14.5px}.chk1 .lvl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.chk1.error .lvl{color:var(--red)}.chk1.warn .lvl{color:#9a6b00}
 .chk1 ul{margin:8px 0 4px;padding-left:20px;columns:2 260px;font-size:13px}.chk1 .fix{font-size:12.5px;color:var(--mute)}
@@ -383,40 +393,36 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
     <!-- HISTORY -->
     <section id="t-xref" hidden>
       <div class="panel" style="display:grid;gap:14px">
-        <div class="row" style="justify-content:space-between"><h2>Cross-reference</h2><span class="u" id="xcnt"></span></div>
+        <div class="row" style="justify-content:space-between"><h2>Cross-reference</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="xiopen">Import from Excel…</button><a class="btn" href="/api/xref/export.xlsx" download>Download Excel</a></span></div>
         <p class="u" style="margin:0">List another maker's burner (or an older Beckett/Wayne model) and what to sell instead. Reps search this from <b>Replacing a burner?</b> on the matrix page and can start an RFQ from it.</p>
-        <form id="xf" class="xform">
+        <div id="xfhome"><form id="xf" class="xform">
           <h3 id="xfh" style="margin:0;font-size:15px">Add a cross-reference</h3>
-          <div class="grid">
+          <div class="grid xgrid">
             <label class="f">Brand being replaced<span class="acw"><input type="text" name="brand" id="xbrand" maxlength="60" autocomplete="off" placeholder="e.g. Carlin" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="xbl"><div class="acl" id="xbl" role="listbox" hidden></div></span></label>
-            <label class="f">Model being replaced<input type="text" name="model" maxlength="80" autocomplete="off" placeholder="e.g. 301CRD"></label>
-            <div class="f" style="display:flex;flex-direction:column;gap:4px"><span style="font-weight:700;font-size:13.5px">Replace with <span class="u">pick 1 or more</span></span>
-              <details class="ms" id="xms"><summary id="xsum">None</summary><div><input type="text" id="xbq" class="xbq" placeholder="Search burners, e.g. CF or Wayne" aria-label="Search burners" autocomplete="off"><div id="xopts" class="xopts"></div></div></details></div>
+            <label class="f"><span>Model being replaced <span class="u" id="xmh">use commas for several</span></span><input type="text" name="model" id="xmodel" maxlength="600" autocomplete="off" placeholder="e.g. 301CRD, 401CRD"></label>
+            <div class="f xpw"><label for="xbq" style="font-weight:700;font-size:13.5px">Replace with</label>
+              <div class="xpick" id="xpick"><span id="xchips"></span><input type="text" id="xbq" placeholder="Type a burner, e.g. CF" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="xopts"><div class="acl" id="xopts" role="listbox" hidden></div></div></div>
           </div>
-          <label class="chk"><input type="checkbox" name="none" id="xnone"> <span><b>No current replacement</b> <span class="u">– nothing in the Beckett or Wayne line replaces this model yet</span></span></label>
+          <div id="xdup" class="xdup" hidden></div>
           <label class="f"><span>Note for reps <span class="u">optional, e.g. which air tube or head to quote, or who to call when there's no replacement</span></span><input type="text" name="note" maxlength="400" autocomplete="off"></label>
-          <div class="row"><button class="btn pri" type="submit" id="xgo">Add</button><button class="btn" type="button" id="xcancel" hidden>Cancel</button></div>
+          <div class="row" style="gap:10px 16px"><button class="btn pri" type="submit" id="xgo">Add</button><button class="btn" type="button" id="xcancel" hidden>Cancel</button>
+            <label class="chk"><input type="checkbox" name="none" id="xnone"> <span>Nothing we sell replaces it</span></label><button type="button" class="btn" id="xsame" hidden></button></div>
           <div id="xmsg" class="msg" hidden></div>
-        </form>
+        </form></div>
         <div class="xfil">
-          <input type="text" id="xq" class="xbq" placeholder="Search everything" aria-label="Search cross-references" autocomplete="off">
+          <input type="text" id="xq" class="xbq" placeholder="Search the list" aria-label="Search cross-references" autocomplete="off">
           <label>Brand<select id="xfb"><option value="">All brands</option></select></label>
           <label>Model<input type="text" id="xfm" placeholder="e.g. F10" autocomplete="off"></label>
           <div class="xsegw"><span>Fuel</span><div class="xseg" role="group" aria-label="Fuel"><button type="button" data-f="" aria-pressed="true">All</button><button type="button" data-f="oil" aria-pressed="false">Oil</button><button type="button" data-f="gas" aria-pressed="false">Gas</button><button type="button" data-f="none" aria-pressed="false">No replacement</button></div></div>
           <button type="button" class="btn" id="xfclr" hidden>Clear filters</button>
         </div>
-        <div class="scroll"><table><thead><tr><th>Replaces</th><th>Use instead</th><th>Note</th><th></th></tr></thead><tbody id="xlist"></tbody></table></div>
+        <div class="u" id="xcnt"></div>
+        <div class="scroll" id="xscroll"><table><thead><tr><th>Replaces</th><th>Use instead</th><th>Note</th><th></th></tr></thead><tbody id="xlist"></tbody></table></div>
         <div class="xmiss" id="xmissbox" hidden>
           <h3 style="margin:6px 0 4px;font-size:15px">Searched for but not in the list</h3>
-          <p class="u" style="margin:0 0 8px">What reps typed in <b>Replacing a burner?</b> that found nothing, most asked first. <b>Add</b> fills in the form above; entries drop off once a cross-reference matches them.</p>
+          <p class="u" style="margin:0 0 8px">What reps typed in <b>Replacing a burner?</b> that found nothing, most asked first. <b>Add</b> fills in the form at the top; entries drop off once a cross-reference matches them.</p>
           <div class="scroll"><table><thead><tr><th>Searched for</th><th>Times</th><th>By</th><th>Last searched</th><th></th></tr></thead><tbody id="xmlist"></tbody></table></div>
         </div>
-        <details class="ximp"><summary>Add many at once (paste from a spreadsheet)</summary>
-          <p class="u">One per line: <b>Brand, Model, Replacement(s), Note</b>. Separate several replacements with <b>;</b> and use the burner names as they appear in the Burners tab (or <b>none</b> when nothing replaces it), e.g. <code>Carlin, 301CRD, AF/AFG, Use a 7 in tube</code> or <code>Riello, 40F5, AF/AFG; NX</code>. Tabs work too, so you can copy straight from Excel.</p>
-          <textarea id="ximp" rows="6" style="width:100%;font:13px ui-monospace,monospace"></textarea>
-          <div class="row" style="margin-top:8px"><button class="btn" type="button" id="ximpgo">Import</button></div>
-          <div id="ximpmsg" class="msg" hidden></div>
-        </details>
       </div>
     </section>
 
@@ -445,6 +451,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
       <div class="panel pbar" id="pbar"></div>
       <div class="panel list">
         <div class="row"><input type="text" id="pq" placeholder="Search burners" aria-label="Search burners" style="flex:1"><select id="pbr" aria-label="Manufacturer" style="width:auto"><option value="">All</option></select></div>
+        <select id="pst" aria-label="Show burners by pricing"><option value="">Show every burner</option><option value="none">Only burners with no prices</option><option value="part">Only burners with blank prices</option></select>
         <div class="u" id="pcnt"></div>
         <div class="items" id="pitems"></div>
       </div>
@@ -626,6 +633,23 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pidcancel">Cancel</button><button type="button" class="btn pri" id="pidgo" disabled>Apply changes</button></div>
       </div>
     </dialog>
+    <dialog id="pask" class="otd" style="max-width:440px" aria-labelledby="paskt"><div style="display:grid;gap:16px"><h2 id="paskt" style="margin:0;font-size:18px"></h2>
+      <div class="row" style="gap:8px"><button type="button" class="btn pri" id="pasky">Save</button><button type="button" class="btn" id="paskn">Don’t save</button><button type="button" class="btn" id="paskc">Keep editing</button></div></div></dialog>
+    <dialog id="xid" class="otd" style="max-width:980px" aria-labelledby="xidt">
+      <div style="display:grid;gap:12px">
+        <h2 id="xidt" style="margin:0">Import cross-references</h2>
+        <div id="xidin" style="display:grid;gap:10px">
+          <p class="u" style="margin:0">Four columns: <b>Brand</b>, <b>Model</b>, <b>Replace with</b>, <b>Note</b>. Put <b>;</b> between several replacements, or <b>none</b> when nothing replaces it. You'll see every row before anything is saved.</p>
+          <div class="row" style="gap:8px"><button type="button" class="btn pri" id="xidfile">Choose an Excel or CSV file</button><a class="btn" href="/api/xref/export.xlsx?blank=1" download>Download a blank template</a></div>
+          <label class="f"><span>Or copy the rows in Excel and paste them here</span><textarea id="xidtx" rows="6" style="width:100%;font:13px ui-monospace,monospace" placeholder="Carlin	301CRD	CF375	Use a 7 in tube"></textarea></label>
+          <div class="row"><button type="button" class="btn" id="xidread">Check pasted rows</button></div>
+        </div>
+        <div id="xidout" style="display:grid;gap:10px"></div>
+        <div id="xiderr" class="msg err" hidden></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="xidback" hidden>Start over</button><button type="button" class="btn" id="xidcancel">Cancel</button><button type="button" class="btn pri" id="xidgo" hidden>Import</button></div>
+      </div>
+    </dialog>
+    <input type="file" id="xidf" accept=".xlsx,.csv" hidden>
     <dialog id="aid" class="otd" style="max-width:760px" aria-labelledby="aidt">
       <div style="display:grid;gap:12px">
         <h2 id="aidt" style="margin:0">Import cost adders from Excel</h2>
@@ -730,18 +754,24 @@ const pSig=c=>PF.map(([f])=>c[f]||'').join('|')+'|'+PCOLS.extra.map(e=>(c.x||{})
 const pAuto=c=>[...PF.map(([f])=>c[f]?pVal(f,c[f]):''),...PCOLS.extra.map(e=>(c.x||{})[e.f]||'')].filter(Boolean).join(' · ')||'Any configuration';
 const pBurner=()=>list.find(b=>keyOf(b)===PCUR);
 const pMoney=v=>{const n=Number(v);return isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}):''};
-const pDirty=on=>{PDIRTY=on;const b=$('prsave');if(b)b.textContent=on?'Save pricing (unsaved changes)':'Save pricing';if($('prrev'))$('prrev').disabled=!on};
+const pDirty=on=>{PDIRTY=on;const b=$('prsave');if(b)b.textContent=on?'Save pricing (unsaved changes)':'Save pricing';if($('prrev'))$('prrev').disabled=!on;if($('prnext'))$('prnext').textContent=on?'Save & next burner':'Next burner';if(typeof pLeft==='function')pLeft()};
 async function loadPricing(){try{PRALL=await call('GET','/api/pricing');if(PLIST==='next'&&!PRALL.next)PLIST='now';PR=PLIST==='next'?PRALL.next.prices:PRALL.now;pBar();if(!PRF)PRF=await call('GET','/api/pricing/fields');if(!list.length)await loadBurners()}catch(err){$('pmain').innerHTML=`<div class="msg err">${esc(err.message)}</div>`;return}
   const bs=[...new Set(list.map(b=>b.brand))].sort(),cur=$('pbr').value;$('pbr').innerHTML='<option value="">All</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
   if(PCUR&&!pBurner())PCUR=null;if(!PDIRTY&&PCUR)pLoad();prList();if(!PDIRTY)prDraw()}
-function prList(){const q=$('pq').value.trim().toLowerCase(),br=$('pbr').value;
-  const rows=list.filter(b=>(!br||b.brand===br)&&(!q||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(q))).sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}));
+const pNeeds=(b,w)=>{const c=(PR[keyOf(b)]||P0).configs;return w==='none'?!c.length:w==='part'?c.some(x=>x.price==null):true};
+const pRows=()=>{const q=$('pq').value.trim().toLowerCase(),br=$('pbr').value,w=$('pst').value;
+  return list.filter(b=>(!br||b.brand===br)&&(!q||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(q))&&(keyOf(b)===PCUR||pNeeds(b,w))).sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}))};
+function prList(){const rows=pRows();
   const priced=list.filter(b=>(PR[keyOf(b)]||P0).configs.length).length;$('pcnt').textContent=`${priced} of ${list.length} burners have prices`;
   $('pitems').innerHTML=rows.map(b=>{const k=keyOf(b),e=PR[k]||P0,n=e.configs.length,np=e.configs.filter(c=>c.price==null).length;
     return`<button type="button" class="${b.fuel}" data-k="${esc(k)}" aria-current="${PCUR===k}"><b>${esc(b.name)}</b> <span class="u">${esc(b.brand)}</span><small${!n?' class="nop"':''}>${n?`${n} config${n===1?'':'s'}${np?` · ${np} unpriced`:''}${e.adders.length?` · ${e.adders.length} adder${e.adders.length===1?'':'s'}`:''}`:e.adders.length?`No prices · ${e.adders.length} adder${e.adders.length===1?'':'s'}`:'No prices'}</small></button>`}).join('')||'<div class="empty">No matches</div>'}
-$('pq').oninput=prList;$('pbr').onchange=prList;
-$('pitems').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.dataset.k===PCUR)return;if(PDIRTY&&!confirm('Discard your unsaved pricing changes?'))return;
-  PCUR=b.dataset.k;pLoad();pDirty(false);prList();prDraw()};
+$('pq').oninput=prList;$('pbr').onchange=prList;$('pst').onchange=prList;
+// unsaved prices when moving on: save them, drop them, or stay
+const pAsk=()=>new Promise(res=>{if(!PDIRTY)return res(true);const d=$('pask'),b=pBurner();$('paskt').textContent=`Save your price changes${b?' to '+b.name:''}?`;let v='';
+  const done=async x=>{v=x;d.close()};$('pasky').onclick=()=>done('y');$('paskn').onclick=()=>done('n');$('paskc').onclick=()=>done('');
+  d.onclose=async()=>{d.onclose=null;if(v==='y')res(await pSave());else if(v==='n'){pDirty(false);res(true)}else res(false)};d.showModal();$('pasky').focus()});
+function pOpen(k){PCUR=k;pLoad();pDirty(false);prList();prDraw();const r=$('pitems').querySelector('[aria-current=true]');if(r)r.scrollIntoView({block:'nearest'})}
+$('pitems').onclick=async e=>{const b=e.target.closest('button[data-k]');if(!b||b.dataset.k===PCUR)return;const k=b.dataset.k;if(await pAsk())pOpen(k)};
 function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
   if(!b){ad.hidden=true;m.innerHTML=`<h2>Pricing</h2><p class="u" style="margin:0">Pick a burner on the left to set its prices. Each burner can have several <b>configurations</b>, built from the burner's own settings (power, 50/60 Hz, firing mode, UL class, with or without control, and air tube 9″ or less / over 9″), each with its own price. Leave a setting on <i>Any</i> when it doesn't change the price. Below them go the burner's <b>cost adders</b>: extras added on top of whichever configuration is picked.</p><p class="u" style="margin:0">When an admin adds a quote to an RFQ, the RFQ's choices are matched to the closest configuration and its price is filled in automatically, with the cost adders as tick boxes. Prices are only visible to admins.</p>`;return}
   const ch=pChoices(b),hid=new Set(PCOLS.hide),cols=PF.filter(([f])=>!hid.has(f)&&(ch[f].length>1||PROWS.some(c=>c[f]))), // a setting with only one choice can't change the price
@@ -751,7 +781,7 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
     others=list.filter(x=>{const e=PR[keyOf(x)];return keyOf(x)!==PCUR&&e&&(e.configs.length||e.adders.length)}).sort((x,y)=>(x.brand+x.name).localeCompare(y.brand+y.name));
   const sel=(i,f,c)=>{const opts=ch[f].slice();if(c[f]&&!opts.includes(c[f]))opts.push(c[f]);return`<select data-i="${i}" data-f="${f}" aria-label="${esc(PF.find(x=>x[0]===f)[1])}"><option value="">Any</option>${opts.map(o=>`<option value="${esc(o)}"${c[f]===o?' selected':''}${f==='hz'&&o==='50'&&c.power&&!ch.hz50.includes(c.power)?' disabled':''}>${esc(pOpt(f,o))}</option>`).join('')}</select>`};
   const orig=(PR[PCUR]||P0),changed=(l,c)=>{const o=l.find(x=>x.id===c.id);return!o||JSON.stringify(o)!==JSON.stringify(c)};
-  m.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${esc(b.brand)} ${esc(b.name)} <span class="u" style="font-weight:500;font-size:14px">${fmt(b)}</span></h2><span class="row" style="gap:8px"><button class="btn" type="button" id="prrev"${PDIRTY?'':' disabled'}>Undo changes</button><button class="btn pri" type="button" id="prsave">${PDIRTY?'Save pricing (unsaved changes)':'Save pricing'}</button></span></div>
+  m.innerHTML=`<div class="row psv" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(b.brand)} ${esc(b.name)} <span class="u" style="font-weight:500;font-size:14px">${fmt(b)}</span></h2><span class="row" style="gap:8px"><button class="btn" type="button" id="prrev"${PDIRTY?'':' disabled'}>Undo changes</button><button class="btn" type="button" id="prnext" title="Save, then open the next burner in the list">${PDIRTY?'Save & next burner':'Next burner'}</button><button class="btn pri" type="button" id="prsave" title="Ctrl+S">${PDIRTY?'Save pricing (unsaved changes)':'Save pricing'}</button></span></div>
     <div class="prbar"><button class="btn" type="button" id="pradd">+ Add configuration</button><button class="btn" type="button" id="prgen" title="Add a row for every mix of this burner's power, frequency, firing mode and UL class that isn't listed yet (and control / air tube once a row already sets them)">Add every combination</button>
       ${others.length?`<select id="prcopy" aria-label="Copy configurations and cost adders from another burner"><option value="">Copy from another burner…</option>${others.map(x=>{const e=PR[keyOf(x)];return`<option value="${esc(keyOf(x))}">${esc(x.brand+' '+x.name)} (${e.configs.length} config${e.configs.length===1?'':'s'}${e.adders.length?`, ${e.adders.length} adder${e.adders.length===1?'':'s'}`:''})</option>`}).join('')}</select>`:''}</div>
     <div id="prmsg" class="msg" hidden></div>
@@ -761,8 +791,10 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
         <td class="pr"><span class="money"><i>$</i><input type="text" inputmode="decimal" data-i="${i}" data-f="price" value="${c.price==null?'':esc(c.price)}" placeholder="—" aria-label="Price"${c.price==null||c.price===''?' class="nop"':''}></span></td>
         <td class="nt"><input type="text" data-i="${i}" data-f="note" value="${esc(c.note||'')}" maxlength="300" placeholder="Optional" aria-label="Note"></td>
         <td class="ac"><button type="button" data-dup="${i}" title="Duplicate">⧉</button><button type="button" class="del" data-del="${i}" title="Delete">✕</button></td></tr>`).join('')}</tbody></table></div>`
-      :'<div class="empty" style="padding:18px;border:1px dashed var(--rule);border-radius:4px">No configurations yet. Click <b>+ Add configuration</b>, <b>Add every combination</b>, or copy them from another burner.</div>'}
-    <p class="u" style="margin:0;font-size:12.5px">Settings left on <i>Any</i> match every RFQ. When more than one configuration fits an RFQ, the most specific one wins (e.g. “120 VAC · On/Off” beats “120 VAC”). Air tube is 9″ or less vs. over 9″; a 9″ tube counts as 9″ or less. A blank name is filled in from the settings when you save. <b>Columns:</b> ✕ in a heading takes that setting off this burner’s table; <b>+ Column</b> adds another one the price depends on (an RFQ dropdown such as Appliance type, or one of this burner’s own RFQ boxes) or puts a removed one back.</p>`;
+      :pSetup(b,ch)}
+    <div id="pleft" class="pleft" hidden></div>
+    <p class="u" style="margin:0;font-size:12.5px"${PROWS.length?'':' hidden'}><b>Quick entry:</b> press <b>Enter</b> or <b>↓</b> to go to the next price, or copy a column in Excel and paste it on the first price to fill the rest. <b>Ctrl+S</b> saves.</p>
+    <p class="u" style="margin:0;font-size:12.5px"${PROWS.length?'':' hidden'}>Settings left on <i>Any</i> match every RFQ. When more than one configuration fits an RFQ, the most specific one wins (e.g. “120 VAC · On/Off” beats “120 VAC”). Air tube is 9″ or less vs. over 9″; a 9″ tube counts as 9″ or less. A blank name is filled in from the settings when you save. <b>Columns:</b> ✕ in a heading takes that setting off this burner’s table; <b>+ Column</b> adds another one the price depends on (an RFQ dropdown such as Appliance type, or one of this burner’s own RFQ boxes) or puts a removed one back.</p>`;
   ad.hidden=false;
   ad.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Cost adders</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="adxl" title="Add or update this burner’s cost adders from an Excel or CSV sheet">Import from Excel</button><button class="btn" type="button" id="adadd">+ Add cost adder</button></span></div>
     <p class="u" style="margin:0">Extras put on top of whichever configuration is picked, e.g. <i>CSD-1 controls</i>, <i>Extended warranty</i>, <i>Freight</i>. On a quote they show as tick boxes under the price list, and ticking one adds it to the price. Use a minus amount for a deduct.</p>
@@ -786,7 +818,39 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
           <div class="row" style="gap:10px"><button type="button" class="btn" data-cadd="${i}">+ Add condition</button><span class="u" style="font-size:12.5px">An RFQ that hasn't filled a box in doesn't meet a condition on it. The adder can still be ticked or unticked by hand on the quote.</span></div>
         </div></td></tr>`:''}`}).join('')}</tbody></table></div>`
       :'<div class="empty" style="padding:14px;border:1px dashed var(--rule);border-radius:4px">No cost adders for this burner.</div>'}
-    <p class="u" style="margin:0;font-size:12.5px">Saved with the <b>Save pricing</b> button above.</p>`}
+    <p class="u" style="margin:0;font-size:12.5px">Saved with the <b>Save pricing</b> button above. You can paste names and amounts straight from Excel: click the first name and paste.</p>`;pLeft()}
+// how many prices are still blank, and a jump to the next one
+function pLeft(){const e=$('pleft');if(!e)return;const n=PROWS.filter(c=>c.price==null||String(c.price).trim()==='').length;e.hidden=!n||!PROWS.length;
+  e.innerHTML=n?`<span>${n===PROWS.length?`${n===1?'This price is':`All ${n} prices are`} still blank`:`${n} of ${PROWS.length} prices still blank`}</span><button type="button" class="btn" id="pgo">Go to the next blank</button>`:''}
+// a burner with no prices: ask what the price depends on, then make those rows
+let PSU={};
+const pSetF=(b,ch)=>PF.filter(([f])=>ch[f].length>1&&!(f==='ul'&&!(Array.isArray(b.variants)&&b.variants.length)));
+function pSetRows(){const b=pBurner(),ch=pChoices(b),vary=pSetF(b,ch).filter(([f])=>PSU[f]).map(([f])=>[f,ch[f]]);let cs=[{}];for(const[f,vs]of vary)cs=cs.flatMap(c=>vs.map(v=>({...c,[f]:v})));
+  return cs.filter(c=>!(c.hz==='50'&&c.power&&!ch.hz50.includes(c.power))&&!(c.ul&&c.power&&(b.variants||[]).some(v=>v.ul===c.ul&&!v.power.includes(c.power))))}
+function pSetup(b,ch){PSU={};const fs=pSetF(b,ch);return`<div class="psu"><h3>What changes the price of the ${esc(b.name)}?</h3>
+    ${fs.length?`<p class="u">Tick each one that has its own price. Leave them all blank if it's one price.</p><div class="psuo">${fs.map(([f,l])=>`<label class="chk"><input type="checkbox" data-su="${f}"> <span><b>${l}</b> <span class="u">${esc(ch[f].map(v=>pOpt(f,v)).join(', '))}</span></span></label>`).join('')}</div>`:'<p class="u">This burner only comes one way, so it needs one price.</p>'}
+    <div class="row" style="gap:10px"><button type="button" class="btn pri" id="psugo">Make 1 price row</button><span class="u">You can add rows or columns afterwards.</span></div></div>`}
+$('pmain').addEventListener('change',e=>{const f=e.target.dataset.su;if(!f)return;PSU[f]=e.target.checked;const n=pSetRows().length;$('psugo').textContent=`Make ${n} price row${n===1?'':'s'}`});
+$('pmain').addEventListener('click',e=>{if(e.target.id==='pgo'){const n=[...$('pmain').querySelectorAll('[data-f=price]')].find(i=>!i.value.trim());if(n){n.focus();n.scrollIntoView({block:'nearest'})}}
+  if(e.target.id==='psugo'){const r=pSetRows();if(r.length>40&&!confirm(`Make ${r.length} price rows?`))return;PCOLS.hide=PF.map(([f])=>f).filter(f=>!PSU[f]); /* settings that don't change the price stay off the table (+ Column puts one back) */
+    PROWS.push(...r.map(c=>({id:'',name:'',power:'',hz:'',mode:'',ul:'',ctl:'',tube:'',price:'',note:'',...c})));pDirty(true);prDraw();$('pmain').querySelector('[data-f=price]').focus()}});
+// moving and pasting like a spreadsheet, in both tables
+const pNum=v=>{const t=String(v).trim().replace(/[$,\s]/g,'').replace(/^[−–]/,'-').replace(/^\((.*)\)$/,'-$1');return t!==''&&isFinite(Number(t))?t:String(v).trim()};
+const pBad=(v,neg)=>{const t=String(v??'').replace(/[$,\s]/g,'');return t!==''&&(!isFinite(Number(t))||(!neg&&Number(t)<0))};
+const pMark=i=>{const neg=i.dataset.a!=null,b=pBad(i.value,neg);i.classList.toggle('pbad',b);if(b)i.title=neg?'Enter a number, e.g. 450 or -35':'Enter a dollar amount, e.g. 1250';else i.removeAttribute('title')};
+const pCells=t=>{const box=t.closest('#pmain,#padd');return box?[...box.querySelectorAll(`.prt input[data-f="${t.dataset.f}"]`)]:[]};
+const pKey=e=>{const t=e.target;if(t.tagName!=='INPUT'||!t.matches('.prt input[data-f]')||e.isComposing)return;const d=e.key==='Enter'?(e.shiftKey?-1:1):e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(!d)return;
+  e.preventDefault();const c=pCells(t),n=c[c.indexOf(t)+d];if(n){n.focus();n.select()}};
+const pPaste=e=>{const t=e.target;if(t.tagName!=='INPUT'||!t.matches('.prt input[data-f]'))return;const raw=(e.clipboardData||{getData:()=>''}).getData('text/plain').replace(/\r\n?/g,'\n').replace(/\n+$/,'');
+  if(!/[\n\t]/.test(raw)){if(t.dataset.f==='price'&&raw.trim()){const v=pNum(raw);if(v!==raw&&t.selectionStart===0&&t.selectionEnd===t.value.length){e.preventDefault();t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}}return}
+  e.preventDefault();const ad=t.dataset.a!=null,cols=(ad?['name','price','note']:['name','price','note']).slice(['name','price','note'].indexOf(t.dataset.f)),arr=ad?PADD:PROWS,at=+(ad?t.dataset.a:t.dataset.i),lines=raw.split('\n').map(l=>l.split('\t'));let n=0,extra=0;
+  lines.forEach((l,j)=>{let o=arr[at+j];if(!o){if(!ad||!l.some(v=>v.trim())){if(l.some(v=>v.trim()))extra++;return}o={id:'',name:'',price:'',note:''};PADD.push(o)}
+    l.slice(0,cols.length).forEach((v,q)=>{v=v.replace(/^"([\s\S]*)"$/,'$1').replace(/""/g,'"').trim();if(cols[q]==='price'){if(v==='')return;v=pNum(v)}o[cols[q]]=v.slice(0,cols[q]==='note'?300:80)});n++});
+  const f=t.dataset.f;pDirty(true);prDraw();document.querySelectorAll('#pmain [data-f=price],#padd [data-f=price]').forEach(pMark);
+  const c=[...$(ad?'padd':'pmain').querySelectorAll(`.prt input[data-f="${f}"]`)][Math.min(at+n,arr.length)-1];if(c)c.focus();
+  toast(`Pasted ${n} row${n===1?'':'s'}${extra?`. ${extra} more didn’t fit: add rows first`:''}`)};
+for(const id of['pmain','padd']){$(id).addEventListener('keydown',pKey);$(id).addEventListener('paste',pPaste);$(id).addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('.prt [data-f=price]'))pMark(e.target)})}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'&&!$('t-pricing').hidden&&!$('app').hidden){e.preventDefault();if(PCUR&&!document.querySelector('dialog[open]')){if(PDIRTY)pSave();else toast('Nothing to save')}}});
 const pInput=e=>{const t=e.target;
   if(t.dataset.r){const a=PADD[t.dataset.a];if(!a)return;const r=a.rule=a.rule||{when:'all',conds:[]};
     if(t.dataset.r==='when')r.when=t.value;
@@ -801,11 +865,11 @@ const pInput=e=>{const t=e.target;
   if(t.dataset.x){const c=PROWS[t.dataset.i];if(!c)return;c.x={...(c.x||{})};if(t.value)c.x[t.dataset.x]=t.value;else delete c.x[t.dataset.x];if(!Object.keys(c.x).length)delete c.x;
     t.closest('tr').classList.add('ch');const n=t.closest('tr').querySelector('[data-f=name]');n.placeholder=pAuto(c);if(!PDIRTY)pDirty(true);return}
   const f=t.dataset.f;if(!f)return;
-  if(t.dataset.a!=null){const a=PADD[t.dataset.a];if(!a)return;a[f]=t.value;t.closest('tr').classList.add('ch');if(!PDIRTY)pDirty(true);return}
+  if(t.dataset.a!=null){const a=PADD[t.dataset.a];if(!a)return;a[f]=t.value;t.classList.remove('pbad');t.closest('tr').classList.add('ch');if(!PDIRTY)pDirty(true);return}
   const i=t.dataset.i;if(i==null||!PROWS[i])return;PROWS[i][f]=t.value;
   if(f==='price')t.classList.toggle('nop',!t.value.trim());if(f==='power'&&PROWS[i].hz==='50'&&t.value&&!pChoices(pBurner()).hz50.includes(t.value))PROWS[i].hz='';
   t.closest('tr').classList.add('ch');if(f!=='name'){const n=t.closest('tr').querySelector('[data-f=name]');n.placeholder=pAuto(PROWS[i])}
-  if(!PDIRTY)pDirty(true);if(f==='power')prDraw()};
+  if(!PDIRTY)pDirty(true);if(f==='price'){t.classList.remove('pbad');pLeft()}if(f==='power')prDraw()};
 $('pmain').addEventListener('input',pInput);$('padd').addEventListener('input',pInput);
 document.addEventListener('click',e=>{document.querySelectorAll('details.rlm[open]').forEach(d=>{if(!d.contains(e.target)){d.open=false;prDraw()}})});
 $('pmain').addEventListener('change',e=>{if(e.target.id!=='pcoladd'||!e.target.value)return;const f=e.target.value;
@@ -843,10 +907,16 @@ $('pmain').addEventListener('click',async e=>{const t=e.target;
     const have=new Set(PROWS.map(pSig)),add=combos.map(c=>({id:'',name:'',power:'',hz:'',mode:'',ul:'',ctl:'',tube:'',price:'',note:'',...c})).filter(c=>!have.has(pSig(c)));
     if(!add.length)return toast(combos.length<=1?'This burner has only one combination of settings':'Every combination is already listed');
     if(add.length>40&&!confirm(`Add ${add.length} configurations?`))return;PROWS.push(...add);pDirty(true);prDraw();toast(`Added ${add.length} configuration${add.length===1?'':'s'}`);return}
-  if(t.id==='prsave'){if(!PDIRTY||PSAVING)return;PSAVING=true;t.disabled=true;
-    const out=PROWS.map(c=>({...c,name:String(c.name||'').trim()||pAuto(c)})),adders=PADD.filter(a=>String(a.name||'').trim()||String(a.price??'').trim()).map(a=>{const r=a.rule&&{...a.rule,conds:a.rule.conds.filter(c=>c.v!==''||c.op==='filled'||c.op==='empty')};const o={...a};if(r&&r.conds.length)o.rule=r;else delete o.rule;return o});
-    try{const r=await call('PUT','/api/pricing',{k:PCUR,list:PLIST,configs:out,adders,cols:PCOLS,base:PR[PCUR]||P0});pSetAll(r.all);pLoad();pDirty(false);prList();prDraw();toast(r.shared&&r.shared.length?`Saved. Also updated the shared adder ${r.shared.join(', ')}.`:'Pricing saved')}
-    catch(err){showMsg($('prmsg'),'err',esc(err.message));t.disabled=false}finally{PSAVING=false}}});
+  if(t.id==='prsave'){pSave();return}
+  if(t.id==='prnext'){const rows=pRows().map(keyOf),i=rows.indexOf(PCUR),nx=rows[i+1];if(PDIRTY&&!await pSave())return;if(nx)pOpen(nx);else toast('That was the last burner in the list')}});
+// saves the open burner; true when it worked
+async function pSave(){if(PSAVING)return false;if(!PDIRTY)return true;
+  const bad=[...document.querySelectorAll('#pmain [data-f=price],#padd [data-f=price]')].filter(i=>pBad(i.value,i.dataset.a!=null));
+  if(bad.length){bad.forEach(pMark);bad[0].focus();showMsg($('prmsg'),'err',`${bad.length===1?'One price isn’t':bad.length+' prices aren’t'} a number (outlined in red). Fix ${bad.length===1?'it':'them'}, then save.`);return false}
+  PSAVING=true;$('prsave').disabled=true;const nw=PROWS.length&&$('prnext');if(nw)nw.disabled=true;
+  const out=PROWS.map(c=>({...c,name:String(c.name||'').trim()||pAuto(c)})),adders=PADD.filter(a=>String(a.name||'').trim()||String(a.price??'').trim()).map(a=>{const r=a.rule&&{...a.rule,conds:a.rule.conds.filter(c=>c.v!==''||c.op==='filled'||c.op==='empty')};const o={...a};if(r&&r.conds.length)o.rule=r;else delete o.rule;return o});
+  try{const r=await call('PUT','/api/pricing',{k:PCUR,list:PLIST,configs:out,adders,cols:PCOLS,base:PR[PCUR]||P0});pSetAll(r.all);pLoad();pDirty(false);prList();prDraw();toast(r.shared&&r.shared.length?`Saved. Also updated the shared adder ${r.shared.join(', ')}.`:'Pricing saved');return true}
+  catch(err){showMsg($('prmsg'),'err',esc(err.message));$('prmsg').scrollIntoView({block:'nearest'});$('prsave').disabled=false;if($('prnext'))$('prnext').disabled=false;return false}finally{PSAVING=false}}
 
 /* price lists: now / next, Excel, bulk changes, shared adders */
 const pSetAll=all=>{if(PLIST==='next'&&PRALL.next)PRALL.next.prices=all;else PRALL.now=all;PR=all};
@@ -865,7 +935,7 @@ function pBar(){const nx=PRALL.next;
     <button type="button" class="btn" id="pbulk">Change prices in bulk…</button>`;
   $('t-pricing').classList.toggle('pnext',PLIST==='next')}
 $('pbar').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.plist&&t.dataset.plist!==PLIST){if(PDIRTY&&!confirm('Discard your unsaved pricing changes?'))return;PLIST=t.dataset.plist;PR=PLIST==='next'?PRALL.next.prices:PRALL.now;pDirty(false);if(PCUR)pLoad();pBar();prList();prDraw();return}
+  if(t.dataset.plist&&t.dataset.plist!==PLIST){if(!await pAsk())return;PLIST=t.dataset.plist;PR=PLIST==='next'?PRALL.next.prices:PRALL.now;pDirty(false);if(PCUR)pLoad();pBar();prList();prDraw();return}
   const a=t.dataset.pnext;if(!a)return;
   if(a==='new'||a==='edit'){$('pndt').textContent=a==='new'?'Prepare a next price list':'Next price list';$('pndgo').textContent=a==='new'?'Start next price list':'Save';
     const tm=new Date(Date.now()+864e5);$('pndd').min=tm.toLocaleDateString('en-CA');$('pndd').value=a==='edit'?PRALL.next.effective:'';$('pndn').value=a==='edit'?PRALL.next.note||'':'';$('pndl').hidden=a==='edit';$('pnderr').hidden=true;$('pnd').dataset.mode=a;$('pnd').showModal();return}
@@ -1484,30 +1554,66 @@ $('exp').onclick=async e=>{e.preventDefault();const data=await call('GET','/api/
 /* ---------- cross-reference ---------- */
 let XR=[],XED=null;
 const bKey=b=>(b.brand+'|'+b.name).toLowerCase(),bByKey=k=>list.find(b=>bKey(b)===k);
-async function loadXref(){try{if(!list.length)await loadBurners();XR=await call('GET','/api/xref');xRender();xReset();loadMisses()}catch(e){showMsg($('xmsg'),'err',esc(e.message))}}
+async function loadXref(){try{if(!list.length)await loadBurners();XR=await call('GET','/api/xref');XNEW=new Set();if(XED||!xDirty()){xReset()}xRender();loadMisses()}catch(e){showMsg($('xmsg'),'err',esc(e.message))}}
 let XF='';
 const xFuel=x=>new Set(x.to.map(k=>(bByKey(k)||{}).fuel).filter(Boolean));
-function xRender(){const q=$('xq').value.trim().toLowerCase(),fb=$('xfb').value,fm=$('xfm').value.trim().toLowerCase().replace(/[\s-]+/g,'');
+function xRender(){xHome();const q=$('xq').value.trim().toLowerCase(),fb=$('xfb').value,fm=$('xfm').value.trim().toLowerCase().replace(/[\s-]+/g,'');
   const brands=[...new Set(XR.map(x=>x.brand))].sort((a,b)=>a.localeCompare(b));
   $('xfb').innerHTML='<option value="">All brands</option>'+brands.map(b=>`<option${b===fb?' selected':''}>${esc(b)}</option>`).join('');
   $('xfclr').hidden=!(q||fb||fm||XF);
   const rows=XR.filter(x=>(!fb||x.brand===fb)&&(!fm||x.model.toLowerCase().replace(/[\s-]+/g,'').includes(fm))&&(!XF||(XF==='none'?x.none:xFuel(x).has(XF))))
     .filter(x=>!q||[x.brand,x.model,x.note,...x.to.map(k=>{const b=bByKey(k);return b?b.brand+' '+b.name:k})].join(' ').toLowerCase().includes(q))
-    .sort((a,b)=>a.brand.localeCompare(b.brand)||a.model.localeCompare(b.model,undefined,{numeric:true}));
+    .sort((a,b)=>XNEW.has(b.id)-XNEW.has(a.id)||a.brand.localeCompare(b.brand)||a.model.localeCompare(b.model,undefined,{numeric:true}));
   $('xcnt').textContent=rows.length===XR.length?`${XR.length} entr${XR.length===1?'y':'ies'}`:`${rows.length} of ${XR.length} entries`;
-  $('xlist').innerHTML=rows.map(x=>`<tr data-id="${x.id}"><td><b>${esc(x.brand)}</b> ${esc(x.model)}</td><td>${x.none?'<span class="bt no">No current replacement</span>':''}${x.to.map(k=>{const b=bByKey(k);return b?`<span class="bt ${b.fuel}">${esc(b.brand+' '+b.name)}</span>`:`<span class="bt gone" title="No longer in the burner list">${esc(k.replace('|',' '))}</span>`}).join('')}</td>
-    <td class="u" style="max-width:340px">${esc(x.note||'')}</td><td style="white-space:nowrap;text-align:right"><button class="btn" data-a="edit">Edit</button> <button class="btn dan" data-a="del">Delete</button></td></tr>`).join('')||
-    `<tr><td colspan="4" class="empty">${XR.length?'No matches.':'Nothing yet. Add the first cross-reference above.'}</td></tr>`}
-function xOpts(sel){const q=$('xbq').value.trim().toLowerCase();const bs=[...list].sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}));let last='';
-  $('xopts').innerHTML=bs.filter(b=>!q||(b.brand+' '+b.name).toLowerCase().includes(q)||sel.includes(bKey(b))).map(b=>{const h=b.brand!==last?`<div class="bh">${esc(b.brand)}</div>`:'';last=b.brand;
-    return h+`<label class="chk"><input type="checkbox" name="xto" value="${esc(bKey(b))}"${sel.includes(bKey(b))?' checked':''}> ${esc(b.name)} <span class="u">${esc(fmt(b))}</span></label>`}).join('')||'<div class="u">No burners match.</div>';xSum()}
-const xSel=()=>[...$('xopts').querySelectorAll('[name=xto]:checked')].map(i=>i.value).concat((XSEL||[]).filter(k=>!$('xopts').querySelector(`[name=xto][value="${CSS.escape(k)}"]`)));
-let XSEL=[];
-const xSum=()=>{XSEL=xSel();$('xsum').textContent=XSEL.length?XSEL.map(k=>{const b=bByKey(k);return b?b.brand+' '+b.name:k}).join(', '):'None'};
-function xReset(x){XED=x||null;const f=$('xf');f.reset();$('xmsg').hidden=true;XSEL=x?[...x.to]:[];$('xbq').value='';xOpts(XSEL);
-  if(x){f.elements.brand.value=x.brand;f.elements.model.value=x.model;f.elements.note.value=x.note||''}
-  $('xnone').checked=!!(x&&x.none);xNoneUI();
-  $('xfh').textContent=x?`Edit ${x.brand} ${x.model}`:'Add a cross-reference';$('xgo').textContent=x?'Save':'Add';$('xcancel').hidden=!x}
+  $('xlist').innerHTML=rows.map(x=>`<tr data-id="${x.id}"${XNEW.has(x.id)?' class="xnew"':''}><td><b>${esc(x.brand)}</b> ${esc(x.model)}</td><td>${x.none?'<span class="bt no">No current replacement</span>':''}${x.to.map(k=>{const b=bByKey(k);return b?`<span class="bt ${b.fuel}">${esc(b.brand+' '+b.name)}</span>`:`<span class="bt gone" title="No longer in the burner list">${esc(k.replace('|',' '))}</span>`}).join('')}</td>
+    <td class="u" style="max-width:340px">${esc(x.note||'')}</td><td style="white-space:nowrap;text-align:right"><button class="btn" data-a="edit">Edit</button> <button class="btn" data-a="copy" title="Add another model with the same brand, replacement and note">Copy</button> <button class="btn dan" data-a="del">Delete</button></td></tr>`).join('')||
+    `<tr><td colspan="4" class="empty">${XR.length?'No matches.':'Nothing yet. Add the first cross-reference above.'}</td></tr>`;xPlace()}
+// replacements: type to find a burner, Enter to pick it; picked ones show as chips
+let XSEL=[],XPI=0,XLAST=null;
+const bLabel=k=>{const b=bByKey(k);return b?b.brand+' '+b.name:k.replace('|',' ')},xn=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const xHide=()=>{$('xopts').hidden=true;$('xbq').setAttribute('aria-expanded','false');$('xbq').removeAttribute('aria-activedescendant')};
+function xChips(){$('xchips').innerHTML=XSEL.map((k,i)=>{const b=bByKey(k);return`<span class="xchip ${b?b.fuel:''}">${esc(bLabel(k))}<button type="button" data-rm="${i}" aria-label="Remove ${esc(bLabel(k))}">✕</button></span>`}).join('');
+  $('xbq').placeholder=$('xnone').checked?'No replacement':XSEL.length?'Add another':'Type a burner, e.g. CF'}
+function xOpts(){const raw=$('xbq').value.trim().toLowerCase(),q=xn(raw);
+  const rank=b=>{const n=xn(b.name);return!q?0:n===q?0:n.startsWith(q)?1:n.includes(q)?2:3};
+  const bs=list.filter(b=>!XSEL.includes(bKey(b))&&(!q||xn(b.brand+b.name).includes(q)||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(raw)))
+    .sort((a,b)=>rank(a)-rank(b)||a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}));
+  XPI=q&&bs.length?0:-1;const l=$('xopts');
+  l.innerHTML=bs.map((b,j)=>`<div role="option" id="xpo${j}" data-k="${esc(bKey(b))}" aria-selected="${j===XPI}"><span>${esc(b.brand)} <b>${esc(b.name)}</b></span><small>${b.fuel==='gas'?'Gas':'Oil'} · ${esc(fmt(b))}</small></div>`).join('')||'<div class="none" style="cursor:default">No burner matches</div>';
+  l.hidden=false;l.scrollTop=0;$('xbq').setAttribute('aria-expanded','true')}
+function xPick(k){if(XSEL.length>=6)return toast('Up to 6 replacements');if(!XSEL.includes(k))XSEL.push(k);$('xbq').value='';xChips();xHide();$('xbq').focus()}
+$('xbq').addEventListener('input',xOpts);$('xbq').addEventListener('focus',()=>{if(!$('xnone').checked&&!XSEL.length)xOpts()});$('xbq').addEventListener('click',()=>{if($('xopts').hidden)xOpts()});
+$('xbq').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('xbq'))xHide()},120));
+$('xbq').addEventListener('keydown',e=>{const l=$('xopts'),o=[...l.querySelectorAll('[data-k]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(l.hidden)return xOpts();if(!o.length)return;XPI=XPI<0?(e.key==='ArrowDown'?0:o.length-1):(XPI+(e.key==='ArrowDown'?1:-1)+o.length)%o.length;o.forEach((x,j)=>x.setAttribute('aria-selected',j===XPI));o[XPI].scrollIntoView({block:'nearest'});$('xbq').setAttribute('aria-activedescendant',o[XPI].id)}
+  else if(e.key==='Enter'&&!l.hidden&&XPI>=0&&o[XPI]){e.preventDefault();xPick(o[XPI].dataset.k)}
+  else if(e.key==='Tab'&&$('xbq').value.trim()&&!l.hidden&&XPI>=0&&o[XPI]){const k=o[XPI].dataset.k;e.preventDefault();xPick(k)}
+  else if(e.key==='Backspace'&&!$('xbq').value&&XSEL.length){XSEL.pop();xChips();xHide()}
+  else if(e.key==='Escape'&&!l.hidden){e.preventDefault();e.stopPropagation();xHide()}});
+$('xopts').addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closest('[data-k]');if(d)xPick(d.dataset.k)});
+$('xpick').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){XSEL.splice(+b.dataset.rm,1);xChips();return}if(e.target===$('xpick'))$('xbq').focus()});
+// one or several models: "301CRD, 401CRD" adds one entry each (when editing, it's a single model)
+const xModels=()=>{const v=$('xmodel').value;return XED?[v.trim()].filter(Boolean):[...new Map(v.split(/[,;\n]/).map(m=>m.trim()).filter(Boolean).map(m=>[m.toLowerCase().replace(/[\s-]+/g,''),m])).values()]};
+const xKey=(b,m)=>(b+'|'+m).toLowerCase().replace(/[\s-]+/g,'');
+const xFind=(b,m)=>XR.find(x=>xKey(x.brand,x.model)===xKey(b,m)&&!(XED&&XED.id===x.id));
+function xCheck(){const br=$('xbrand').value.trim(),ms=xModels(),d=br?ms.map(m=>xFind(br,m)).filter(Boolean):[];
+  $('xgo').textContent=XED?'Save changes':ms.length>1?`Add ${ms.length} models`:'Add';
+  $('xdup').hidden=!d.length;$('xdup').innerHTML=d.map(x=>`<span><b>${esc(x.brand)} ${esc(x.model)}</b> is already listed: ${x.none?'nothing replaces it':esc(x.to.map(bLabel).join(', '))}</span><button type="button" class="btn" data-ed="${x.id}">Edit it</button>`).join('')}
+$('xmodel').addEventListener('input',xCheck);$('xbrand').addEventListener('input',xCheck);$('xbrand').addEventListener('change',xCheck);
+$('xdup').onclick=e=>{const b=e.target.closest('[data-ed]');if(b)xEdit(XR.find(x=>x.id===b.dataset.ed))};
+// the form sits at the top for adding, and moves into the list, under the entry, while one is edited
+const xHome=()=>{if($('xf').parentNode!==$('xfhome'))$('xfhome').appendChild($('xf'))};
+function xPlace(){if(!XED)return;const tr=$('xlist').querySelector(`tr[data-id="${XED.id}"]`);if(!tr)return;const r=document.createElement('tr');r.className='xedr';const c=document.createElement('td');c.colSpan=4;r.appendChild(c);tr.after(r);tr.hidden=true;c.appendChild($('xf'))}
+const xDirty=()=>{const f=$('xf').elements;return XED?f.brand.value!==XED.brand||f.model.value!==XED.model||f.note.value!==(XED.note||'')||$('xnone').checked!==!!XED.none||XSEL.join()!==XED.to.join():!!(f.model.value.trim()||f.note.value.trim()||XSEL.length)};
+function xEdit(x){if(!x)return;if(XED&&XED.id!==x.id&&xDirty()&&!confirm(`Discard your changes to ${XED.brand} ${XED.model}?`))return;
+  if(![...$('xlist').querySelectorAll('tr[data-id]')].some(t=>t.dataset.id===x.id))xClear();
+  xReset(x);xRender();$('xf').scrollIntoView({behavior:'smooth',block:'nearest'});$('xmodel').focus({preventScroll:true})}
+function xReset(x,keep){xHome();XED=x||null;const f=$('xf');const br=keep?$('xbrand').value:'';f.reset();$('xmsg').hidden=true;XSEL=x?[...x.to]:[];$('xbq').value='';xHide();
+  if(x){f.elements.brand.value=x.brand;f.elements.model.value=x.model;f.elements.note.value=x.note||''}else if(keep)f.elements.brand.value=br;
+  $('xnone').checked=!!(x&&x.none);xNoneUI();$('xmh').hidden=!!x;
+  $('xfh').textContent=x?`Edit ${x.brand} ${x.model}`:'Add a cross-reference';$('xcancel').hidden=!x;
+  $('xsame').hidden=!!x||!XLAST||!XLAST.length;if(XLAST&&XLAST.length)$('xsame').textContent='Same replacement as last: '+XLAST.map(k=>(bByKey(k)||{name:k}).name).join(', ');xCheck()}
+$('xsame').onclick=()=>{$('xnone').checked=false;XSEL=XLAST.filter(bByKey);xNoneUI();$('xgo').focus()};
 // brand box: suggests brands already used in the list (site-styled, not the browser's own)
 let ACI=-1;
 const xBrands=()=>{const m=new Map();XR.forEach(x=>{const k=x.brand.toLowerCase();const o=m.get(k)||{name:x.brand,n:0};o.n++;m.set(k,o)});return[...m.values()].sort((a,b)=>a.name.localeCompare(b.name))};
@@ -1516,7 +1622,7 @@ function acShow(){const i=$('xbrand'),q=i.value.trim().toLowerCase(),l=$('xbl');
   if(!m.length){l.hidden=true;i.setAttribute('aria-expanded','false');return}
   l.innerHTML=m.map((b,j)=>`<div role="option" id="xbo${j}" data-v="${esc(b.name)}" aria-selected="false">${esc(b.name)}<small>${b.n} model${b.n>1?'s':''}</small></div>`).join('');l.hidden=false;i.setAttribute('aria-expanded','true')}
 const acHide=()=>{$('xbl').hidden=true;$('xbrand').setAttribute('aria-expanded','false');$('xbrand').removeAttribute('aria-activedescendant');ACI=-1};
-const acPick=v=>{$('xbrand').value=v;acHide();$('xf').elements.model.focus()};
+const acPick=v=>{$('xbrand').value=v;acHide();xCheck();$('xmodel').focus()};
 $('xbrand').addEventListener('input',acShow);$('xbrand').addEventListener('mousedown',()=>setTimeout(acShow));
 $('xbrand').addEventListener('keydown',e=>{const l=$('xbl'),o=[...l.querySelectorAll('[role=option]')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(l.hidden){acShow();return}if(!o.length)return;ACI=(ACI+(e.key==='ArrowDown'?1:-1)+o.length)%o.length;
@@ -1528,33 +1634,71 @@ $('xbl').addEventListener('mousedown',e=>{const d=e.target.closest('[data-v]');i
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.acw'))acHide()});
 // a brand typed with different capitals than an existing one is saved with the existing spelling
 $('xbrand').addEventListener('change',()=>{const v=$('xbrand').value.trim(),b=xBrands().find(o=>o.name.toLowerCase()===v.toLowerCase());if(b)$('xbrand').value=b.name});
-$('xopts').addEventListener('change',xSum);
-// "No current replacement" switches off the burner picker
-function xNoneUI(){const n=$('xnone').checked,d=$('xms');d.classList.toggle('off',n);if(n){d.open=false;$('xsum').textContent='None – no current replacement'}else xSum()}
+// "Nothing we sell replaces it" switches off the burner picker
+function xNoneUI(){const n=$('xnone').checked;$('xpick').classList.toggle('off',n);$('xbq').disabled=n;if(n){XSEL=[];xHide()}xChips()}
 $('xnone').addEventListener('change',xNoneUI);
-$('xms').addEventListener('toggle',()=>{if($('xnone').checked&&$('xms').open)$('xms').open=false});$('xbq').oninput=()=>xOpts(XSEL);$('xq').oninput=xRender;$('xfb').onchange=xRender;$('xfm').oninput=xRender;
+$('xq').oninput=xRender;$('xfb').onchange=xRender;$('xfm').oninput=xRender;
 document.querySelector('.xseg').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;XF=b.dataset.f;document.querySelectorAll('.xseg button').forEach(o=>o.setAttribute('aria-pressed',o===b));xRender()};
-$('xfclr').onclick=()=>{$('xq').value='';$('xfb').value='';$('xfm').value='';XF='';document.querySelectorAll('.xseg button').forEach(o=>o.setAttribute('aria-pressed',o.dataset.f===''));xRender()};$('xcancel').onclick=()=>xReset();
-$('xf').onsubmit=async e=>{e.preventDefault();const f=e.target;$('xmsg').hidden=true;
-  const none=$('xnone').checked,body={brand:f.elements.brand.value,model:f.elements.model.value,note:f.elements.note.value,to:none?[]:XSEL,none};
-  try{if(XED)await call('PUT','/api/xref/'+XED.id,body);else await call('POST','/api/xref',body);toast(XED?'Saved':'Added '+body.brand.trim()+' '+body.model.trim());XR=await call('GET','/api/xref');xRender();xReset();loadMisses();$('xms').open=false}
-  catch(err){showMsg($('xmsg'),'err',esc(err.message))}};
+const xClear=()=>{$('xq').value='';$('xfb').value='';$('xfm').value='';XF='';document.querySelectorAll('.xseg button').forEach(o=>o.setAttribute('aria-pressed',o.dataset.f===''));xRender()};$('xfclr').onclick=xClear;$('xcancel').onclick=()=>{xReset();xRender()};
+$('xf').addEventListener('keydown',e=>{if(e.key==='Escape'&&XED&&!e.defaultPrevented&&(!xDirty()||confirm('Discard your changes?'))){xReset();xRender()}});
+let XNEW=new Set(); // just added: shown first and tinted until the next one
+$('xf').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;$('xmsg').hidden=true;
+  const none=$('xnone').checked,ms=xModels(),brand=f.brand.value.trim(),err=(m,el)=>{showMsg($('xmsg'),'err',esc(m));if(el)el.focus()};
+  if(!brand)return err('Enter the brand of the burner being replaced.',f.brand);if(!ms.length)return err('Enter the model being replaced.',f.model);
+  if(!none&&$('xbq').value.trim())return err(`Pick a burner from the list for “${$('xbq').value.trim()}”, or clear it.`,$('xbq'));
+  if(!none&&!XSEL.length)return err('Pick at least one replacement, or tick “Nothing we sell replaces it”.',$('xbq'));
+  const body={brand,note:f.note.value,to:none?[]:XSEL,none},go=$('xgo');go.disabled=true;
+  try{if(XED){await call('PUT','/api/xref/'+XED.id,{...body,model:ms[0]});toast('Saved');XR=await call('GET','/api/xref');xReset();xRender();loadMisses();return}
+    if(ms.every(m=>xFind(brand,m)))return err(ms.length>1?'Those models are all listed already.':`${brand} ${ms[0]} is already listed. Use “Edit it” above to change it.`);
+    const old=new Set(XR.map(x=>x.id)),r=await call('POST','/api/xref/bulk',{rows:ms.filter(m=>!xFind(brand,m)).map(model=>({...body,model}))});
+    XR=r.list;XNEW=new Set(XR.filter(x=>!old.has(x.id)).map(x=>x.id));if(!none)XLAST=[...XSEL];
+    toast(r.added===1?`Added ${brand} ${ms.find(m=>[...XNEW].some(id=>XR.find(x=>x.id===id).model===m))||ms[0]}`:`Added ${r.added} models`);xReset(null,true);xRender();loadMisses();$('xmodel').focus();
+    if(r.errors.length)err(r.errors.join(' '))}
+  catch(er){err(er.message)}finally{go.disabled=false}};
 $('xlist').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const x=XR.find(o=>o.id===b.closest('tr').dataset.id);if(!x)return;
-  if(b.dataset.a==='edit'){xReset(x);$('xf').scrollIntoView({behavior:'smooth',block:'start'});$('xf').elements.brand.focus({preventScroll:true});return}
+  if(b.dataset.a==='edit')return xEdit(x);
+  if(b.dataset.a==='copy'){if(XED&&xDirty()&&!confirm('Discard your changes?'))return;xReset(null);const f=$('xf').elements;f.brand.value=x.brand;f.note.value=x.note||'';XSEL=x.to.filter(bByKey);$('xnone').checked=!!x.none;xNoneUI();xRender();$('xf').scrollIntoView({behavior:'smooth',block:'nearest'});$('xmodel').focus({preventScroll:true});return}
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},3000);return}
-  try{await call('DELETE','/api/xref/'+x.id,{});toast('Deleted');XR=XR.filter(o=>o.id!==x.id);if(XED&&XED.id===x.id)xReset();xRender()}catch(err){toast(err.message)}};
-// paste import: Brand, Model, Replacement(s) separated by ;, Note
-$('ximpgo').onclick=async()=>{const lines=$('ximp').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return;
-  const find=n=>{n=n.trim().toLowerCase();return list.find(b=>bKey(b)===n||b.name.toLowerCase()===n||(b.brand+' '+b.name).toLowerCase()===n)};
-  let ok=0;const bad=[];$('ximpgo').disabled=true;
-  for(const [i,l] of lines.entries()){const c=l.includes('\t')?l.split('\t'):l.split(',');const [brand='',model='',reps='',...rest]=c.map(s=>s.trim());
-    if(i===0&&/^brand$/i.test(brand))continue; // header row
-    if(/^(none|no replacement|n\/a|-)$/i.test(reps.trim())){try{await call('POST','/api/xref',{brand,model,note:rest.join(', '),to:[],none:true});ok++}catch(err){bad.push(`Line ${i+1}: ${err.message}`)}continue}
-    const names=reps.split(';').map(s=>s.trim()).filter(Boolean),to=names.map(find);
-    const miss=names.filter((n,j)=>!to[j]);if(miss.length){bad.push(`Line ${i+1}: no burner called “${miss.join('”, “')}”`);continue}
-    try{await call('POST','/api/xref',{brand,model,note:rest.join(', '),to:to.map(bKey)});ok++}catch(err){bad.push(`Line ${i+1}: ${err.message}`)}}
-  $('ximpgo').disabled=false;XR=await call('GET','/api/xref');xRender();
-  showMsg($('ximpmsg'),bad.length?'err':'ok',`Added ${ok}.`+(bad.length?'<br>'+bad.map(esc).join('<br>'):''));if(!bad.length)$('ximp').value=''};
+  try{await call('DELETE','/api/xref/'+x.id,{});toast('Deleted');XR=XR.filter(o=>o.id!==x.id);xRender();xCheck()}catch(err){toast(err.message)}};
+
+// import from Excel / pasted rows: the server reads them, then each row is matched to a burner and shown before saving
+let XIM=null;
+const xStage=on=>{$('xidin').hidden=on;$('xidback').hidden=!on;$('xidgo').hidden=!on;$('xiderr').hidden=true;if(!on){$('xidout').innerHTML='';XIM=null}};
+$('xiopen').onclick=()=>{if(XED&&xDirty()&&!confirm('Discard your changes?'))return;if(XED){xReset();xRender()}$('xidtx').value='';xStage(false);$('xid').showModal()};
+$('xidcancel').onclick=()=>$('xid').close();$('xidback').onclick=()=>xStage(false);$('xidfile').onclick=()=>$('xidf').click();
+$('xidf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>8*1024*1024)return toast('That file is over 8 MB');const rd=new FileReader();rd.onload=()=>xRead({name:f.name,data:String(rd.result).split(',')[1]});rd.readAsDataURL(f)};
+$('xidread').onclick=()=>{const t=$('xidtx').value;if(!t.trim())return $('xidtx').focus();xRead({text:t})};
+// a burner as someone would type it: "CF375", "cf 375", "Beckett CF375", "AF" for AF/AFG
+const xBurner=t=>{const q=xn(t),hit=list.filter(b=>xn(b.name)===q||xn(b.brand+b.name)===q||bKey(b)===t.trim().toLowerCase());if(hit.length===1)return{k:bKey(hit[0])};
+  const part=list.filter(b=>b.name.split('/').some(n=>xn(n)===q||xn(b.brand+n)===q));if(!hit.length&&part.length===1)return{k:bKey(part[0])};
+  const core=list.reduce((v,b)=>{const br=xn(b.brand);return v.startsWith(br)?v.slice(br.length):v},q);
+  return{t:t.trim(),near:(core.length<2?[]:list.filter(b=>{const n=xn(b.name);return n.includes(core)||core.includes(n)||(core.length>2&&n.startsWith(core.slice(0,3)))})).slice(0,6).map(bKey)}};
+async function xRead(body){$('xiderr').hidden=true;try{const r=await call('POST','/api/xref/read',body);const seen=new Map();
+    XIM=r.rows.map(x=>{const none=/^(none|no replacement|nothing|n\/a|-|–)$/i.test(x.to);let parts=none?[]:x.to.split(/[;|]/).map(v=>v.trim()).filter(Boolean),m=parts.map(xBurner);
+      if(parts.length===1&&!m[0].k&&x.to.includes(',')){const p2=x.to.split(',').map(v=>v.trim()).filter(Boolean),m2=p2.map(xBurner);if(m2.some(y=>y.k))m=m2}
+      const o={...x,none,m,on:true},k=xKey(x.brand,x.model);if(!x.brand)o.skip='No brand';else if(!x.model)o.skip='No model';else if(seen.has(k))o.skip=`Same as row ${seen.get(k)}`;else if(!none&&!m.length)o.skip='No replacement given (put “none” if nothing replaces it)';if(!o.skip)seen.set(k,x.row);
+      o.old=o.skip?null:XR.find(y=>xKey(y.brand,y.model)===k)||null;return o});
+    xStage(true);xImDraw()}catch(err){$('xiderr').textContent=err.message;$('xiderr').hidden=false}}
+const xImTo=o=>[...new Set(o.m.map(y=>y.k).filter(Boolean))],xImSt=o=>{if(o.skip)return'skip';if(o.m.some(y=>!y.k&&!y.drop))return'fix';if(!o.none&&!xImTo(o).length)return'fix';if(!o.old)return'new';
+  return!!o.old.none===o.none&&o.old.to.slice().sort().join()===xImTo(o).sort().join()&&(!o.note||o.note===(o.old.note||''))?'same':'upd'};
+function xImDraw(){const st=XIM.map(xImSt),n=k=>st.filter(v=>v===k).length,ord={fix:0,skip:1,upd:2,new:3,same:4},ix=XIM.map((o,i)=>i).sort((a,b)=>ord[XIM[a].st0??(XIM[a].st0=st[a])]-ord[XIM[b].st0??(XIM[b].st0=st[b])]||a-b);
+  const opt=k=>`<option value="${esc(k)}">${esc(bLabel(k))}</option>`,all=[...list].sort((a,b)=>(a.brand+a.name).localeCompare(b.brand+b.name,undefined,{numeric:true})).map(b=>opt(bKey(b))).join('');
+  const tag={new:'<span class="pnew">new</span>',upd:'<span class="pnew" style="background:#fff4cc;color:#6b5200">update</span>',same:'<span class="u">already listed</span>',fix:'<span class="why"><b>Pick a burner</b></span>'};
+  $('xidout').innerHTML=`<p style="margin:0">${[n('new')&&`<b>${n('new')} new</b>`,n('upd')&&`<b>${n('upd')} updated</b>`,n('same')&&`${n('same')} already listed`,n('fix')&&`<b class="why">${n('fix')} need a burner picked</b>`,n('skip')&&`${n('skip')} skipped`].filter(Boolean).join(', ')}. Untick any you don’t want.</p>
+    <div class="prwrap" style="max-height:52vh"><table class="prt xit"><thead><tr><th></th><th>Replaces</th><th>Use instead</th><th>Note</th><th></th></tr></thead><tbody>${ix.slice(0,600).map(i=>{const o=XIM[i],v=st[i];
+      return`<tr class="${v==='fix'||v==='skip'?'bad':''}"><td><input type="checkbox" data-on="${i}"${v==='new'||v==='upd'?(o.on?' checked':''):' disabled'} aria-label="Import ${esc(o.brand+' '+o.model)}"></td><td><b>${esc(o.brand)}</b> ${esc(o.model)}</td>
+        <td>${o.none?'Nothing replaces it':o.m.map((y,j)=>y.k?`<div>${esc(bLabel(y.k))}</div>`:y.drop?'':`<div>“${esc(y.t)}” isn’t in the burner list<br><select data-fix="${i}:${j}" aria-label="Burner for ${esc(y.t)}"><option value="">Pick a burner…</option>${o.m.length>1?'<option value="-">Leave this one out</option>':''}${y.near.length?`<optgroup label="Closest">${y.near.map(opt).join('')}</optgroup>`:''}<optgroup label="All burners">${all}</optgroup></select></div>`).join('')}${v==='upd'&&(o.old.to.slice().sort().join()!==xImTo(o).sort().join()||!!o.old.none!==o.none)?`<div class="u" style="font-size:12px">was ${o.old.none?'nothing':esc(o.old.to.map(bLabel).join(', '))}</div>`:''}</td>
+        <td class="u">${esc(o.note)}</td><td style="white-space:nowrap">${v==='skip'?`<span class="why" style="white-space:normal">Row ${o.row}: ${esc(o.skip)}</span>`:tag[v]}</td></tr>`}).join('')}</tbody></table></div>${XIM.length>600?`<p class="u" style="margin:0">…and ${XIM.length-600} more rows, included in the import.</p>`:''}`;xImGo()}
+const xImRows=()=>XIM.filter(o=>o.on&&['new','upd'].includes(xImSt(o)));
+function xImGo(){const n=xImRows().length,left=XIM.filter(o=>xImSt(o)==='fix').length;$('xidgo').disabled=!n;$('xidgo').textContent=n?`Import ${n}${left?` (leave out ${left})`:''}`:'Nothing to import'}
+$('xidout').addEventListener('change',e=>{const t=e.target;if(t.dataset.on!=null){XIM[t.dataset.on].on=t.checked;xImGo();return}
+  if(t.dataset.fix){const[i,j]=t.dataset.fix.split(':').map(Number),w=XIM[i].m[j].t;if(!t.value)return;
+    if(t.value==='-')XIM[i].m[j].drop=true;else for(const o of XIM)for(const y of o.m)if(!y.k&&!y.drop&&y.t.toLowerCase()===w.toLowerCase())y.k=t.value; /* the same name on other rows gets the same burner */
+    const y=$('xidout').querySelector('.prwrap').scrollTop;xImDraw();$('xidout').querySelector('.prwrap').scrollTop=y}});
+$('xidgo').onclick=async()=>{const rows=xImRows().map(o=>({brand:o.brand,model:o.model,note:o.note||(o.old&&o.old.note)||'',to:xImTo(o),none:o.none}));if(!rows.length)return;$('xidgo').disabled=true;
+  try{const old=new Set(XR.map(x=>x.id)),r=await call('POST','/api/xref/bulk',{rows,update:true});XR=r.list;XNEW=new Set(XR.filter(x=>!old.has(x.id)).map(x=>x.id));$('xid').close();xRender();xCheck();loadMisses();
+    showMsg($('xmsg'),r.errors.length?'err':'ok',[r.added&&`${r.added} added`,r.updated&&`${r.updated} updated`].filter(Boolean).join(', ')+'.'+(r.errors.length?'<br>'+r.errors.map(esc).join('<br>'):''))}
+  catch(err){$('xiderr').textContent=err.message;$('xiderr').hidden=false;$('xidgo').disabled=false}};
 
 // searches that found nothing
 let XM=[];
@@ -1563,9 +1707,9 @@ async function loadMisses(){try{XM=await call('GET','/api/xref/misses')}catch(e)
   $('xmlist').innerHTML=XM.map(m=>`<tr data-k="${esc(m.k)}"><td><b>${esc(m.q)}</b></td><td>${m.n}</td><td class="u">${esc(m.users.join(', '))}</td><td class="u" style="white-space:nowrap">${esc(new Date(m.last).toLocaleDateString())}</td>
     <td style="white-space:nowrap;text-align:right"><button class="btn pri" data-a="add">Add</button> <button class="btn" data-a="dis">Dismiss</button></td></tr>`).join('')}
 $('xmlist').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const m=XM.find(o=>o.k===b.closest('tr').dataset.k);if(!m)return;
-  if(b.dataset.a==='add'){xReset();const w=m.q.split(' '),known=XR.map(x=>x.brand).find(br=>m.q.toLowerCase().startsWith(br.toLowerCase()+' '));
+  if(b.dataset.a==='add'){xReset();xRender();const w=m.q.split(' '),known=XR.map(x=>x.brand).find(br=>m.q.toLowerCase().startsWith(br.toLowerCase()+' '));
     const f=$('xf');f.elements.brand.value=known||(w.length>1?w[0]:'');f.elements.model.value=known?m.q.slice(known.length).trim():(w.length>1?w.slice(1).join(' '):m.q);
-    $('xf').scrollIntoView({behavior:'smooth',block:'start'});(f.elements.brand.value?f.elements.model:f.elements.brand).focus({preventScroll:true});return}
+    $('xf').scrollIntoView({behavior:'smooth',block:'start'});xCheck();(f.elements.brand.value?$('xbq'):f.elements.brand).focus({preventScroll:true});return}
   try{await call('DELETE','/api/xref/misses',{k:m.k});loadMisses()}catch(err){toast(err.message)}};
 
 /* ---------- settings ---------- */
@@ -1711,7 +1855,7 @@ $('pclose').onclick=()=>$('pwd').close();
 $('pf').onsubmit=async e=>{e.preventDefault();const P=e.target.elements;
   try{await call('POST','/api/password',{current:P.current.value,next:P.next.value});$('pwd').close();toast('Password changed')}catch(err){showMsg($('pmsg'),'err',esc(err.message))}};
 
-document.addEventListener('click',e=>{for(const id of['fuelms','tubems','xms']){const d=$(id);if(d.open&&!d.contains(e.target))d.open=false}});
+document.addEventListener('click',e=>{for(const id of['fuelms','tubems']){const d=$(id);if(d.open&&!d.contains(e.target))d.open=false}});
 boot();
 }
 </script>
