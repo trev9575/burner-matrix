@@ -84,7 +84,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .rfsm{font-size:12px;margin-top:2px}
 .pobox{display:grid;gap:8px;border-top:1px solid var(--rule);padding-top:10px}.pof{display:grid;gap:8px;padding-left:26px}
 #t-pricing .pbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}
-.psubs{grid-column:1/-1;display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:-4px}#padd .prt td.nm{min-width:250px}#padd .prt td.pn{width:130px;min-width:118px}#padd .prt td.pr{width:104px}#padd .prt td.pr input{min-width:74px}#padd .prt td.nm input{text-overflow:ellipsis}#bsubs{margin-bottom:18px;overflow-x:auto;scrollbar-width:none}.psubs[hidden]{display:none}.psubs button{flex:none;white-space:nowrap;font:inherit;font-size:15px;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;color:inherit;opacity:.72}.psubs button[aria-selected=true]{border-bottom-color:#c8102e;opacity:1}.psubs button:hover{opacity:1}
+.psubs{grid-column:1/-1;display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:-4px}#padd .prt td.nm{min-width:250px}#padd .prt td.pn{width:130px;min-width:118px}#padd .prt td.pr{width:104px}#padd .prt td.pr input{min-width:74px}#padd .prt td.nm input{text-overflow:ellipsis}#bsubs,#ssubs{margin-bottom:18px;overflow-x:auto;scrollbar-width:none}.psubs[hidden]{display:none}.psubs button{flex:none;white-space:nowrap;font:inherit;font-size:15px;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;color:inherit;opacity:.72}.psubs button[aria-selected=true]{border-bottom-color:#c8102e;opacity:1}.psubs button:hover{opacity:1}
 .pbseg{display:inline-flex;border:1px solid var(--ctl,#c4cad1);border-radius:4px;overflow:hidden}.pbseg button{font:500 14px IBM Plex Sans,sans-serif;border:0;background:#fff;padding:8px 14px;cursor:pointer;color:var(--ink)}
 .pbseg button+button{border-left:1px solid var(--ctl,#c4cad1)}.pbseg button[aria-pressed=true]{background:#1f2328;color:#fff}.pbseg button[aria-pressed=true] .u{color:#cfd4da}
 #t-pricing.pnext #pmain,#t-pricing.pnext #padd{border-top:3px solid #b7860b}
@@ -278,13 +278,11 @@ h1,h2,h3,h4,h5,legend,th,.prt th,.rft th,.ott th,.sl,label.f,.f>span:not(.u),.xf
   <nav class="tabs" role="tablist">
     <button role="tab" data-t="burners" aria-selected="true">Burners</button>
     <button role="tab" data-t="pricing" aria-selected="false" id="prtab">Pricing</button>
-    <button role="tab" data-t="history" aria-selected="false">History</button>
-    <button role="tab" data-t="check" aria-selected="false">Data check</button>
-    <button role="tab" data-t="users" aria-selected="false" id="usertab">Users</button>
-    <button role="tab" data-t="settings" aria-selected="false" id="settab">Settings</button>
+    <button role="tab" data-t="settings" aria-selected="false">Settings</button>
   </nav>
   <main>
     <div class="psubs" role="tablist" aria-label="Burners" id="bsubs"><button type="button" role="tab" data-t="burners" aria-selected="true" aria-controls="t-burners">Burners</button><button type="button" role="tab" data-t="ranges" aria-selected="false" aria-controls="t-ranges">Firing Ranges</button><button type="button" role="tab" data-t="xref" aria-selected="false" aria-controls="t-xref">Cross-Reference</button><button type="button" role="tab" data-t="gastrains" aria-selected="false" aria-controls="t-gastrains">Gas Trains</button></div>
+    <div class="psubs" role="tablist" aria-label="Settings" id="ssubs" hidden><button type="button" role="tab" data-t="settings" aria-selected="false" aria-controls="t-settings" id="settab">Settings</button><button type="button" role="tab" data-t="history" aria-selected="false" aria-controls="t-history">History</button><button type="button" role="tab" data-t="check" aria-selected="false" aria-controls="t-check">Data Check</button><button type="button" role="tab" data-t="users" aria-selected="false" aria-controls="t-users" id="usertab">Users</button></div>
     <!-- BURNERS -->
     <section id="t-burners" class="ed">
       <div class="panel list">
@@ -529,7 +527,7 @@ h1,h2,h3,h4,h5,legend,th,.prt th,.rft th,.ott th,.sl,label.f,.f>span:not(.u),.xf
           <p class="u" style="margin:0">An RFQ that's <b>Emailed</b> or <b>Quoted</b> gets flagged “Follow up” after this many days with no activity (no email, status change or “Followed up” click). Use <b>0</b> to turn reminders off.</p>
           <label class="f" style="margin-top:8px">Pump types for oil burners <span class="u">one per line</span>
             <textarea name="pumpTypes" rows="5" maxlength="2500"></textarea></label>
-          <p class="u" style="margin:0">The choices in the <b>Pump type</b> box on oil burner RFQs and in the Pricing tab. A burner can have its own list instead: Burners, <b>RFQ form</b>. If you rename one, change it on any price rows that use it too.</p>
+          <p class="u" style="margin:0">The choices in the <b>Pump type</b> box on oil burner RFQs and in the Pricing tab. A burner can have its own list instead: Burners, <b>RFQ form</b>. If you rename one, enter its price again under Pricing, <b>Cost Adders</b>.</p>
           <label class="chk" style="margin-top:8px;align-items:flex-start"><input type="checkbox" name="stepDownWarn" style="margin-top:3px"><span><b>Step-down transformer warnings</b><br><span class="u">Master switch for the popup reps see when they start an RFQ with only voltages above 120 V selected. It only shows for burners that have <b>Step-down transformer warning</b> ticked in the Burners tab.</span></span></label>
           <h3 style="margin:14px 0 0;font-size:16px;border-top:1px solid var(--rule);padding-top:14px">Quotes</h3>
           <label class="f">Quotes are good for (days)
@@ -749,11 +747,13 @@ async function boot(){try{me=await call('GET','/api/me');start()}catch(e){showLo
 function start(){if(me.role!=='editor'&&me.role!=='admin'){location.replace('/');return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=`${me.name} (${me.role})`;$('usertab').hidden=me.role!=='admin';$('prtab').hidden=me.role!=='admin';$('settab').hidden=me.role!=='admin';tab('burners');loadBurners()}
 
 /* ---------- tabs ---------- */
-const BSUBS=['burners','ranges','xref','gastrains']; // pages under the Burners tab
-function tab(t){if(t!=='burners'&&!leaveOk())return;if(t!=='gastrains'&&GTDIRTY){if(!confirm('Discard your unsaved gas train changes?'))return;GTDIRTY=false;gtDirty(false)}if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&(BK.some(bkChanged)||(BK.length&&bkRgChanged()))&&!confirm('Discard your unsaved bulk edits?'))return;const sub=BSUBS.includes(t);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===(sub?'burners':t)));$('bsubs').hidden=!sub;$('bsubs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+// main tabs with pages under them: [the row of subtabs, its pages]
+const SUBS={burners:['bsubs',['burners','ranges','xref','gastrains']],settings:['ssubs',['settings','history','check','users']]};
+function tab(t){if(t==='settings'&&me.role!=='admin')t='history'; /* editors see History and Data Check only */
+  if(t!=='burners'&&!leaveOk())return;if(t!=='gastrains'&&GTDIRTY){if(!confirm('Discard your unsaved gas train changes?'))return;GTDIRTY=false;gtDirty(false)}if(t!=='pricing'&&PDIRTY){if(!confirm('Discard your unsaved pricing changes?'))return;PDIRTY=false}if(t!=='burners'&&(BK.some(bkChanged)||(BK.length&&bkRgChanged()))&&!confirm('Discard your unsaved bulk edits?'))return;const main=Object.keys(SUBS).find(k=>SUBS[k][1].includes(t))||t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===main));for(const[k,[id]]of Object.entries(SUBS)){$(id).hidden=k!==main;$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t))}
   ['burners','xref','ranges','gastrains','pricing','history','check','users','settings'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='pricing')loadPricing();if(t==='xref')loadXref();if(t==='ranges')loadRanges();if(t==='gastrains')loadGT();if(t==='history')loadAct();if(t==='burners'&&!$('bulk').hidden&&!BK.some(bkChanged))bkOpen();if(t==='check')loadCheck();if(t==='users')loadUsers();if(t==='settings'){loadSettings();loadManuals()}}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
-$('bsubs').onclick=e=>{const b=e.target.closest('button');if(b&&b.getAttribute('aria-selected')!=='true')tab(b.dataset.t)};
+$('bsubs').onclick=$('ssubs').onclick=e=>{const b=e.target.closest('button');if(b&&b.getAttribute('aria-selected')!=='true')tab(b.dataset.t)};
 
 /* ---------- pricing (admins) ---------- */
 // each burner gets "configurations": a set of its own settings (power, Hz, firing mode, UL class, control, air tube; blank = any) with a flat price,
