@@ -303,7 +303,7 @@ Price panel on that customer's RFQs takes the discount off automatically (it can
 - **Good until** defaults from Settings. The RFQ list flags quotes that run out within 7 days and expired ones, Data check lists them,
   and an expired quote has **Re-quote at today's prices**.
 
-**Firing ranges (good / better / best / custom).** In Admin → Firing ranges, add named ranges such as *Gas up to 200 MBH* (fuel, AC or DC — a DC range is used only on the DC chart and an AC one only on the AC chart, so a burner that runs on both, like the EHASR, is listed under whichever range it's in on each chart —
+**Firing ranges (good / better / best / custom).** In Admin → Burners → Firing Ranges, add named ranges such as *Gas up to 200 MBH* (fuel, AC or DC — a DC range is used only on the DC chart and an AC one only on the AC chart, so a burner that runs on both, like the EHASR, is listed under whichever range it's in on each chart —
 from and to; oil in GPH, gas in MBH; blank *To* = no top), pick which burners are in each, and rate each one *Good*, *Better*,
 *Best*, *Custom* or leave it unrated (*Add every overlapping burner* fills a range from the burners' firing rates). Ranges show in the
 order listed. On the matrix, each chart is split into a section per range (the range is shaded across the scale), best
@@ -334,6 +334,8 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Unused gas trains.** The Gas trains tab has a table of the trains no burner takes, with their specs; clicking one finds it in the main table.
 
+**Burners tab.** Admin → Burners has four pages: *Burners*, *Firing Ranges*, *Cross-Reference* and *Gas Trains*.
+
 **Gas trains as cost adders.** Every gas train ticked for a burner in the Gas trains tab is also a cost adder on it, in the *Gas trains* category, with the burner's standard one marked *(std)*. The standard train goes on that burner's quotes by itself; picking another train swaps it out (a quote has one train), and unticking it leaves it off. Ticking, unticking or renaming a train updates pricing by itself. Each train has one price for every burner that takes it, set in the Pricing tab (*Cost adders on many burners* lists them all; a column copied from Excel can be pasted on the amounts). Until a train has a price it can't be added to an RFQ, and Data check lists it. An adder already typed in by hand under a train's name is left as it is. `gastrain-prices.json` remembers the price of a train no burner has at the moment.
 
 **Minimizing categories.** The arrow in a category heading folds it away in the cost adder tables; the choice is remembered in the browser.
@@ -342,7 +344,7 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Part numbers.** Configuration names build themselves as MODEL-VOLTAGE from the Part Number Legend (AFG-120S, CG25-208T). `*` = any voltage (filled in from the RFQ), `?` = no code in the legend. The model code, and whether 208–240 VAC 1Φ is coded 208S or 240S, can be changed per burner above its price table; burners without a code are named by their voltage. A name typed by hand is kept. The codes are in `html/schema.js` (`PN_MODELS`, `PN_VOLT`).
 
-**Suggested cross-references.** The Cross-reference tab lists Carlin, Riello and Power Flame burners that aren't in the list yet, each with our closest match by fuel, firing rate and firing mode, what differs, and a link to the published rating. Approve adds it (with their rate and mode as the note), Edit first opens it in the form, Dismiss hides it (filter: Dismissed, to bring one back). Matches are worked out live from the burner list, skipping discontinued and DC burners. The ratings are in `lib/competitors.js`; premix, combination gas/oil and DC models are left out on purpose. Air tube, head, mounting and chamber size are not checked.
+**Suggested cross-references.** Admin → Burners → Cross-Reference lists Carlin, Riello and Power Flame burners that aren't in the list yet, each with our closest match by fuel, firing rate and firing mode, what differs, and a link to the published rating. Approve adds it (with their rate and mode as the note), Edit first opens it in the form, Dismiss hides it (filter: Dismissed, to bring one back). Matches are worked out live from the burner list, skipping discontinued and DC burners. The ratings are in `lib/competitors.js`; premix, combination gas/oil and DC models are left out on purpose. Air tube, head, mounting and chamber size are not checked.
 
 **Cost adders on many burners.** On the Pricing tab, *Cost adders on many burners* ticks any number of adders against any number of burners (filter by brand, fuel or firing range, then tick all shown), adds new ones (typed or pasted from Excel), takes them off, and changes an amount everywhere at once. A burner that has a different adder with the same name is left alone unless you choose to replace it. Undo is in History. *Put on other burners* on a burner opens it with that burner's adders ticked.
 
