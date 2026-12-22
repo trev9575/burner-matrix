@@ -461,6 +461,7 @@ const syncCats = pf => { // one spelling per category, and new ones join the lis
 const gtId = code => crypto.createHash('sha1').update('gastrain:' + code).digest('hex').slice(0, 10);
 const gtMem = () => { const m = readJSON(F.gtprices, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
 const syncGT = pf => { let mem = null; const burners = getBurners();
+  for (const all of [pf.now, pf.next && pf.next.prices]) if (all) for (const b of burners) { const e = all[keyOf(b)]; if (e && e.configs.length) Pricing.syncNames(b, e); } // part numbers follow the settings
   for (const all of [pf.now, pf.next && pf.next.prices]) { if (!all) continue;
     const by = new Map(), ids = new Set(); let cat = null; for (const e of Object.values(all)) for (const a of e.adders) { ids.add(a.id); if (a.gt) { if (!by.has(a.gt)) by.set(a.gt, a); if (cat === null) cat = a.cat || ''; } }
     for (const b of burners) { const k = keyOf(b), want = b.fuel === 'gas' && Array.isArray(b.gasTrains) ? b.gasTrains : [], e = all[k]; if (!e && !want.length) continue;
@@ -470,7 +471,7 @@ const syncGT = pf => { let mem = null; const burners = getBurners();
         if (!a) { mem = mem || gtMem(); const m = mem[code]; let id = gtId(code); for (let i = 2; ids.has(id); i++) id = gtId(code + '#' + i); ids.add(id); const ct = m ? m.cat || '' : cat === null ? 'Gas trains' : cat;
           a = { id, name: code, price: m && m.price != null ? m.price : null, note: m && m.note || '', ...(ct ? { cat: ct } : {}), gt: code, ...(m && m.rule ? { rule: m.rule } : {}) }; by.set(code, a); }
         keep.push(JSON.parse(JSON.stringify(a))); }
-      const ne = { ...cur, adders: keep }; if (ne.configs.length || keep.length || ne.cols) all[k] = ne; else delete all[k]; } }
+      const ne = { ...cur, adders: keep }; if (ne.configs.length || keep.length || ne.cols || ne.pn) all[k] = ne; else delete all[k]; } }
   return pf; };
 const keepGT = pf => { const mem = gtMem(), was = JSON.stringify(mem); for (const e of Object.values(pf.now)) for (const a of e.adders) if (a.gt) mem[a.gt] = { price: a.price, note: a.note, cat: a.cat || '', ...(a.rule ? { rule: a.rule } : {}) }; if (JSON.stringify(mem) !== was) writeJSON(F.gtprices, mem); };
 let LAST_PHIST = null; // the snapshot the last savePF made, for the activity entry
@@ -1408,9 +1409,9 @@ async function api(req, res, url) {
     const cur = all[k] || { configs: [], adders: [] };
     if (b.base !== undefined && JSON.stringify(cur) !== JSON.stringify(Pricing.entry(b.base || []))) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
     const cols = Pricing.cleanCols(burner, b.cols === undefined ? cur.cols : b.cols), hasCols = cols.hide.length || cols.extra.length;
-    const out = Pricing.clean(burner, b.configs, cols); if (out.error) return send(res, 422, { error: out.error });
+    const pn = Pricing.cleanPN(burner, b.pn === undefined ? cur.pn : b.pn), out = Pricing.clean(burner, b.configs, cols, pn); if (out.error) return send(res, 422, { error: out.error });
     const ad = Pricing.cleanAdders(b.adders === undefined ? cur.adders : b.adders); if (ad.error) return send(res, 422, { error: ad.error });
-    if (out.list.length || ad.list.length || hasCols) all[k] = { configs: out.list, adders: ad.list, ...(hasCols ? { cols } : {}), at: new Date().toISOString() }; else delete all[k];
+    if (out.list.length || ad.list.length || hasCols || pn) all[k] = { configs: out.list, adders: ad.list, ...(hasCols ? { cols } : {}), ...(pn ? { pn } : {}), at: new Date().toISOString() }; else delete all[k];
     // shared cost adders: the same adder (same id) on other burners gets this version too
     const shared = []; for (const a of ad.list) { let n = 0;
       for (const [ok, e] of Object.entries(all)) { if (ok === k) continue; const j = e.adders.findIndex(x => x.id === a.id); if (j < 0 || JSON.stringify(e.adders[j]) === JSON.stringify(a)) continue; e.adders[j] = JSON.parse(JSON.stringify(a)); e.at = new Date().toISOString(); n++; }
@@ -1495,7 +1496,7 @@ async function api(req, res, url) {
     const LBL = Pricing.LABELS, rows = [];
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
-      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.pump || '', LBL.xv(c.xv), c.price ?? '', c.note || '', '', c.id]);
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.pump || '', LBL.xv(c.xv, b), c.price ?? '', c.note || '', '', c.id]);
       for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', '', '', a.price ?? '', a.note || '', a.cat || '', a.id]);
     }
     const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Pump type', 'Settings (configurations only; blank = any)'], ['External valve', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
@@ -1553,7 +1554,7 @@ async function api(req, res, url) {
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
     const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r0 = null;
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
-    const r = Pricing.match(e.configs, b.sel, bu, fields, e.cols);
+    const r = Pricing.match(e.configs, b.sel, bu, fields, e.cols, e.pn);
     // each adder says whether its rule puts it on this RFQ automatically
     const cs = getCats(readPF()).map(c => c.toLowerCase()), ci = a => a.cat ? cs.indexOf(a.cat.toLowerCase()) : 1e6; // listed by category, in the admin's order
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);

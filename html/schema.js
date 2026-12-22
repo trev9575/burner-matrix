@@ -26,7 +26,7 @@
     { id: 'q-v', label: 'Voltage', sec: 'config', fixed: true }, { id: 'q-m', label: 'Firing mode', sec: 'config', fixed: true }, { id: 'q-gtd', label: 'Gas Train Direction', sec: 'config', fixed: true },
     { id: 'q-mount', label: 'Mounting', sec: 'config', dd: true }, { id: 'q-tube', label: 'Air Tube Length', sec: 'config', fixed: true },
     { id: 'q-ins', label: 'Insertion Depth', sec: 'config' }, { id: 'q-ctlw', label: 'Control', sec: 'config', dd: true },
-    { id: 'q-pump', label: 'Pump type (oil burners)', sec: 'config', dd: true }, { id: 'q-oval', label: 'External valve (oil burners)', sec: 'config', dd: true },
+    { id: 'q-pump', label: 'Pump type (oil burners)', sec: 'config', dd: true }, { id: 'q-oval', label: 'External valve (oil burners), gas valve (CG4)', sec: 'config', dd: true },
     { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
   ];
   const RFQ_SECS = ['customer', 'application', 'config', 'extra'];
@@ -175,6 +175,43 @@
     return out;
   }
 
-  const S = { POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  // ---------- burner part numbers (from the Part Number Legend) ----------
+  // Oil: MODEL-VOLTAGE-CONTROL-PUMP-VALVE (AFG-120S-C-1-N). Gas: MODEL-VOLTAGE-CONTROL-FIRING RATE (CG25-208T-C-MOD), plus a gas
+  // valve on CG4 / RG4 (CG4-120S-C-ON-V). "*" stands for a setting left on Any; "?" for one the legend has no code for.
+  const PN_MODELS = { oil: ['AFG', 'AF', 'SF', 'SM', 'ADC', 'SDC', 'CF375', 'CF500', 'CF800', 'CF1400', 'CF2300', 'CF2500', 'CF3500'], gas: ['CG4', 'RG4', 'CG10', 'CG1024', 'CG15', 'CG25', 'CG50'] };
+  const PN_MODE = { 'on/off': 'ON', 'on/off-lfs': 'LFS', 'low-high-low': 'LHL', 'modulating': 'MOD' };
+  const PN_VOLT = { '12 VDC': ['12DC', '12DC'], '24 VDC': ['24DC', '24DC'], '120 VAC': ['120S', '110E'], '208-240 VAC 1P': ['208S', '220E'], '208-240 VAC 3P': ['208T', '?'], '480 VAC 3P': ['460T', '380X'] }; // [60 Hz, 50 Hz]
+  // the legend's code for one of our burners; '' = not in the legend (its configurations keep a plain description)
+  const pnModel = b => { if (!b || String(b.brand).toLowerCase() !== 'beckett') return ''; const n = String(b.name).toUpperCase().replace(/[\s-]/g, ''), m = n === 'AF/AFG' ? 'AFG' : n; return (PN_MODELS[b.fuel] || []).includes(m) ? m : ''; };
+  const cleanModel = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9./]/g, '').slice(0, 14);
+  // burners sold with or without a gas valve; the others use a separate gas train
+  const gasValve = b => !!b && b.fuel === 'gas' && String(b.brand).toLowerCase() === 'beckett' && /^[CR]G4$/.test(String(b.name).toUpperCase().replace(/[\s-]/g, ''));
+  const pnSet = (b, pn) => ({ model: pn && typeof pn.model === 'string' ? cleanModel(pn.model) : pnModel(b), v1: pn && pn.v1 === '240S' ? '240S' : '208S' });
+  // the part number for one configuration c; '' when the burner has no model code
+  function partNo(b, pn, c) {
+    const p = pnSet(b, pn); if (!p.model) return '';
+    const pw = (b.power || []).filter(x => x !== 'no power'), v = c.power || (pw.length === 1 ? pw[0] : ''), can50 = b.hz50 === true ? HZ50.includes(v) : Array.isArray(b.hz50) && b.hz50.includes(v);
+    let volt = '*'; if (v) { const t = PN_VOLT[v]; volt = !t ? '?' : /DC$/.test(v) ? t[0] : c.hz === '50' ? t[1] : c.hz === '60' || !can50 ? (v === '208-240 VAC 1P' ? p.v1 : t[0]) : '*'; }
+    const wo = (x, y, n) => x === 'with' ? y : x === 'without' ? n : '*', ctl = wo(c.ctl, 'C', 'N');
+    if (b.fuel === 'oil') { const m = /^(\w{1,3})\s*[–—-]\s/.exec(c.pump || ''); return [p.model, volt, ctl, c.pump ? (m ? m[1].toUpperCase() : '?') : '*', wo(c.xv, 'V', 'N')].join('-'); }
+    const mo = c.mode || ((b.modes || []).length === 1 ? b.modes[0] : ''), s = [p.model, volt, ctl, mo ? PN_MODE[mo] || '?' : '*'];
+    if (gasValve(b) || /^[CR]G4$/.test(p.model)) s.push(wo(c.xv, 'V', 'N')); return s.join('-');
+  }
+  // a configuration in words, e.g. "120 VAC · On/Off"; only: just these settings
+  const MODEW = { 'on/off': 'On/Off', 'on/off-lfs': 'On/Off with LFS', 'low-high-low': 'Lo-Hi-Lo', 'modulating': 'Modulating' };
+  const xvWord = b => gasValve(b) ? 'gas valve' : 'external valve';
+  function describe(b, c, extra, only) {
+    const W = { power: v => v, hz: v => v + ' Hz', mode: v => MODEW[v] || v, ul: v => v, ctl: v => v === 'with' ? 'With control' : 'Without control', tube: v => v === 'short' ? 'Tube 9″ or less' : v === 'long' ? 'Tube over 9″' : v,
+      pump: v => v.replace(/\s*\([^()]*\)$/, ''), xv: v => (v === 'with' ? 'With ' : 'Without ') + xvWord(b) };
+    return [...Object.keys(W).filter(f => c[f] && (!only || only.includes(f))).map(f => W[f](c[f])), ...(extra || []).map(f => (c.x || {})[f] || '')].filter(Boolean).join(' · ');
+  }
+  // the name a configuration gets by itself: the part number, then any setting the number doesn't cover (two rows never look alike)
+  function autoName(b, pn, c, extra) {
+    const no = partNo(b, pn, c); if (!no) return describe(b, c, extra) || 'Any configuration';
+    const rest = ['ul', 'tube']; if (b.fuel === 'oil' && (b.modes || []).length > 1) rest.push('mode'); if (/\?/.test(no)) rest.push('power', 'hz', 'pump');
+    return [no, describe(b, c, extra, rest)].filter(Boolean).join(' · ').slice(0, 80);
+  }
+
+  const S = { PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, partNo, describe, autoName, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);
