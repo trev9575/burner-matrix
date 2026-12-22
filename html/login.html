@@ -52,7 +52,10 @@ h1,h2{font-weight:600}
 <style>/* Dark mode inverts the light theme on screen (never on paper or PDFs), then turns photos and the already-dark or brand-red bars back */
 @media screen{html.dark{filter:invert(1) hue-rotate(180deg);background:#fff;color-scheme:dark;--panel:#f1f1ee}
 html.dark img,html.dark .util,html.dark .brand,html.dark footer.band,html.dark .top,html.dark #pic,html.dark .sh-top .lg,html.dark .tabs,html.dark .band.hero{filter:invert(1) hue-rotate(180deg) saturate(1.9)}
-html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.band img,html.dark #pic img,html.dark .sh-top .lg img{filter:none}}</style>
+html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.band img,html.dark #pic img,html.dark .sh-top .lg img{filter:none}}/* headers and field names: every word starts with a capital */
+h1,h2,h3,label:not(:has(input[type=checkbox])){text-transform:capitalize}
+:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) input,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) select,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) textarea,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) option,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) button,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) p,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) a.btn,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) .u,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) .sm,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) .hint,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) small,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) .un,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) .rqm,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) kbd,:where(h1,h2,h3,label:not(:has(input[type=checkbox]))) code{text-transform:none}
+</style>
 </head>
 <body>
 <div class="brand" role="banner">

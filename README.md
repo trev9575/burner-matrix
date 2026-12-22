@@ -334,7 +334,7 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Cost adder categories.** Name as many as you like (*Categories…* on the Pricing tab: add, rename, reorder, remove). Each adder can be in one; adders are grouped by category in the burner's table, in *Cost adders on many burners* and in the RFQ price panel, and by name inside it. To file many at once, open *Cost adders on many burners*, search (e.g. PCL), tick all shown and pick the category. Bulk price changes can be limited to a category, and the Excel sheets have a Category column. The list is `adder-categories.json`.
 
-**Unused gas trains.** The Gas trains tab warns at the top about trains no burner takes (*Show only these* narrows the table to them), and marks their count in the table.
+**Unused gas trains.** The Gas trains tab has a table of the trains no burner takes, with their specs; clicking one finds it in the main table.
 
 **Gas trains as cost adders.** Every gas train ticked for a burner in the Gas trains tab is also a cost adder on it, in the *Gas trains* category, with the burner's standard one marked *(std)*. The standard train goes on that burner's quotes by itself; picking another train swaps it out (a quote has one train), and unticking it leaves it off. Ticking, unticking or renaming a train updates pricing by itself. Each train has one price for every burner that takes it, set in the Pricing tab (*Cost adders on many burners* lists them all; a column copied from Excel can be pasted on the amounts). Until a train has a price it can't be added to an RFQ, and Data check lists it. An adder already typed in by hand under a train's name is left as it is. `gastrain-prices.json` remembers the price of a train no burner has at the moment.
 
