@@ -1495,7 +1495,7 @@ async function api(req, res, url) {
     const LBL = Pricing.LABELS, rows = [];
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
-      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), LBL.pump(c.pump), LBL.xv(c.xv), c.price ?? '', c.note || '', '', c.id]);
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.pump || '', LBL.xv(c.xv), c.price ?? '', c.note || '', '', c.id]);
       for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', '', '', a.price ?? '', a.note || '', a.cat || '', a.id]);
     }
     const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Pump type', 'Settings (configurations only; blank = any)'], ['External valve', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
@@ -1896,6 +1896,23 @@ try { migrate(); } catch (e) { console.error('Data update failed:', e.message); 
 // parts availability and ease of service were dropped: clear them from saved burners once (undoable from History)
 { const l = getBurners(); if (l.some(b => 'parts' in b || 'service' in b)) { for (const b of l) { delete b.parts; delete b.service; }
   const r = saveBurners(l, 'system', 'Removed parts availability and ease of service'); if (Array.isArray(r) && r.length) console.error('Could not clear parts / service:', r.slice(0, 3)); } }
+// once: price rows, cost adder rules and the Settings list change from the first pump names to the coded ones
+function migratePumps() {
+  const s = getSettings(); if (s.pumpV === 2) return;
+  const old = v => Pricing.OLDPUMPS[String(v).trim().toLowerCase()];
+  if (Array.isArray(s.pumpTypes) && s.pumpTypes.length) { const extra = s.pumpTypes.filter(p => !old(p) && !Pricing.PUMPS.includes(p)); if (extra.length) s.pumpTypes = [...Pricing.PUMPS, ...extra]; else delete s.pumpTypes; }
+  const own = new Set(readJSON(F.burners, []).filter(b => (((b.rfqForm || {}).boxes || {})['q-pump'] || {}).options).map(b => (b.brand + '|' + b.name).toLowerCase()));
+  const pf = readPF(true); let n = 0;
+  for (const list of [pf.now, pf.next && pf.next.prices]) for (const [k, e] of Object.entries(list || {})) {
+    if (own.has(k)) continue; // this burner has its own pump list
+    for (const c of e.configs || []) if (old(c.pump)) { c.name = String(c.name || '').split(' · ').map(x => old(x) ? Pricing.LABELS.pump(old(x)) : x).join(' · '); c.pump = old(c.pump); n++; }
+    for (const a of e.adders || []) for (const c of (a.rule && a.rule.conds) || []) if (c.f === 'pump') { const v = Array.isArray(c.v) ? c.v.map(x => old(x) || x) : old(c.v) || c.v; if (JSON.stringify(v) !== JSON.stringify(c.v)) { c.v = v; n++; } }
+  }
+  if (n) savePF(pf, 'system', 'Pump types changed to the coded names');
+  s.pumpV = 2; writeJSON(F.settings, s);
+}
+try { migratePumps(); } catch (e) { console.error('Pump type update failed:', e.message); }
+
 server.listen(PORT, () => {
   console.log(`Burner matrix on port ${PORT}, data in ${DATA}`);
   setTimeout(() => localizePhotos().catch(e => console.warn('Photo download failed:', e.message)), 3000);

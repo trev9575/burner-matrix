@@ -108,7 +108,7 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 @media print{.ott td{height:auto;padding:0 1px}.ott td.inc,.ott td.na{background:none}.kv .otc input[type=checkbox],.kv .ott select.otpick{display:none}.otm,.otpp{display:inline}.ott td.on .otm::before{content:'\25CF';font-size:10px}.ott tr.otnote{display:none}}#pbox{display:grid;gap:6px;font-size:13px;border-top:3px solid #1f5fbf}#pbox .qhead{margin-bottom:2px}#pbox p{margin:0;font-size:12.5px}
 .psub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
 .pcfg{display:flex;justify-content:space-between;gap:10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--rule,#ddd);background:#fff;border-radius:5px;padding:7px 9px;font:500 13px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;cursor:pointer;color:inherit}
-.pcfg b{white-space:nowrap}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
+.pcfg b{white-space:nowrap}.pcfg{box-sizing:border-box}.pcfg>span:first-child{min-width:0}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
 .padd{width:100%;margin-top:4px;min-height:32px;font:500 12.5px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;padding:4px 6px;border:1px dashed #9bb8e0;border-radius:5px;background:#f8fbff;color:#1f5fbf;cursor:pointer}.pwarn{margin:6px 0;font-size:13px;color:#7a4a00;background:#fff4cc;border-radius:4px;padding:6px 8px}.pcat{font-size:12px;font-weight:700;color:var(--mute);margin:6px 0 1px}.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
 .qexp{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;border-radius:3px;padding:1px 6px}.qexp.soon{background:#fff3d6;color:#8a5a00}.qexp.out{background:#f6e3e5;color:#a1122a}
 .qexpt{color:#a1122a;font-weight:600}
@@ -468,7 +468,7 @@ tr.fu td{background:#fffaf2 !important}
 #rfqv .xfmr{margin:6px 0 0;padding:4px 8px;font-size:10px;line-height:1.3;gap:6px}#rfqv .xfmr b{font-size:10.5px}#rfqv .xfmr svg{width:13px;height:13px}#rfqv .xfmr br{display:none}#rfqv .xfmr b::after{content:' – '}
 #rfqv .sheet .infob{width:13px;height:13px;font-size:9px;margin-left:3px;border-width:1px;vertical-align:0}
 #rfqv .rqnote{display:none}
-#rfqv .sheet:not(.ro) h3.cfgh::after{content:'* Required before the RFQ can be emailed';float:right;font-weight:500;font-size:10px;color:#ffb3bb}
+#rfqv .sheet:not(.ro) h3.cfgh::after{content:'* Required before the RFQ can be emailed';text-transform:none;float:right;font-weight:500;font-size:10px;color:#ffb3bb}
 #rfqv .kv>div{grid-template-columns:114px minmax(0,1fr)}
 #rfqv .sheet .infob{margin-left:2px}
 #rfqv .sh-burner .kv>div{grid-template-columns:124px minmax(0,1fr)}
@@ -1455,7 +1455,7 @@ const GLOSS={
   bio:['Biofuel ratings','<b>B20</b> = heating oil with up to 20% biodiesel blended in. <b>B100</b> = pure biodiesel. <b>R100</b> = renewable diesel. Only use a burner rated for the fuel the customer will burn.'],
   chamber:['Combustion chamber','The inside of the appliance where the flame burns: length × width × height in inches. The flame has to fit in it, so the appliance maker’s figures (or a measurement) help the factory confirm the burner and head.'],
   tube:['Air tube length','The tube that carries air and the flame from the burner into the appliance. It must be long enough to reach the insertion depth the appliance maker asks for. Pick from this burner’s available lengths, or choose “Other” and explain in Notes.'],
-  pump:['Pump type','The oil pump (fuel unit) on the burner. <b>Single stage</b> suits most gravity-fed and short one-pipe jobs. <b>Two stage</b> pulls harder, for two-pipe systems, long runs or a tank below the burner. <b>CleanCut</b> pumps have a built-in valve that cuts the oil off sharply at start and stop.'],
+  pump:['Pump type','The oil pump (fuel unit) on the burner. <b>1</b>: single-stage, no solenoid valve. <b>C</b>: CleanCut, with a solenoid valve that cuts the oil off sharply at start and stop. <b>2</b>: two-stage, no solenoid valve. <b>3</b>: two-stage with a solenoid valve. Two-stage pumps pull harder, for two-pipe systems, long runs or a tank below the burner. <b>4</b>: two-step, for low-high firing.'],
   xvalve:['External valve','Whether a separate oil solenoid valve is fitted in the nozzle line, outside the pump, to open and shut the oil cleanly.'],
   ctl:['Control','Whether the burner ships <b>with</b> its primary control (or burner management control) fitted, or <b>without</b> one because the appliance supplies its own. Say which control or panel in <b>Controls / Panel</b>.'],
   ins:['Insertion depth','How far the end of the air tube must reach into the appliance, as the appliance maker specifies. Usually measured from the face of the burner mounting plate. Too short or too long can cause poor combustion, so ask for the maker’s figure.'],
@@ -1543,7 +1543,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <h3 class="cfgh">Configuration requested</h3>
   <div class="kv">${dd('q-v','Voltage',pOpts,siteKeys.length||pOpts.length===1?pDefault:'',1)}${dd('q-m','Firing mode',mOpts,mOpts.length===1?mOpts[0]:'',1)}${x.f==='gas'?dd('q-gtd','Gas Train Direction',x.gt.map(d=>d==='left'?'Left (std)':'Right'),'',1).replace('<div class="','<div id="gtdw" hidden class="'):''}
     ${dd('q-mount','Mounting',DD.mount,'',1)}${x.tubes.length?dd('q-tube','Air Tube Length',[...x.tubes.map(t=>tubeLbl(t)+(t===x.tubeStd?' (std)':'')),OTHER],x.tubeStd?tubeLbl(x.tubeStd)+' (std)':''):inp('q-tube','Air Tube Length','','inches')}
-    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',['With control','Without control'],'',1)}${x.f==='oil'?dd('q-pump','Pump type',[...((ME&&ME.pumpTypes)||[]),OTHER])+dd('q-oval','External valve',['With external valve','Without external valve']):''}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
+    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',['With control','Without control'],'',1)}${x.f==='oil'?dd('q-pump','Pump type',[...((ME&&ME.pumpTypes)||[]),OTHER],'',0,1)+dd('q-oval','External valve',['With external valve','Without external valve']):''}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
     ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}${xf('config')}</div>
   ${FCUR.extra.some(e=>e.sec==='extra')?`<h3>${esc(FCUR.title)}</h3><div class="kv">${xf('extra')}</div>`:''}
   <div class="noprint rqnote" id="rqnote"><span class="rqm">*</span> Required before the RFQ can be emailed</div>

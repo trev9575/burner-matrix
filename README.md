@@ -340,7 +340,7 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Minimizing categories.** The arrow in a category heading folds it away in the cost adder tables; the choice is remembered in the browser.
 
-**Pump type and external valve (oil burners).** Both are price settings (setup questions, table columns, adder rules, Excel columns) and boxes on oil burner RFQs, so the right price row is picked. The pump types are listed in Settings; a burner can have its own list through its RFQ form.
+**Pump type and external valve (oil burners).** Both are price settings (setup questions, table columns, adder rules, Excel columns) and boxes on oil burner RFQs, so the right price row is picked. The pump types are 1 (single-stage), C (CleanCut), 2 (two-stage), 3 (two-stage with solenoid) and 4 (two-step); Excel imports accept the code alone. The list can be changed in Settings; a burner can have its own list through its RFQ form.
 
 **Suggested cross-references.** The Cross-reference tab lists Carlin, Riello and Power Flame burners that aren't in the list yet, each with our closest match by fuel, firing rate and firing mode, what differs, and a link to the published rating. Approve adds it (with their rate and mode as the note), Edit first opens it in the form, Dismiss hides it (filter: Dismissed, to bring one back). Matches are worked out live from the burner list, skipping discontinued and DC burners. The ratings are in `lib/competitors.js`; premix, combination gas/oil and DC models are left out on purpose. Air tube, head, mounting and chamber size are not checked.
 
