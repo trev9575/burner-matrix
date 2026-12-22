@@ -26,6 +26,7 @@
     { id: 'q-v', label: 'Voltage', sec: 'config', fixed: true }, { id: 'q-m', label: 'Firing mode', sec: 'config', fixed: true }, { id: 'q-gtd', label: 'Gas Train Direction', sec: 'config', fixed: true },
     { id: 'q-mount', label: 'Mounting', sec: 'config', dd: true }, { id: 'q-tube', label: 'Air Tube Length', sec: 'config', fixed: true },
     { id: 'q-ins', label: 'Insertion Depth', sec: 'config' }, { id: 'q-ctlw', label: 'Control', sec: 'config', dd: true },
+    { id: 'q-pump', label: 'Pump type (oil burners)', sec: 'config', dd: true }, { id: 'q-oval', label: 'External valve (oil burners)', sec: 'config', dd: true },
     { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
   ];
   const RFQ_SECS = ['customer', 'application', 'config', 'extra'];

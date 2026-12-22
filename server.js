@@ -35,6 +35,9 @@ const quoteTerms = () => String(getSettings().quoteTerms || '');
 const priceLevels = () => { const l = getSettings().priceLevels; return Array.isArray(l) ? l.filter(x => x && x.id && x.name && typeof x.pct === 'number') : []; };
 const addDays = (n, d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 const followUpDays = () => { const d = getSettings().followUpDays; return Number.isInteger(d) && d >= 0 && d <= 90 ? d : 7; }; // 0 = off
+// pump types offered on oil burners' RFQs and price tables (Settings)
+const pumpTypes = () => { const l = getSettings().pumpTypes; return Array.isArray(l) && l.length ? l : Pricing.PUMPS; };
+Pricing.usePumps(pumpTypes);
 const stepDownWarn = () => getSettings().stepDownWarn !== false; // default on
 const LOST_REASONS = ['Price', 'Lead time', 'Went with a competitor', 'Job cancelled / on hold', 'Technical fit', 'No response', 'Other'];
 
@@ -580,7 +583,7 @@ function quoteSheet(r, q) {
   const f = r.fields || {}, brand = r.burner.brand, logo = /wayne/i.test(brand) ? 'wayne' : 'beckett', by = users.find(u => u.name === q.by) || {};
   const L = q.lines, items = L ? L.items : [{ kind: 'config', name: `${brand} ${r.burner.name} burner, as specified on RFQ ${r.no}`, price: q.value }];
   const total = q.value != null ? q.value : L ? L.total : null, diff = L && q.value != null && Math.abs(L.total - q.value) >= 0.01;
-  const spec = [f['q-v'], f['q-m'], f['q-gtd'] && 'Gas train ' + String(f['q-gtd']).replace(/\s*\(std\)\s*$/, '').toLowerCase(), f['q-tube'] && 'Air tube ' + f['q-tube'], f['q-ctlw'] || f['q-ctl']].filter(Boolean).map(x => String(x).replace(/\s*\(std\)\s*$/, ''));
+  const spec = [f['q-v'], f['q-m'], f['q-gtd'] && 'Gas train ' + String(f['q-gtd']).replace(/\s*\(std\)\s*$/, '').toLowerCase(), f['q-tube'] && 'Air tube ' + f['q-tube'], f['q-ctlw'] || f['q-ctl'], f['q-pump'] && 'Pump: ' + f['q-pump'], f['q-oval']].filter(Boolean).map(x => String(x).replace(/\s*\(std\)\s*$/, ''));
   const terms = quoteTerms();
   return `<!doctype html><html><head><meta charset="utf-8"><title>Quote ${e(q.no || r.no)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -737,7 +740,7 @@ async function api(req, res, url) {
 
   const me = readSession(req);
   const act = (t, h) => { if (me) req.act = { by: me.name, t, h }; }; // recorded in the activity log once the change succeeds
-  const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), lostReasons: LOST_REASONS, quoteDays: quoteDays() });
+  const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), pumpTypes: pumpTypes(), lostReasons: LOST_REASONS, quoteDays: quoteDays() });
   if (p === '/api/me') return me ? send(res, 200, meInfo(me)) : send(res, 401, { error: 'Not signed in', setup: users.length > 0 });
   if (!me) return send(res, 401, { error: 'Not signed in' });
 
@@ -790,7 +793,7 @@ async function api(req, res, url) {
       ['Follow-up due', 13], ['Days idle', 9, 'number'], ['Emailed on', 11, 'date'], ['Emailed to', 28],
       ['Company', 28], ['Contact', 20], ['Phone', 15], ['Email', 26], ['Project / job', 28], ['Site address', 34], ['Quantity', 9], ['Required by', 13], ['Customer ref / PO', 16],
       ['Burner brand', 12], ['Burner model', 16], ['Fuel', 6], ['Appliance make / model', 24], ['Appliance type', 20], ['Required input', 20], ['Fuel type', 18], ['Power on site', 18],
-      ['Voltage', 16], ['Firing mode', 12], ['Gas train direction', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Controls / panel', 20], ['Other options', 20], ['Burner-specific boxes', 30], ['Notes', 40],
+      ['Voltage', 16], ['Firing mode', 12], ['Gas train direction', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Pump type', 18], ['External valve', 18], ['Controls / panel', 20], ['Other options', 20], ['Burner-specific boxes', 30], ['Notes', 40],
       ['Quote #', 14], ['Quoted by', 18], ['Quoted on', 11, 'date'], ['Comments', 10, 'number'],
     ].map(([header, width, type]) => ({ header, width, type }));
     const rows = all.map(r => { const s = rfqSummary(r), last = (r.sends || []).slice(-1)[0];
@@ -799,7 +802,7 @@ async function api(req, res, url) {
         s.followUp ? 'Yes' : '', st === 'sent' || st === 'quoted' ? s.idleDays : '', last ? last.at : '', last ? last.to.join(', ') : '',
         F_(r, 'q-co'), F_(r, 'q-ct'), F_(r, 'q-ph'), F_(r, 'q-em'), F_(r, 'q-job'), F_(r, 'q-addr'), F_(r, 'q-qty'), F_(r, 'q-need'), F_(r, 'q-po'),
         r.burner.brand, r.burner.name, r.burner.fuel, F_(r, 'q-app'), F_(r, 'q-type'), F_(r, 'q-rate'), F_(r, 'q-fuel'), F_(r, 'q-pwr'),
-        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-gtd'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-ctl'), F_(r, 'q-opt'), extraBoxes(r), F_(r, 'q-notes'),
+        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-gtd'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-pump'), F_(r, 'q-oval'), F_(r, 'q-ctl'), F_(r, 'q-opt'), extraBoxes(r), F_(r, 'q-notes'),
         r.quote ? r.quote.no || '' : '', r.quote ? r.quote.byFull || r.quote.by : '', r.quote ? r.quote.at : '', (r.comments || []).length]; });
     const name = `RFQs-${new Date().toISOString().slice(0, 10)}.xlsx`;
     return send(res, 200, XLSX.build({ sheet: 'RFQs', cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1372,7 +1375,7 @@ async function api(req, res, url) {
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true, shared });
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
-  if (p === '/api/pricing' && m === 'GET') { const pf = readPF(); return send(res, 200, { now: pf.now, next: pf.next, today: dayStr(new Date()), cats: getCats(pf) }); }
+  if (p === '/api/pricing' && m === 'GET') { const pf = readPF(); return send(res, 200, { now: pf.now, next: pf.next, today: dayStr(new Date()), cats: getCats(pf), pumps: pumpTypes() }); }
   if (p === '/api/pricing/fields' && m === 'GET') return send(res, 200, { fields: Pricing.RULE_FIELDS, ops: Pricing.OPS });
   const whichList = v => v === 'next' ? 'next' : 'now';
   if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, list, configs, adders, base? } (base = what the editor loaded, to catch someone else's save)
@@ -1469,10 +1472,10 @@ async function api(req, res, url) {
     const LBL = Pricing.LABELS, rows = [];
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
-      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.price ?? '', c.note || '', '', c.id]);
-      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', a.price, a.note || '', a.cat || '', a.id]);
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), LBL.pump(c.pump), LBL.xv(c.xv), c.price ?? '', c.note || '', '', c.id]);
+      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', '', '', a.price, a.note || '', a.cat || '', a.id]);
     }
-    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
+    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Pump type', 'Settings (configurations only; blank = any)'], ['External valve', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
       .map(([header, group]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? ['Configuration', 'Cost adder'] : undefined, width: { Name: 34, Note: 30, Brand: 10, Burner: 14, Power: 16 }[header] || 13 }));
     const d = dayStr(new Date());
     return send(res, 200, XLSX.buildGrid({ sheet: 'Prices', title: `Burner prices${which === 'next' ? ' from ' + pf.next.effective : ''} ${d}`, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1704,7 +1707,7 @@ async function api(req, res, url) {
   if (p === '/api/settings') {
     if (me.role !== 'admin') return send(res, 403, { error: 'Admins only' });
     const info = () => { const c = Mail.config(), s = getSettings(); return { rfqTo: s.rfqTo || '', envRfqTo: RFQ_TO_ENV, effective: rfqTo(),
-      mail: Mail.configured(), smtpHost: c.host, smtpFrom: c.from, followUpDays: followUpDays(), stepDownWarn: stepDownWarn(),
+      mail: Mail.configured(), smtpHost: c.host, smtpFrom: c.from, followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), pumpTypes: pumpTypes(),
       quoteDays: quoteDays(), quoteTerms: quoteTerms(), priceLevels: priceLevels(),
       lastBackup: s.lastBackup || null, backups: listBackups().slice(0, 5), backupKeep: BACKUP_KEEP, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }; };
     if (m === 'GET') return send(res, 200, info());
@@ -1721,6 +1724,7 @@ async function api(req, res, url) {
         if (!Number.isInteger(d) || d < 0 || d > 90) return send(res, 422, { error: 'Follow-up days must be a whole number from 0 (off) to 90' });
         s.followUpDays = d;
       }
+      if (b.pumpTypes !== undefined) { const seen = new Set(); s.pumpTypes = (Array.isArray(b.pumpTypes) ? b.pumpTypes : []).map(x => String(x ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 40); }
       if (b.stepDownWarn !== undefined) s.stepDownWarn = b.stepDownWarn === true;
       if (b.quoteDays !== undefined) { const d = Number(b.quoteDays); if (!Number.isInteger(d) || d < 0 || d > 365) return send(res, 422, { error: 'Quotes good for: a whole number of days from 0 (no expiry) to 365' }); s.quoteDays = d; }
       if (b.quoteTerms !== undefined) s.quoteTerms = String(b.quoteTerms || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 3000);
