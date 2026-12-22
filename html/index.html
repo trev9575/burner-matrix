@@ -109,7 +109,7 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .psub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
 .pcfg{display:flex;justify-content:space-between;gap:10px;align-items:baseline;width:100%;text-align:left;border:1px solid var(--rule,#ddd);background:#fff;border-radius:5px;padding:7px 9px;font:500 13px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;cursor:pointer;color:inherit}
 .pcfg b{white-space:nowrap}.pcfg.on{border-color:#1f5fbf;background:#f2f7fd;box-shadow:inset 3px 0 0 #1f5fbf}.pcfg .u{font-size:11.5px}
-.padd{width:100%;margin-top:4px;min-height:32px;font:500 12.5px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;padding:4px 6px;border:1px dashed #9bb8e0;border-radius:5px;background:#f8fbff;color:#1f5fbf;cursor:pointer}.pcat{font-size:12px;font-weight:700;color:var(--mute);margin:6px 0 1px}.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
+.padd{width:100%;margin-top:4px;min-height:32px;font:500 12.5px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;padding:4px 6px;border:1px dashed #9bb8e0;border-radius:5px;background:#f8fbff;color:#1f5fbf;cursor:pointer}.pwarn{margin:6px 0;font-size:13px;color:#7a4a00;background:#fff4cc;border-radius:4px;padding:6px 8px}.pcat{font-size:12px;font-weight:700;color:var(--mute);margin:6px 0 1px}.padr{display:flex;justify-content:space-between;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}.padr input{margin:0 4px 0 0;vertical-align:-2px}.padr b{white-space:nowrap}
 .qexp{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;border-radius:3px;padding:1px 6px}.qexp.soon{background:#fff3d6;color:#8a5a00}.qexp.out{background:#f6e3e5;color:#a1122a}
 .qexpt{color:#a1122a;font-weight:600}
 .qlines{width:100%;border-collapse:collapse;margin:8px 0 2px;font-size:13px}.qlines td{padding:3px 0;border-bottom:1px solid var(--rule,#e6e9ec)}.qlines td+td{text-align:right;white-space:nowrap;padding-left:12px}.qlines tr.ad td:first-child{padding-left:12px;color:var(--mute)}.qlines tr.ds td{color:var(--mute)}
@@ -1973,6 +1973,9 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   if(seq!==PSEQ)return; // a newer update is on its way
   const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>a.price!=null&&(PST.man.has(a.id)?PST.man.get(a.id):!!a.auto);
   for(const id of [...PST.man.keys()])if(!ads.some(a=>a.id===id))PST.man.delete(id);
+  // the burner's standard gas train goes on by itself, unless another train is on: a burner takes one
+  const std=ads.find(a=>a.std),nm=a=>a.name+(a.std?' (std)':'');PST.gt=ads.filter(a=>a.gt).map(a=>({id:a.id,name:nm(a),rule:!!a.auto}));
+  if(std&&!std.auto&&!ads.some(a=>a.gt&&a!==std&&on(a))){std.auto=true;std.sd=true}
   // the configuration priced: one picked by hand (while it still fits), else the exact match
   const all=[...(r.match?[r.match]:[]),...(r.alts||[]),...(r.candidates||[])],byId=id=>all.find(c=>c.id===id);
   if(PST.pick&&!byId(PST.pick))PST.pick='';
@@ -1981,18 +1984,18 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   // customer price level: the customer's own (Admin → Settings / the customer), or one picked here
   const lvs=r.levels||[],lvId=PST.level!==null?PST.level:r.level||'',lv=lvs.find(l=>l.id===lvId)||null,disc=lv&&sub!=null?Math.round(sub*lv.pct)/100:0;
   const total=sub!=null?r2(sub-disc):null;PST.total=total;
-  PST.lines=base&&base.price!=null?{items:[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:base.price},...ads.filter(on).map(a=>({kind:'adder',name:a.name,price:a.price}))],...(lv&&lv.pct?{level:lv.name,pct:lv.pct}:{})}:null;
+  PST.lines=base&&base.price!=null?{items:[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:base.price},...ads.filter(on).map(a=>({kind:'adder',name:nm(a),price:a.price}))],...(lv&&lv.pct?{level:lv.name,pct:lv.pct}:{})}:null;
   const opt=c=>`<button type="button" class="pcfg${base&&c.id===base.id?' on':''}" data-pick="${esc(c.id)}" title="Price this RFQ with this configuration"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><b>${c.price!=null?money(c.price):'no price'}</b></button>`;
   let cfg,listed=0;
   if(!r.total)cfg='<p class="u">No price list for this burner yet. Add one in Admin → Pricing.</p>';
   else{const seen=new Set(),list=[r.match,...(r.alts||[]),...(r.match?[]:r.candidates||[])].filter(c=>c&&!seen.has(c.id)&&seen.add(c.id));
     listed=list.length;cfg=list.length?`<div class="psub">${r.match&&!(r.alts&&r.alts.length)?'Matching configuration':r.match?'Matches, but could also be':r.tie?'More than one configuration fits, pick one':'No exact match, closest configurations'}</div>${list.map(opt).join('')}`
       :'<p class="u">None of this burner’s priced configurations fits what’s on this RFQ.</p>'}
-  const tag=a=>a.auto?`<span class="qauto" title="${esc((PST.man.has(a.id)&&!PST.man.get(a.id)?'Its rule matches, but it was unticked by hand. ':'')+'Rule: '+(a.why||''))}">${PST.man.has(a.id)&&!PST.man.get(a.id)?'auto · off':'auto'}</span>`:'';
+  const tag=a=>a.auto?`<span class="qauto" title="${esc(a.sd?'This burner’s standard gas train. Untick it, or pick another train, to leave it off.':(PST.man.has(a.id)&&!PST.man.get(a.id)?'Its rule matches, but it was unticked by hand. ':'')+'Rule: '+(a.why||''))}">${PST.man.has(a.id)&&!PST.man.get(a.id)?'auto · off':'auto'}</span>`:'';
   // only the adders that are on (by rule or by hand) are listed; the rest wait in a dropdown
   const onA=ads.filter(on),offA=ads.filter(a=>!on(a));
-  const anyCat=ads.some(a=>a.cat),grp=l=>{const m=new Map();for(const a of l){const k=a.cat||'';if(!m.has(k))m.set(k,[]);m.get(k).push(a)}return[...m]},one=a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`,opA=a=>a.price==null?`<option disabled>${esc(a.name)}${a.std?', standard':''} (no price yet)</option>`:`<option value="${esc(a.id)}">${esc(a.name)}${a.std?', standard':''} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?' – rule matches, off by hand':''}</option>`;
-  const adH=ads.length?`<div class="psub">Cost adders</div>${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}
+  const anyCat=ads.some(a=>a.cat),grp=l=>{const m=new Map();for(const a of l){const k=a.cat||'';if(!m.has(k))m.set(k,[]);m.get(k).push(a)}return[...m]},one=a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(nm(a))}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`,opA=a=>a.price==null?`<option disabled>${esc(nm(a))} (no price yet)</option>`:`<option value="${esc(a.id)}">${esc(nm(a))} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?(a.sd?' – off by hand':' – rule matches, off by hand'):''}</option>`;
+  const adH=ads.length?`<div class="psub">Cost adders</div>${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}${std&&std.price==null?`<p class="pwarn">${esc(nm(std))} has no price yet, so it isn’t in the total. Set it in Admin → Pricing.</p>`:''}
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${grp(offA).map(([c,l])=>anyCat?`<optgroup label="${esc(c||'Other')}">${l.map(opA).join('')}</optgroup>`:l.map(opA).join('')).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
   box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
@@ -2008,7 +2011,9 @@ let PTM=0;$('sheet').addEventListener('input',e=>{if(/^q-/.test(e.target.id||'')
 $('pbox').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){PST.pick=p.dataset.pick;pricePanel();return}
   if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);e.target.remove();toast('Price put in the quote')}}});
 $('pbox').addEventListener('change',e=>{if(e.target.dataset.plvl!==undefined){PST.level=e.target.value;pricePanel();return}
-  if(e.target.dataset.padd!==undefined){const id=e.target.value;if(!id)return;const a=JSON.parse(e.target.dataset.auto||'{}');PST.man.set(id,true);if(a[id])PST.man.delete(id);pricePanel();return}
+  if(e.target.dataset.padd!==undefined){const id=e.target.value;if(!id)return;const a=JSON.parse(e.target.dataset.auto||'{}');PST.man.set(id,true);if(a[id])PST.man.delete(id);
+    const g=PST.gt||[],me=g.find(x=>x.id===id);if(me)for(const x of g)if(x.id!==id){if(x.rule)PST.man.set(x.id,false);else PST.man.delete(x.id)} /* one gas train: the one just picked */
+    pricePanel();return}
   const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
   if(c.checked===auto)PST.man.delete(c.dataset.pad);else PST.man.set(c.dataset.pad,c.checked);pricePanel()});
 // opening the quote form picks up the current total
