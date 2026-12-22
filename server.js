@@ -461,7 +461,9 @@ const syncCats = pf => { // one spelling per category, and new ones join the lis
 const gtId = code => crypto.createHash('sha1').update('gastrain:' + code).digest('hex').slice(0, 10);
 const gtMem = () => { const m = readJSON(F.gtprices, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
 const syncGT = pf => { let mem = null; const burners = getBurners();
-  for (const all of [pf.now, pf.next && pf.next.prices]) if (all) for (const b of burners) { const e = all[keyOf(b)]; if (e && e.configs.length) try { Pricing.syncNames(b, e); } catch (err) { console.error(`Part numbers for ${b.brand} ${b.name}:`, err.message); } } // part numbers follow the settings
+  for (const all of [pf.now, pf.next && pf.next.prices]) if (all) for (const b of burners) { const k = keyOf(b), e = all[k] || { configs: [], adders: [] };
+    try { Pricing.collapse(b, e); Pricing.syncNames(b, e); Pricing.syncOpts(b, k, e); } catch (err) { console.error(`Prices for ${b.brand} ${b.name}:`, err.message); } // old rows combined, part numbers follow the voltage, options are cost adders
+    if (e.configs.length || e.adders.length || e.off) all[k] = e; }
   for (const all of [pf.now, pf.next && pf.next.prices]) { if (!all) continue;
     const by = new Map(), ids = new Set(); let cat = null; for (const e of Object.values(all)) for (const a of e.adders) { ids.add(a.id); if (a.gt) { if (!by.has(a.gt)) by.set(a.gt, a); if (cat === null) cat = a.cat || ''; } }
     for (const b of burners) { const k = keyOf(b), want = b.fuel === 'gas' && Array.isArray(b.gasTrains) ? b.gasTrains : [], e = all[k]; if (!e && !want.length) continue;
@@ -471,7 +473,7 @@ const syncGT = pf => { let mem = null; const burners = getBurners();
         if (!a) { mem = mem || gtMem(); const m = mem[code]; let id = gtId(code); for (let i = 2; ids.has(id); i++) id = gtId(code + '#' + i); ids.add(id); const ct = m ? m.cat || '' : cat === null ? 'Gas trains' : cat;
           a = { id, name: code, price: m && m.price != null ? m.price : null, note: m && m.note || '', ...(ct ? { cat: ct } : {}), gt: code, ...(m && m.rule ? { rule: m.rule } : {}) }; by.set(code, a); }
         keep.push(JSON.parse(JSON.stringify(a))); }
-      const ne = { ...cur, adders: keep }; if (ne.configs.length || keep.length || ne.cols || ne.pn) all[k] = ne; else delete all[k]; } }
+      const ne = { ...cur, adders: keep }; if (ne.configs.length || keep.length || ne.off || ne.pn) all[k] = ne; else delete all[k]; } }
   return pf; };
 const keepGT = pf => { const mem = gtMem(), was = JSON.stringify(mem); for (const e of Object.values(pf.now)) for (const a of e.adders) if (a.gt) mem[a.gt] = { price: a.price, note: a.note, cat: a.cat || '', ...(a.rule ? { rule: a.rule } : {}) }; if (JSON.stringify(mem) !== was) writeJSON(F.gtprices, mem); };
 let LAST_PHIST = null; // the snapshot the last savePF made, for the activity entry
@@ -663,11 +665,10 @@ function dataCheck() {
       add('Pricing', 'info', 'Gas train with no price', [...np].sort((x, y) => x.localeCompare(y, 'en', { numeric: true })), 'Pricing tab → Cost adders on many burners: type each train’s amount once. Until then it can’t be added to an RFQ.'); }
     add('Pricing', 'warn', 'No prices', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
     add('Pricing', 'warn', 'Configuration without a price', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the price in the Pricing tab.');
-    add('Pricing', 'error', 'Price table column for an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.cols) return [];
-      const ok = new Set(Pricing.colSources(b).map(x => x.f)); return Pricing.cleanCols(b, e.cols).extra.filter(x => !ok.has(x.f)).map(x => `${b.brand} ${b.name}: ${x.f}`); }), 'Open the burner in Admin → Pricing and remove the column (✕ in its heading), or put the box back on its RFQ form.');
+    add('Pricing', 'warn', 'Burner option with no price (on a priced burner)', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.configs.some(c => c.price != null)) return []; const n = e.adders.filter(a => a.opt && a.price == null); return n.length ? [`${nm(b)}: ${n.map(a => a.name).join(', ')}`] : []; }), 'Pricing tab → Cost Adders: type the amount (0 if it’s included), or take the option off that burner with ✕.');
     add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set(((b && b.rfqForm && b.rfqForm.extra) || []).map(x => x.id));
       return e.adders.filter(a => a.rule && a.rule.conds.some(c => /^q-x/.test(c.f) && !ids.has(c.f))).map(a => `${b ? nm(b) : k}: ${a.name}`); }), 'Open the adder’s rule in the Pricing tab and pick another condition; the missing one never matches.');
-    add('Pricing', 'error', 'Prices for a burner that’s no longer in the matrix', Object.keys(pr).filter(k => !byK.has(k)), 'These prices are never used. Re-add the burner, or ignore this.');
+    add('Pricing', 'error', 'Prices for a burner that’s no longer in the matrix', Object.keys(pr).filter(k => !byK.has(k) && (pr[k].configs.length || pr[k].adders.some(a => a.price != null))), 'These prices are never used. Re-add the burner, or ignore this.');
     add('Pricing', 'info', 'Prices not changed in over a year', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.at && e.at < yearAgo).map(([k, e]) => `${nm(byK.get(k))} (last changed ${e.at.slice(0, 10)})`), 'Check them against the current price sheet.');
     if (pf.next) add('Pricing', 'info', `Next price list starts ${pf.next.effective}`, [`${Object.keys(pf.next.prices).length} burners priced${pf.next.note ? ' · ' + pf.next.note : ''}`], 'It takes over by itself on that date. Edit it in the Pricing tab (Next price list).');
   }
@@ -1408,10 +1409,10 @@ async function api(req, res, url) {
     const pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
     const cur = all[k] || { configs: [], adders: [] };
     if (b.base !== undefined && JSON.stringify(cur) !== JSON.stringify(Pricing.entry(b.base || []))) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
-    const cols = Pricing.cleanCols(burner, b.cols === undefined ? cur.cols : b.cols), hasCols = cols.hide.length || cols.extra.length;
-    const pn = Pricing.cleanPN(burner, b.pn === undefined ? cur.pn : b.pn), out = Pricing.clean(burner, b.configs, cols, pn); if (out.error) return send(res, 422, { error: out.error });
+    const pn = Pricing.cleanPN(burner, b.pn === undefined ? cur.pn : b.pn), out = Pricing.clean(burner, b.configs, pn); if (out.error) return send(res, 422, { error: out.error });
     const ad = Pricing.cleanAdders(b.adders === undefined ? cur.adders : b.adders); if (ad.error) return send(res, 422, { error: ad.error });
-    if (out.list.length || ad.list.length || hasCols || pn) all[k] = { configs: out.list, adders: ad.list, ...(hasCols ? { cols } : {}), ...(pn ? { pn } : {}), at: new Date().toISOString() }; else delete all[k];
+    const off = Pricing.optsOff(burner, ad.list);
+    if (out.list.length || ad.list.length || off.length || pn) all[k] = { configs: out.list, adders: ad.list, ...(pn ? { pn } : {}), ...(off.length ? { off } : {}), at: new Date().toISOString() }; else delete all[k];
     // shared cost adders: the same adder (same id) on other burners gets this version too
     const shared = []; for (const a of ad.list) { let n = 0;
       for (const [ok, e] of Object.entries(all)) { if (ok === k) continue; const j = e.adders.findIndex(x => x.id === a.id); if (j < 0 || JSON.stringify(e.adders[j]) === JSON.stringify(a)) continue; e.adders[j] = JSON.parse(JSON.stringify(a)); e.at = new Date().toISOString(); n++; }
@@ -1496,11 +1497,11 @@ async function api(req, res, url) {
     const LBL = Pricing.LABELS, rows = [];
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
-      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.pump || '', LBL.xv(c.xv, b), c.price ?? '', c.note || '', '', c.id]);
-      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', '', '', a.price ?? '', a.note || '', a.cat || '', a.id]);
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', '', c.name, LBL.power(c.power), LBL.hz(c.hz), c.price ?? '', c.note || '', '', c.id]);
+      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.gt || a.part || '', a.name, '', '', a.price ?? '', a.note || '', a.cat || '', a.id]);
     }
-    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Pump type', 'Settings (configurations only; blank = any)'], ['External valve', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
-      .map(([header, group]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? ['Configuration', 'Cost adder'] : undefined, width: { Name: 34, Note: 30, Brand: 10, Burner: 14, Power: 16 }[header] || 13 }));
+    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Part number', 'Line'], ['Name', 'Line'], ['Voltage', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
+      .map(([header, group]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? ['Configuration', 'Cost adder'] : undefined, width: { Name: 34, Note: 30, Brand: 10, Burner: 14, Voltage: 18 }[header] || 13 }));
     const d = dayStr(new Date());
     return send(res, 200, XLSX.buildGrid({ sheet: 'Prices', title: `Burner prices${which === 'next' ? ' from ' + pf.next.effective : ''} ${d}`, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       { 'Content-Disposition': `attachment; filename="Burner-prices-${which === 'next' ? 'from-' + pf.next.effective : d}.xlsx"` });
@@ -1516,8 +1517,8 @@ async function api(req, res, url) {
     return send(res, 200, { changes: plan.changes, errors: plan.errors, applied: !!b.apply, all: b.apply ? all : undefined });
   }
   if (p === '/api/pricing/adders/template.xlsx' && m === 'GET') { // a blank sheet for cost adders, in the layout the importer reads
-    const cols = [['Cost adder', 34, 'text'], ['Amount', 12, 'money'], ['Category', 20, 'text'], ['Note', 40, 'text']].map(([header, width, type]) => ({ header, group: 'Cost adders', type, width }));
-    return send(res, 200, XLSX.buildGrid({ sheet: 'Cost adders', title: 'Cost adders: one per row, name and amount (use a minus amount for a deduct, e.g. -35)', cols, rows: [] }),
+    const cols = [['Part number', 18, 'text'], ['Description', 34, 'text'], ['Amount', 12, 'money'], ['Category', 20, 'text'], ['Note', 40, 'text']].map(([header, width, type]) => ({ header, group: 'Cost adders', type, width }));
+    return send(res, 200, XLSX.buildGrid({ sheet: 'Cost adders', title: 'Cost adders: one per row, description and amount (use a minus amount for a deduct, e.g. -35)', cols, rows: [] }),
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', { 'Content-Disposition': 'attachment; filename="Cost-adders-template.xlsx"' });
   }
   if (p === '/api/pricing/adders/read' && m === 'POST') { // { name, data (base64), burner? } -> the cost adders in the sheet; nothing is saved here
@@ -1526,11 +1527,11 @@ async function api(req, res, url) {
     catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Upload an .xlsx or .csv.' }); }
     const cell = v => String(v ?? '').trim(), money = v => { const t = cell(v).replace(/[$,\s]/g, '').replace(/^[−–]/, '-').replace(/^\((.*)\)$/, '-$1'); if (!t) return null; const n = Number(t); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
     // find the header row: one cell names the adder, another the amount (the template, the price-list download, or a sheet of your own)
-    let hr = -1, cN = 0, cA = 1, cT = -1, cB = -1, cY = -1, cC = -1;
+    let hr = -1, cN = 0, cA = 1, cT = -1, cB = -1, cY = -1, cC = -1, cP = -1;
     for (let r = 0; r < Math.min(grid.length, 12) && hr < 0; r++) {
       const row = (grid[r] || []).map(x => cell(x).toLowerCase()), fi = re => row.findIndex(x => re.test(x));
-      const n = fi(/^(cost adders?|adders?|name|description|item|option)$/), a = fi(/^(amount|price|cost|list price|adder price|\$)$/);
-      if (n >= 0 && a >= 0) { hr = r; cN = n; cA = a; cT = fi(/^(notes?|comments?|details?)$/); cB = fi(/^burner$/); cY = fi(/^type$/); cC = fi(/^(category|categories|group)$/); }
+      const d = fi(/^descriptions?$/), n = d >= 0 ? d : fi(/^(cost adders?|adders?|name|item|option)$/), a = fi(/^(amount|price|cost|list price|adder price|\$)$/);
+      if (n >= 0 && a >= 0) { hr = r; cN = n; cA = a; cT = fi(/^(notes?|comments?|details?)$/); cB = fi(/^burner$/); cY = fi(/^type$/); cC = fi(/^(category|categories|group)$/); cP = fi(/^(part|p\/n|sku|(part|item) ?(numbers?|no\.?|#))$/); }
     }
     const want = String(b.burner || '').trim().toLowerCase(), out = [], errors = [], seen = new Map();
     for (let r = hr + 1; r < grid.length; r++) {
@@ -1539,22 +1540,23 @@ async function api(req, res, url) {
       if (cB >= 0 && want && cell(row[cB]) && cell(row[cB]).toLowerCase() !== want) continue; // a sheet for several burners: just this one
       const at = `Row ${r + 1}`;
       if (hr < 0 && r === 0 && money(raw) !== null && isNaN(money(raw))) continue; // an unlabelled header row
-      if (!name) { errors.push(`${at}: an amount with no cost adder name`); continue; }
+      if (!name) { errors.push(`${at}: an amount with no description`); continue; }
       if (name.length > 80) { errors.push(`${at}: “${name.slice(0, 40)}…” is over 80 characters`); continue; }
-      const price = money(raw); if (price === null || isNaN(price)) { errors.push(`${at}: “${name}” needs an amount (a number; minus for a deduct)`); continue; }
+      const price = money(raw); if (price === null && cY >= 0) continue; // the price-list sheet: an option or gas train still waiting for its price
+      if (price === null || isNaN(price)) { errors.push(`${at}: “${name}” needs an amount (a number; minus for a deduct)`); continue; }
       const k = name.toLowerCase(); if (seen.has(k)) { errors.push(`${at}: “${name}” is also on row ${seen.get(k)}`); continue; } seen.set(k, r + 1);
-      out.push({ name, price, note: cT >= 0 ? cell(row[cT]).slice(0, 300) : undefined, cat: cC >= 0 ? Pricing.cleanCat(cell(row[cC])) : undefined });
+      out.push({ part: cP >= 0 ? cell(row[cP]).slice(0, 40) : undefined, name, price, note: cT >= 0 ? cell(row[cT]).slice(0, 300) : undefined, cat: cC >= 0 ? Pricing.cleanCat(cell(row[cC])) : undefined });
       if (out.length > 500) return send(res, 422, { error: 'That’s over 500 cost adders: split the sheet up' });
     }
     if (!out.length && !errors.length && cY >= 0) return send(res, 422, { error: `That sheet has no cost adders${want && cB >= 0 ? ' for ' + String(b.burner).slice(0, 40) : ''}.` });
-    if (!out.length && !errors.length) return send(res, 422, { error: 'No cost adders found. Put the names in a “Cost adder” column and the amounts in an “Amount” column (download the template to see).' });
+    if (!out.length && !errors.length) return send(res, 422, { error: 'No cost adders found. Put the descriptions in a “Description” column and the amounts in an “Amount” column (download the template to see).' });
     return send(res, 200, { rows: out, errors, hasNote: cT >= 0 });
   }
   if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
     const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] }, r0 = null;
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
-    const r = Pricing.match(e.configs, b.sel, bu, fields, e.cols, e.pn);
+    const r = Pricing.match(e.configs, b.sel, bu, e.pn);
     // each adder says whether its rule puts it on this RFQ automatically
     const cs = getCats(readPF()).map(c => c.toLowerCase()), ci = a => a.cat ? cs.indexOf(a.cat.toLowerCase()) : 1e6; // listed by category, in the admin's order
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
@@ -1912,7 +1914,14 @@ function migratePumps() {
   if (n) savePF(pf, 'system', 'Pump types changed to the coded names');
   s.pumpV = 2; writeJSON(F.settings, s);
 }
+// once: options stop being part of a configuration and become cost adders. The prices as they were stay in pricing-before-cost-adders.json
+function migrateOptions() {
+  const raw = readPF(true), old = [raw.now, raw.next && raw.next.prices].some(m => m && Object.values(m).some(e => e.configs.some(Pricing.hasOld))); if (!old) return;
+  const keep = path.join(DATA, 'pricing-before-cost-adders.json'); if (!fs.existsSync(keep)) fs.copyFileSync(F.pricing, keep);
+  const t = 'Configurations are now model, voltage and phase; control, pump, valve, air tube and firing mode became cost adders'; savePF(readPF(), 'system', t); logAct('system', t, LAST_PHIST);
+}
 try { migratePumps(); } catch (e) { console.error('Pump type update failed:', e.message); }
+try { migrateOptions(); } catch (e) { console.error('Combining old prices failed:', e.message); }
 
 server.listen(PORT, () => {
   console.log(`Burner matrix on port ${PORT}, data in ${DATA}`);

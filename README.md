@@ -259,27 +259,25 @@ burners" shows under its label): edit or rename it on any of those burners and s
 Untick a burner in ⇉ to take the box off it; ✕ removes it from the burner you're editing only. In Pricing, the box shows by its label
 (e.g. *Panel*) on every burner that has it.
 
-**Pricing (admins only).** Admin → Pricing lists every burner. Each burner can have any number of *configurations*: a mix of its own
-settings (power, 50/60 Hz, firing mode, UL class, with/without control, air tube 9" or less / over 9"; *Any* = doesn't affect the price)
-with a flat price and an optional note. Below them, *cost adders* are extras (or deducts, as a minus amount) put on top of whichever
-configuration is picked.
-Add them one at a time, with *Add every combination* (one row per power / frequency / mode / UL class mix the burner offers), by
-duplicating a row, or by copying another burner's list. Blank names are filled in from the settings. When an admin adds a quote to
-an RFQ, the RFQ's voltage, firing mode, control (the new *Control* dropdown, or else the Controls / Panel text) and air tube length,
-plus the UL class and 50 Hz ticked on the matrix, are matched to the most specific configuration that fits, and its price is filled
-in (with any other configurations that might apply listed next to it). The burner's cost adders show as tick boxes that add to the price.
+**Pricing (admins only).** Admin → Pricing has two pages for each burner, *Configurations* and *Cost Adders*. A *configuration* is the
+burner's model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where the burner comes in both, with a flat price and an optional note.
+*Cost adders* are everything else, put on top of that price (or taken off, as a minus amount). The burner's own options are listed there
+by themselves: with control, each pump type, external or gas valve, air tube over 9", each firing mode and UL class where there is more
+than one. Each goes on a quote when the RFQ picks it. Leave an option blank until it has a price (it isn't in the total, and the RFQ says
+so); enter 0 if it's included; ✕ takes it off that burner and *Put back* returns it. An option is priced per burner; *Copy cost adders
+from another burner* fills in the blanks. When an admin adds a quote to an RFQ, its voltage picks the configuration (*Any* covers voltages
+without their own row).
+Each cost adder has a *Part Number* (typed in by hand; a gas train's is its own) and a *Description*. With a part number, the quote line
+reads “PART – Description”. Both are in the Excel sheets.
+Prices from before this change were combined into one row per voltage the first time the new version started. The price was kept where the
+old rows agreed or one had no options set; where they disagreed it was left blank. The old rows and prices are in each row's note, and the
+whole old file is `pricing-before-cost-adders.json` in the data folder.
 Each cost adder can have a *rule* (Put on → click it): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
 *Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 208-240 VAC 1P, 208-240 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
 quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
 Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ boxes*): a dropdown's choice, a number, text,
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
 Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
-
-*Columns per burner.* In a burner's configuration table, ✕ in a column heading takes that setting off the burner (its rows then
-match any value), and **+ Column** adds another setting the price depends on: an RFQ dropdown (Appliance type, Fuel, Oil supply,
-Venting, Mounting) or one of the burner's own RFQ dropdowns or option tables (matched on the part picked), or puts a removed column
-back. Each row picks a value or *Any*, and quotes are matched on it like the other settings. Saved with *Save pricing*. Values in added
-columns aren't in the Excel sheet; uploading a sheet keeps them as they are.
 
 *Updating prices.* The bar across the top of the Pricing tab has:
 - **Download Excel / Upload Excel.** Download every price as a sheet (one row per configuration or cost adder; leave its *ID* column as is), change prices, notes or settings in Excel, and upload it. You see every change (was → now, %) and any rows with problems
@@ -340,9 +338,9 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Minimizing categories.** The arrow in a category heading folds it away in the cost adder tables; the choice is remembered in the browser.
 
-**Pump type and external valve (oil burners).** Both are price settings (setup questions, table columns, adder rules, Excel columns) and boxes on oil burner RFQs, so the right price row is picked. The pump types are 1 (single-stage), C (CleanCut), 2 (two-stage), 3 (two-stage with solenoid) and 4 (two-step); Excel imports accept the code alone. The list can be changed in Settings; a burner can have its own list through its RFQ form.
+**Pump type and external valve (oil burners).** Both are boxes on oil burner RFQs and cost adders in Pricing. The pump types are 1 (single-stage), C (CleanCut), 2 (two-stage), 3 (two-stage with solenoid) and 4 (two-step). The list can be changed in Settings; a burner can have its own list through its RFQ form. CG4/RG4 have a gas valve choice instead.
 
-**Part numbers.** Configuration names build themselves from the settings, following the Part Number Legend: oil `MODEL-VOLTAGE-CONTROL-PUMP-VALVE` (AFG-120S-C-1-N), gas `MODEL-VOLTAGE-CONTROL-FIRING RATE` (CG25-208T-C-MOD), plus a gas valve on CG4/RG4 (CG4-120S-C-ON-V). `*` = a setting left on Any (filled in from the RFQ's choices when it is matched), `?` = no code in the legend. UL class and air tube aren't in the legend, so they follow the number in words. The model code, and whether 208–240 VAC 1Φ is coded 208S or 240S, can be changed per burner above its price table; burners without a code are described in words. A name typed by hand is kept. The codes are in `html/schema.js` (`PN_MODELS`, `PN_VOLT`, `PN_MODE`).
+**Part numbers.** Configuration names build themselves as MODEL-VOLTAGE from the Part Number Legend (AFG-120S, CG25-208T). `*` = any voltage (filled in from the RFQ), `?` = no code in the legend. The model code, and whether 208–240 VAC 1Φ is coded 208S or 240S, can be changed per burner above its price table; burners without a code are named by their voltage. A name typed by hand is kept. The codes are in `html/schema.js` (`PN_MODELS`, `PN_VOLT`).
 
 **Suggested cross-references.** The Cross-reference tab lists Carlin, Riello and Power Flame burners that aren't in the list yet, each with our closest match by fuel, firing rate and firing mode, what differs, and a link to the published rating. Approve adds it (with their rate and mode as the note), Edit first opens it in the form, Dismiss hides it (filter: Dismissed, to bring one back). Matches are worked out live from the burner list, skipping discontinued and DC burners. The ratings are in `lib/competitors.js`; premix, combination gas/oil and DC models are left out on purpose. Air tube, head, mounting and chamber size are not checked.
 
@@ -350,7 +348,7 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Motor horsepower.** Each burner can have a motor HP (`motorHp`), entered in the burner editor or the bulk-edit table's *Size & motor* group, as written on the spec sheet: a decimal or a fraction (1/7, 1/3, 1.5, 1 1/2; "1/3 HP" and "1-1/2" are tidied up). It shows in the matrix's *Motor (HP)* column, right of L × W × H, and on the RFQ's burner details. Blank shows as –.
 
-**Cost adders from Excel.** On a burner's Pricing page, *Import from Excel* (next to + Add cost adder) reads an .xlsx or .csv with a cost adder name column (Cost adder / Name / Description / Item) and an amount column (Amount / Price / Cost), plus an optional Note column. It previews new, updated and unchanged adders and any rows it skipped (with the reason); untick any you don't want. Matching is by name, ignoring case; adders not in the sheet are left alone. The imported adders then save with *Save pricing*. The dialog has a blank template, and the full price-list download works too (it picks out that burner's cost adder rows).
+**Cost adders from Excel.** On a burner's Pricing page, *Import from Excel* (next to + Add cost adder) reads an .xlsx or .csv with a description column (Description / Cost adder / Name / Item) and an amount column (Amount / Price / Cost), plus an optional Note column. It previews new, updated and unchanged adders and any rows it skipped (with the reason); untick any you don't want. Matching is by name, ignoring case; adders not in the sheet are left alone. The imported adders then save with *Save pricing*. The dialog has a blank template, and the full price-list download works too (it picks out that burner's cost adder rows).
 
 **Gas trains (admin).** The Gas trains tab lists the gas train part numbers (pre-loaded with HGT04 … HGT81, always sorted A–Z with numbers in number order), each with optional specs: high gas pressure limit (psi), pipe size (in), voltage, the firing modes and approvals it suits. A "Gas trains by burner" list at the top shows each gas burner's standard and other trains (live, before saving). Below it, one column per gas burner: tick the trains each burner takes, and click ☆ to set the burner's standard train (★). The same ticks and a Standard gas train dropdown are in each gas burner's editor. Mappings are stored on the burner (`gasTrains`, `gasTrainStd`), so they follow renames and Undo; renaming a part number updates every burner, removing one takes it off them. The list itself is in `gastrains.json` in the data folder.
 
