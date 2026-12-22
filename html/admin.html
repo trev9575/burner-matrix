@@ -116,7 +116,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;font-size:13.5px;mar
 .prt tr.ch td{background:#fff6c7}.prt input.nop{background:#fdecec}.prt input.pbad{border-color:#b3141f;outline:1px solid #b3141f}
 .prt input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;margin:2px}#t-xref a.btn,#xid a.btn,#aid a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 @media(max-width:860px){.psv{position:static !important}}@media(max-width:700px){#xlist td:last-child{white-space:normal !important}#xlist td:last-child .btn{margin:0 0 4px}#xlist tr.xedr .xform{width:calc(100vw - 72px);position:sticky;left:0}}
-.prt td.ac button[data-ashare]{font-size:12.5px;text-decoration:underline;text-underline-offset:2px}.pamg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}.pamc{display:grid;gap:8px;align-content:start;min-width:0}.pamc h3{margin:0;font-size:15px}.paml{height:44vh;overflow:auto;border:1px solid var(--rule);border-radius:4px}
+.prt td.ac button[data-ashare]{font-size:12.5px;text-decoration:underline;text-underline-offset:2px}.prt tr.acat td{background:#eef0f2;font-weight:700;padding:6px 8px}.prt td.ct{width:140px}.prt td.ct select{min-width:120px}.pcdl{display:grid;gap:8px;max-height:52vh;overflow:auto;padding:3px}.pcr{display:flex;gap:6px;align-items:center}.pcr input{flex:1;min-width:0}.pcr .u{white-space:nowrap;min-width:62px}.pcr .btn{min-height:36px;padding:4px 10px}@media(max-width:560px){.pcr{flex-wrap:wrap}.pcr input{flex:1 0 100%}}
+.paml>label.pamh{background:#eef0f2;position:sticky;top:0;z-index:1}.pama.ch{background:#fff6c7}.pamct{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600}.pamct select{width:auto;max-width:60%;min-height:36px}.pamg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}.pamc{display:grid;gap:8px;align-content:start;min-width:0}.pamc h3{margin:0;font-size:15px}.paml{height:44vh;overflow:auto;border:1px solid var(--rule);border-radius:4px}
 .paml>label,.pama{padding:7px 10px;border-bottom:1px solid var(--rule)}.paml>label{display:flex;align-items:flex-start}.paml>label.ch{background:#fff6c7}.pama{display:flex;gap:10px;align-items:center;justify-content:space-between}.pama label{min-width:0;align-items:flex-start}.pama .u{display:block;font-size:12.5px}
 #pam .money{display:flex;align-items:center;gap:3px;flex:none}#pam .money i{font-style:normal;color:var(--mute);font-weight:700}#pam .money input{width:88px;min-height:34px;padding:3px 6px}#pam input.pbad{border-color:#b3141f}.pamn{display:flex;gap:8px;align-items:center}.pamn>input{flex:1;min-width:0}@media(max-width:760px){.pamg{grid-template-columns:minmax(0,1fr)}.paml{height:auto;max-height:34vh}}
 .psv{position:sticky;top:0;z-index:3;background:var(--panel);padding:8px 0;margin:-8px 0;border-bottom:1px solid var(--rule)}
@@ -628,6 +629,7 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
           <label class="f"><span>Burners</span><select id="pbwho"><option value="shown">The burners in the list (search and brand filter)</option><option value="one">Only the burner that’s open</option><option value="all">Every burner with prices</option></select></label>
           <label class="f"><span>Fuel</span><select id="pbfuel"><option value="">Oil and gas</option><option value="oil">Oil only</option><option value="gas">Gas only</option></select></label>
           <label class="f"><span>Change</span><select id="pbwhat"><option value="configs">Configuration prices</option><option value="adders">Cost adders</option><option value="both">Both</option></select></label>
+          <label class="f" id="pbcatw" hidden><span>Cost adder category</span><select id="pbcat"></select></label>
           <label class="f"><span>By</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input type="text" id="pbval" inputmode="decimal" placeholder="e.g. 4.5 or -3" style="min-width:0"><select id="pbmode" style="width:64px;flex:none"><option value="pct">%</option><option value="amt">$</option></select></span></label>
           <label class="f"><span>Round to</span><select id="pbrnd"><option value="0">The cent</option><option value="1">$1</option><option value="5">$5</option><option value="10">$10</option><option value="25">$25</option><option value="50">$50</option><option value="100">$100</option></select></label>
         </div>
@@ -646,6 +648,11 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pidcancel">Cancel</button><button type="button" class="btn pri" id="pidgo" disabled>Apply changes</button></div>
       </div>
     </dialog>
+    <dialog id="pcd" class="otd" style="max-width:620px" aria-labelledby="pcdt"><div style="display:grid;gap:12px"><div><h2 id="pcdt" style="margin:0 0 4px">Cost adder categories</h2><p class="u" style="margin:0">Cost adders are grouped in this order. Renaming a category renames it on every adder in it. Removing one keeps its adders, without a category.</p></div>
+      <div id="pcdl" class="pcdl"></div><div><button type="button" class="btn" id="pcda">+ Add category</button></div><div id="pcde" class="msg err" hidden></div>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pcdx">Cancel</button><button type="button" class="btn pri" id="pcdg">Save categories</button></div></div></dialog>
+    <dialog id="pcn" class="otd" style="max-width:420px" aria-labelledby="pcnt"><form id="pcnf" style="display:grid;gap:12px"><h2 id="pcnt" style="margin:0;font-size:18px">New category</h2><label class="f">Name<input type="text" id="pcnn" maxlength="40" placeholder="e.g. Panel" autocomplete="off"></label><div id="pcne" class="msg err" hidden></div>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="pcnx">Cancel</button><button type="submit" class="btn pri">Create category</button></div></form></dialog>
     <dialog id="pask" class="otd" style="max-width:440px" aria-labelledby="paskt"><div style="display:grid;gap:16px"><h2 id="paskt" style="margin:0;font-size:18px"></h2>
       <div class="row" style="gap:8px"><button type="button" class="btn pri" id="pasky">Save</button><button type="button" class="btn" id="paskn">Don’t save</button><button type="button" class="btn" id="paskc">Keep editing</button></div></div></dialog>
     <dialog id="xid" class="otd" style="max-width:980px" aria-labelledby="xidt">
@@ -688,8 +695,10 @@ html.dark .util img,html.dark .brand img,html.dark .top img,html.dark footer.ban
         <div><h2 style="margin:0 0 4px" id="pamt">Cost adders on many burners</h2><p class="u" style="margin:0">Tick the cost adders on the left, then the burners that should have them. An adder is shared: change its amount here and it changes on every burner that has it.</p></div>
         <div class="pamg">
           <div class="pamc"><h3>1. Cost adders</h3>
-            <input type="search" id="pamq" class="xbq" placeholder="Search cost adders" aria-label="Search cost adders" style="margin:0">
+            <input type="search" id="pamq" class="xbq" placeholder="Search cost adders, e.g. PCL" aria-label="Search cost adders" style="margin:0">
+            <div class="row" style="gap:8px"><button type="button" class="btn" id="pamat"></button><button type="button" class="btn" data-cats>Categories…</button></div>
             <div class="paml" id="pamal"></div>
+            <label class="pamct" id="pamcw" hidden><span id="pamcl"></span><select id="pamcs"></select></label>
             <form id="pamn" class="pamn"><input type="text" id="pamnn" placeholder="New cost adder" aria-label="New cost adder name" maxlength="80"><span class="money"><i>$</i><input type="text" id="pamnp" inputmode="decimal" placeholder="0" aria-label="New cost adder amount"></span><button class="btn" type="submit">Add</button></form>
             <span class="u" style="font-size:12.5px">Or paste names and amounts copied from Excel into the name box.</span></div>
           <div class="pamc"><h3>2. Burners</h3>
@@ -741,7 +750,7 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 // plus "cost adders": extras put on top of whichever configuration is picked. When a quote is added to an RFQ, the RFQ's choices are
 // matched to the configurations and the price is filled in for the admin; the adders show as tick boxes that add to it.
 let PR={},PCUR=null,PROWS=[],PADD=[],PDIRTY=false,PSAVING=false,PCOLS={hide:[],extra:[]}; // PCOLS: this burner's table columns (built-ins taken off, RFQ boxes added)
-let PRALL={now:{},next:null,today:''},PLIST='now'; // both price lists, and which one is being edited
+let PRALL={now:{},next:null,today:'',cats:[]},PLIST='now'; // both price lists, and which one is being edited
 let PRF=null,POPEN=new Set(); // rule fields from the server; which adders have their rule editor open
 const POPW={inc:'includes',exc:'doesn’t include',is:'is',not:'is not','>':'>','>=':'≥','<':'<','<=':'≤','=':'=',has:'contains',lacks:'doesn’t contain',filled:'is filled in',empty:'is empty'};
 // every RFQ box this burner has can be used in a rule: the standard ones plus its own (Admin → Burners → RFQ form)
@@ -774,6 +783,9 @@ function pChoices(b){const power=(b.power||[]).filter(p=>p!=='no power'),hz50=b.
 const PF=[['power','Power'],['hz','Frequency'],['mode','Firing mode'],['ul','UL class'],['ctl','Control'],['tube','Air tube']];
 const pSig=c=>PF.map(([f])=>c[f]||'').join('|')+'|'+PCOLS.extra.map(e=>(c.x||{})[e.f]||'').join('|');
 const pAuto=c=>[...PF.map(([f])=>c[f]?pVal(f,c[f]):''),...PCOLS.extra.map(e=>(c.x||{})[e.f]||'')].filter(Boolean).join(' · ')||'Any configuration';
+// cost adder categories, in the admin's own order; adders without one come last
+const pCats=()=>PRALL.cats||[],pCatI=c=>{if(!c)return 1e6;const i=pCats().findIndex(x=>x.toLowerCase()===String(c).toLowerCase());return i<0?1e5:i},pByCat=(a,b)=>pCatI(a.cat)-pCatI(b.cat)||(a.cat&&b.cat?String(a.name||'').localeCompare(String(b.name||''),undefined,{numeric:true}):0);
+const pCatOpts=(v,none)=>`<option value="">${none}</option>${[...pCats(),...(v&&pCatI(v)===1e5?[v]:[])].map(c=>`<option${v&&c.toLowerCase()===v.toLowerCase()?' selected':''}>${esc(c)}</option>`).join('')}<option value=" new">+ New category…</option>`;
 const pBurner=()=>list.find(b=>keyOf(b)===PCUR);
 const pMoney=v=>{const n=Number(v);return isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}):''};
 const pDirty=on=>{PDIRTY=on;const b=$('prsave');if(b)b.textContent=on?'Save pricing (unsaved changes)':'Save pricing';if($('prrev'))$('prrev').disabled=!on;if($('prnext'))$('prnext').textContent=on?'Save & next burner':'Next burner';if(typeof pLeft==='function')pLeft()};
@@ -794,7 +806,7 @@ const pAsk=()=>new Promise(res=>{if(!PDIRTY)return res(true);const d=$('pask'),b
   d.onclose=async()=>{d.onclose=null;if(v==='y')res(await pSave());else if(v==='n'){pDirty(false);res(true)}else res(false)};d.showModal();$('pasky').focus()});
 function pOpen(k){PCUR=k;pLoad();pDirty(false);prList();prDraw();const r=$('pitems').querySelector('[aria-current=true]');if(r)r.scrollIntoView({block:'nearest'})}
 $('pitems').onclick=async e=>{const b=e.target.closest('button[data-k]');if(!b||b.dataset.k===PCUR)return;const k=b.dataset.k;if(await pAsk())pOpen(k)};
-function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
+function prDraw(){PADD.sort(pByCat);const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
   if(!b){ad.hidden=true;m.innerHTML=`<h2>Pricing</h2><p class="u" style="margin:0">Pick a burner on the left to set its prices. Each burner can have several <b>configurations</b>, built from the burner's own settings (power, 50/60 Hz, firing mode, UL class, with or without control, and air tube 9″ or less / over 9″), each with its own price. Leave a setting on <i>Any</i> when it doesn't change the price. Below them go the burner's <b>cost adders</b>: extras added on top of whichever configuration is picked.</p><p class="u" style="margin:0">When an admin adds a quote to an RFQ, the RFQ's choices are matched to the closest configuration and its price is filled in automatically, with the cost adders as tick boxes. Prices are only visible to admins.</p>`;return}
   const ch=pChoices(b),hid=new Set(PCOLS.hide),cols=PF.filter(([f])=>!hid.has(f)&&(ch[f].length>1||PROWS.some(c=>c[f]))), // a setting with only one choice can't change the price
     xcols=pXCols(),src=pColSrc().filter(x=>!PCOLS.extra.some(e=>e.f===x.f)),back=PF.filter(([f])=>hid.has(f)&&ch[f].length>1),
@@ -818,17 +830,18 @@ function prDraw(){const m=$('pmain'),ad=$('padd'),b=PCUR&&pBurner();
     <p class="u" style="margin:0;font-size:12.5px"${PROWS.length?'':' hidden'}><b>Quick entry:</b> press <b>Enter</b> or <b>↓</b> to go to the next price, or copy a column in Excel and paste it on the first price to fill the rest. <b>Ctrl+S</b> saves.</p>
     <p class="u" style="margin:0;font-size:12.5px"${PROWS.length?'':' hidden'}>Settings left on <i>Any</i> match every RFQ. When more than one configuration fits an RFQ, the most specific one wins (e.g. “120 VAC · On/Off” beats “120 VAC”). Air tube is 9″ or less vs. over 9″; a 9″ tube counts as 9″ or less. A blank name is filled in from the settings when you save. <b>Columns:</b> ✕ in a heading takes that setting off this burner’s table; <b>+ Column</b> adds another one the price depends on (an RFQ dropdown such as Appliance type, or one of this burner’s own RFQ boxes) or puts a removed one back.</p>`;
   ad.hidden=false;
-  ad.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Cost adders</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="adall">Put on other burners…</button><button class="btn" type="button" id="adxl" title="Add or update this burner’s cost adders from an Excel or CSV sheet">Import from Excel</button><button class="btn" type="button" id="adadd">+ Add cost adder</button></span></div>
+  ad.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Cost adders</h2><span class="row" style="gap:8px"><button class="btn" type="button" data-cats>Categories…</button><button class="btn" type="button" id="adall">Put on other burners…</button><button class="btn" type="button" id="adxl" title="Add or update this burner’s cost adders from an Excel or CSV sheet">Import from Excel</button><button class="btn" type="button" id="adadd">+ Add cost adder</button></span></div>
     <p class="u" style="margin:0">Extras put on top of whichever configuration is picked, e.g. <i>CSD-1 controls</i>, <i>Extended warranty</i>, <i>Freight</i>. On a quote they show as tick boxes under the price list, and ticking one adds it to the price. Use a minus amount for a deduct.</p>
-    ${PADD.length?`<div class="prwrap" style="max-height:none"><table class="prt"><thead><tr><th>Cost adder</th><th>Amount</th><th>Put on</th><th>Note</th><th></th></tr></thead><tbody>
-      ${PADD.map((a,i)=>{const open=POPEN.has(a),r=a.rule||{when:'all',conds:[]},rt=pRuleTxt(a.rule);
-        return`<tr class="${changed(orig.adders,a)?'ch':''}"><td class="nm"><input type="text" data-a="${i}" data-f="name" value="${esc(a.name||'')}" maxlength="80" placeholder="e.g. CSD-1 controls" aria-label="Cost adder name"></td>
+    ${PADD.length?`<div class="prwrap" style="max-height:none"><table class="prt"><thead><tr><th>Cost adder</th><th>Amount</th><th>Category</th><th>Put on</th><th>Note</th><th></th></tr></thead><tbody>
+      ${PADD.map((a,i)=>{const hd=PADD.some(x=>x.cat)&&(!i||(PADD[i-1].cat||'')!==(a.cat||''))?`<tr class="acat"><td colspan="6">${esc(a.cat||'No category')} <span class="u">${PADD.filter(x=>(x.cat||'')===(a.cat||'')).length}</span></td></tr>`:'',open=POPEN.has(a),r=a.rule||{when:'all',conds:[]},rt=pRuleTxt(a.rule);
+        return hd+`<tr class="${changed(orig.adders,a)?'ch':''}"><td class="nm"><input type="text" data-a="${i}" data-f="name" value="${esc(a.name||'')}" maxlength="80" placeholder="e.g. CSD-1 controls" aria-label="Cost adder name"></td>
         <td class="pr"><span class="money"><i>$</i><input type="text" inputmode="decimal" data-a="${i}" data-f="price" value="${a.price==null?'':esc(a.price)}" placeholder="0" aria-label="Amount"></span></td>
+        <td class="ct"><select data-cat="${i}" aria-label="Category for ${esc(a.name||'this adder')}">${pCatOpts(a.cat||'','None')}</select></td>
         <td class="rlw"><button type="button" class="rlb${rt?' on':''}" data-ropen="${i}" aria-expanded="${open}" title="${esc(rt?'Put on automatically when '+rt:'Only added by hand. Click to set up a rule.')}">${rt?'<b>Auto</b> '+esc(rt):'By hand'} <span aria-hidden="true">${open?'▴':'▾'}</span></button></td>
         <td class="nt"><input type="text" data-a="${i}" data-f="note" value="${esc(a.note||'')}" maxlength="300" placeholder="Optional" aria-label="Note"></td>
         <td class="ac">${a.id?`<button type="button" data-ashare="${i}" title="Put this adder on other burners">Other burners…</button>`:''}<button type="button" class="del" data-adel="${i}" title="Remove from this burner">✕</button></td></tr>
-        ${(()=>{const n=a.id?pShared(a.id):0;return n?`<tr class="ashr"><td colspan="5"><span>Shared with ${n} other burner${n===1?'':'s'}: saving changes here updates them too.</span></td></tr>`:''})()}
-        ${open?`<tr class="rlrow"><td colspan="5"><div class="rled">
+        ${(()=>{const n=a.id?pShared(a.id):0;return n?`<tr class="ashr"><td colspan="6"><span>Shared with ${n} other burner${n===1?'':'s'}: saving changes here updates them too.</span></td></tr>`:''})()}
+        ${open?`<tr class="rlrow"><td colspan="6"><div class="rled">
           <div>Put <b>${esc(a.name||'this adder')}</b> on the quote automatically when <select data-a="${i}" data-r="when" aria-label="All or any"><option value="all"${r.when!=='any'?' selected':''}>all</option><option value="any"${r.when==='any'?' selected':''}>any</option></select> of these are true:</div>
           ${r.conds.map((c,j)=>{const d=pRF(c.f)||PRF.fields[0],ops=PRF.ops[d.type]||['is','not'],os=pROpts(d,ch,c.op),own=pBoxes();
             return`<div class="rlc"><select data-a="${i}" data-c="${j}" data-r="f" aria-label="What to check"><optgroup label="Standard">${pFields().filter(x=>!x.own).map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</optgroup>${own.length?`<optgroup label="This burner’s RFQ boxes">${own.map(x=>`<option value="${x.f}"${x.f===d.f?' selected':''}>${esc(x.label)}</option>`).join('')}</optgroup>`:''}</select>
@@ -892,6 +905,8 @@ const pInput=e=>{const t=e.target;
   if(f==='price')t.classList.toggle('nop',!t.value.trim());if(f==='power'&&PROWS[i].hz==='50'&&t.value&&!pChoices(pBurner()).hz50.includes(t.value))PROWS[i].hz='';
   t.closest('tr').classList.add('ch');if(f!=='name'){const n=t.closest('tr').querySelector('[data-f=name]');n.placeholder=pAuto(PROWS[i])}
   if(!PDIRTY)pDirty(true);if(f==='price'){t.classList.remove('pbad');pLeft()}if(f==='power')prDraw()};
+$('padd').addEventListener('change',async e=>{const t=e.target;if(t.dataset.cat==null)return;const a=PADD[+t.dataset.cat];let v=t.value;if(v===' new'){v=await cNew();if(!v){t.value=a.cat||'';return}}
+  if(v)a.cat=v;else delete a.cat;pDirty(true);prDraw();const s=$('padd').querySelector(`[data-cat="${PADD.indexOf(a)}"]`);if(s)s.focus()});
 $('pmain').addEventListener('input',pInput);$('padd').addEventListener('input',pInput);
 document.addEventListener('click',e=>{document.querySelectorAll('details.rlm[open]').forEach(d=>{if(!d.contains(e.target)){d.open=false;prDraw()}})});
 $('pmain').addEventListener('change',e=>{if(e.target.id!=='pcoladd'||!e.target.value)return;const f=e.target.value;
@@ -941,7 +956,7 @@ async function pSave(){if(PSAVING)return false;if(!PDIRTY)return true;
   catch(err){showMsg($('prmsg'),'err',esc(err.message));$('prmsg').scrollIntoView({block:'nearest'});$('prsave').disabled=false;if($('prnext'))$('prnext').disabled=false;return false}finally{PSAVING=false}}
 
 /* price lists: now / next, Excel, bulk changes, shared adders */
-const pSetAll=all=>{if(PLIST==='next'&&PRALL.next)PRALL.next.prices=all;else PRALL.now=all;PR=all};
+const pSetAll=all=>{const has=new Set(pCats().map(c=>c.toLowerCase()));for(const e of Object.values(all))for(const a of e.adders)if(a.cat&&!has.has(a.cat.toLowerCase())){has.add(a.cat.toLowerCase());PRALL.cats=[...pCats(),a.cat]}if(PLIST==='next'&&PRALL.next)PRALL.next.prices=all;else PRALL.now=all;PR=all};
 const pShared=id=>Object.entries(PR).filter(([k,e])=>k!==PCUR&&e.adders.some(a=>a.id===id)).length;
 const pFmtDay=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
 function pBar(){const nx=PRALL.next;
@@ -991,19 +1006,19 @@ $('adxf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
 async function aImp(file){const b=pBurner();if(!b)return;$('aidgo').disabled=true;$('aiderr').hidden=true;$('aidl').textContent=`${file.name} → ${b.brand} ${b.name}`;$('aidout').innerHTML='<p class="u">Reading the file…</p>';if(!$('aid').open)$('aid').showModal();
   try{const r=await call('POST','/api/pricing/adders/read',{name:file.name,data:file.data,burner:b.name});
     const cur=new Map(PADD.map((a,i)=>[String(a.name||'').trim().toLowerCase(),i]));
-    AIMP=r.rows.map(x=>{const i=cur.get(x.name.toLowerCase()),a=i==null?null:PADD[i],was=a?(a.price===''||a.price==null?null:Number(String(a.price).replace(/[$,]/g,''))):null,nt=x.note!=null&&x.note!==''&&x.note!==(a&&a.note||'');
+    AIMP=r.rows.map(x=>{const i=cur.get(x.name.toLowerCase()),a=i==null?null:PADD[i],was=a?(a.price===''||a.price==null?null:Number(String(a.price).replace(/[$,]/g,''))):null,nt=(x.note!=null&&x.note!==''&&x.note!==(a&&a.note||''))||(x.cat&&x.cat.toLowerCase()!==String(a&&a.cat||'').toLowerCase());
       return{...x,i,was,st:a==null?'new':was!==x.price||nt?'upd':'same',sh:a&&a.id?pShared(a.id):0,on:true}});
     const n=k=>AIMP.filter(x=>x.st===k).length;
     $('aidout').innerHTML=(r.errors.length?`<div class="msg err"><b>${r.errors.length} row${r.errors.length===1?'':'s'} skipped:</b><ul style="margin:6px 0 0;padding-left:18px">${r.errors.slice(0,20).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${r.errors.length>20?`…and ${r.errors.length-20} more`:''}</div>`:'')
       +(AIMP.length?`<p style="margin:0">${[n('new')&&`<b>${n('new')} new</b>`,n('upd')&&`<b>${n('upd')} updated</b>`,n('same')&&`${n('same')} already the same`].filter(Boolean).join(', ')}. Untick any you don’t want. Cost adders not in the sheet are left as they are.</p>
-      <div class="prwrap" style="max-height:46vh"><table class="prt"><thead><tr><th></th><th>Cost adder</th><th style="text-align:right">Was</th><th style="text-align:right">Now</th><th>Note</th></tr></thead><tbody>${AIMP.map((x,j)=>`<tr${x.st==='same'?' class="u"':''}><td><input type="checkbox" data-j="${j}"${x.st==='same'?' disabled':' checked'} aria-label="Import ${esc(x.name)}"></td>
+      <div class="prwrap" style="max-height:46vh"><table class="prt"><thead><tr><th></th><th>Cost adder</th><th style="text-align:right">Was</th><th style="text-align:right">Now</th>${AIMP.some(x=>x.cat)?'<th>Category</th>':''}<th>Note</th></tr></thead><tbody>${AIMP.map((x,j)=>`<tr${x.st==='same'?' class="u"':''}><td><input type="checkbox" data-j="${j}"${x.st==='same'?' disabled':' checked'} aria-label="Import ${esc(x.name)}"></td>
         <td>${esc(x.name)} ${x.st==='new'?'<span class="pnew">new</span>':x.st==='upd'?'<span class="pnew" style="background:#fff4cc;color:#6b5200">update</span>':''}${x.sh?` <span class="u" style="font-size:12px">(shared with ${x.sh} other burner${x.sh===1?'':'s'})</span>`:''}</td>
-        <td style="text-align:right">${x.was==null||isNaN(x.was)?'':fmtM(x.was)}</td><td style="text-align:right">${fmtM(x.price)}</td><td>${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`:'');
+        <td style="text-align:right">${x.was==null||isNaN(x.was)?'':fmtM(x.was)}</td><td style="text-align:right">${fmtM(x.price)}</td>${AIMP.some(y=>y.cat)?`<td>${esc(x.cat||'')}</td>`:''}<td>${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`:'');
     $('aidgo').disabled=!AIMP.some(x=>x.st!=='same')}
   catch(err){$('aidout').innerHTML='';$('aiderr').textContent=err.message;$('aiderr').hidden=false}}
 $('aidout').addEventListener('change',e=>{const j=e.target.dataset.j;if(j==null)return;AIMP[j].on=e.target.checked;$('aidgo').disabled=!AIMP.some(x=>x.on&&x.st!=='same')});
 $('aidgo').onclick=()=>{let a=0,u=0;for(const x of AIMP||[]){if(!x.on||x.st==='same')continue;
-    if(x.i==null){PADD.push({id:'',name:x.name,price:String(x.price),note:x.note||''});a++}else{const o=PADD[x.i];o.price=String(x.price);if(x.note)o.note=x.note;u++}}
+    if(x.i==null){PADD.push({id:'',name:x.name,price:String(x.price),note:x.note||'',...(x.cat?{cat:pCats().find(c=>c.toLowerCase()===x.cat.toLowerCase())||x.cat}:{})});a++}else{const o=PADD[x.i];o.price=String(x.price);if(x.note)o.note=x.note;if(x.cat)o.cat=pCats().find(c=>c.toLowerCase()===x.cat.toLowerCase())||x.cat;u++}}
   $('aid').close();AIMP=null;if(a+u){pDirty(true);prDraw()}toast(`${a?`Added ${a}`:''}${a&&u?', ':''}${u?`updated ${u}`:''} cost adder${a+u===1?'':'s'}. Click Save pricing to keep ${a+u===1?'it':'them'}.`)};
 $('aidcancel').onclick=()=>{$('aid').close();AIMP=null};$('aidpick').onclick=()=>$('adxf').click();
 
@@ -1013,9 +1028,10 @@ const pbKeys=()=>{const w=$('pbwho').value,fu=$('pbfuel').value,q=$('pq').value.
   return list.filter(b=>(!fu||b.fuel===fu)&&(w==='one'?keyOf(b)===PCUR:w==='all'?true:(!br||b.brand===br)&&(!q||(b.brand+' '+b.name+' '+b.fuel).toLowerCase().includes(q)))&&PR[keyOf(b)]).map(keyOf)};
 $('pbar').addEventListener('click',e=>{if(e.target.id!=='pbulk')return;if(PDIRTY)return toast('Save or undo the changes on the open burner first');
   $('pbwho').querySelector('[value=one]').disabled=!PCUR;if(!PCUR&&$('pbwho').value==='one')$('pbwho').value='shown';
-  $('pbdl').textContent=PLIST==='next'?`Next price list (from ${pFmtDay(PRALL.next.effective)})`:'Prices now';$('pbout').innerHTML='';$('pbsum').textContent='';$('pberr').hidden=true;$('pbgo').disabled=true;PBK=null;$('pbd').showModal();$('pbval').focus()});
-const pbBody=apply=>({list:PLIST,keys:pbKeys(),what:$('pbwhat').value,mode:$('pbmode').value,value:$('pbval').value.replace(/[%$\s]/g,''),round:+$('pbrnd').value,apply});
-['pbwho','pbfuel','pbwhat','pbval','pbmode','pbrnd'].forEach(id=>$(id).addEventListener('input',()=>{$('pbgo').disabled=true;PBK=null}));
+  $('pbdl').textContent=PLIST==='next'?`Next price list (from ${pFmtDay(PRALL.next.effective)})`:'Prices now';$('pbout').innerHTML='';$('pbsum').textContent='';$('pberr').hidden=true;$('pbgo').disabled=true;PBK=null;$('pbcat').innerHTML='<option value="">Every category</option>'+pCats().map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="-">No category</option>';pbCat();$('pbd').showModal();$('pbval').focus()});
+const pbBody=apply=>({list:PLIST,keys:pbKeys(),what:$('pbwhat').value,cat:$('pbcat').value,mode:$('pbmode').value,value:$('pbval').value.replace(/[%$\s]/g,''),round:+$('pbrnd').value,apply});
+const pbCat=()=>{$('pbcatw').hidden=$('pbwhat').value==='configs'||!pCats().length;if($('pbcatw').hidden)$('pbcat').value=''};$('pbwhat').addEventListener('change',pbCat);
+['pbwho','pbfuel','pbwhat','pbcat','pbval','pbmode','pbrnd'].forEach(id=>$(id).addEventListener('input',()=>{$('pbgo').disabled=true;PBK=null}));
 $('pbprev').onclick=async()=>{$('pberr').hidden=true;const b=pbBody(false);if(!b.keys.length){$('pbout').innerHTML='<p class="u">No burners with prices match those choices.</p>';return}
   try{const r=await call('POST','/api/pricing/bulk',b);PBK=b;$('pbsum').textContent=`${r.changes.length} price${r.changes.length===1?'':'s'} on ${b.keys.length} burner${b.keys.length===1?'':'s'}`;
     $('pbout').innerHTML=r.changes.length?pChgTable(r.changes):'<p class="u">Nothing would change.</p>';$('pbgo').disabled=!r.changes.length}
@@ -1028,16 +1044,23 @@ let AM=[],AMON=new Set(),AMC=new Map(),AMN=0,AMRG=[];
 const amSel=()=>AM.filter(a=>AMON.has(a.id)),amEnt=k=>PR[k]||P0,amHas=(k,a)=>amEnt(k).adders.some(x=>x.id===a.id);
 const amBase=k=>{const s=amSel();if(!s.length)return'none';const n=s.filter(a=>amHas(k,a)).length;return n===s.length?'all':n?'some':'none'};
 const amState=k=>AMC.has(k)?(AMC.get(k)?'all':'none'):amBase(k);
-const amChanged=a=>a.nw||pNum(a.price)!==String(a.p0);
+const amChanged=a=>a.nw||pNum(a.price)!==String(a.p0)||(a.cat||'')!==a.c0;
 async function amOpen(ids){if(!await pAsk())return;try{AMRG=await call('GET','/api/ranges')}catch(e){AMRG=[]}
-  const m=new Map();for(const[k,e]of Object.entries(PR))for(const a of e.adders){const o=m.get(a.id);if(o)o.n++;else m.set(a.id,{...pClone(a),p0:a.price,price:String(a.price),n:1})}
+  const m=new Map();for(const[k,e]of Object.entries(PR))for(const a of e.adders){const o=m.get(a.id);if(o)o.n++;else m.set(a.id,{...pClone(a),p0:a.price,c0:a.cat||'',price:String(a.price),n:1})}
   AM=[...m.values()].sort((a,b)=>(ids||[]).includes(b.id)-(ids||[]).includes(a.id)||a.name.localeCompare(b.name,undefined,{numeric:true}));AMON=new Set(ids||[]);AMC=new Map();
   for(const id of['pamq','pamb','pamnn','pamnp'])$(id).value='';$('pamr').checked=false;$('pamerr').hidden=true;
   $('pambr').innerHTML='<option value="">All brands</option>'+[...new Set(list.map(b=>b.brand))].sort().map(b=>`<option>${esc(b)}</option>`).join('');$('pamfu').value='';
   $('pamrg').hidden=!AMRG.length;$('pamrg').innerHTML='<option value="">All firing ranges</option>'+AMRG.map((r,i)=>`<option value="${i}">${esc(r.name)}</option>`).join('');
-  amA();amB();$('pam').showModal();if(!AM.length)$('pamnn').focus()}
-function amA(){const q=$('pamq').value.trim().toLowerCase();$('pamal').innerHTML=AM.filter(a=>!q||a.name.toLowerCase().includes(q)).map(a=>`<div class="pama"><label class="chk"><input type="checkbox" data-am="${esc(a.id)}"${AMON.has(a.id)?' checked':''}> <span><b>${esc(a.name)}</b><span class="u">${a.nw?'new':`on ${a.n} burner${a.n===1?'':'s'}`}${a.rule?`, <span title="${esc('Put on automatically when '+pRuleTxt(a.rule))}">auto</span>`:''}</span></span></label><span class="money"><i>$</i><input type="text" inputmode="decimal" data-ap="${esc(a.id)}" value="${esc(a.price)}" aria-label="Amount for ${esc(a.name)}"></span></div>`).join('')
-  ||`<div class="empty" style="padding:16px">${AM.length?'No matches.':'No cost adders yet. Add the first one below.'}</div>`}
+  amA();amB();$('pamal').scrollTop=0;$('pam').showModal();if(!AM.length)$('pamnn').focus()}
+const amVis=()=>{const q=$('pamq').value.trim().toLowerCase();return AM.filter(a=>!q||a.name.toLowerCase().includes(q)||(a.cat||'').toLowerCase().includes(q))};
+function amA(){const l=amVis().map((a,i)=>[a,i]).sort((x,y)=>pByCat(x[0],y[0])||x[1]-y[1]).map(x=>x[0]),any=AM.some(a=>a.cat),y=$('pamal').scrollTop;
+  $('pamal').innerHTML=l.map((a,i)=>{const c=a.cat||'',g=any&&(!i||(l[i-1].cat||'')!==c)?l.filter(x=>(x.cat||'')===c):null;
+    return(g?`<label class="chk pamh"><input type="checkbox" data-ac="${esc(c)}"${g.every(x=>AMON.has(x.id))?' checked':''}> <span><b>${esc(c||'No category')}</b> <span class="u" style="display:inline">${g.length}</span></span></label>`:'')
+    +`<div class="pama${amChanged(a)?' ch':''}"><label class="chk"><input type="checkbox" data-am="${esc(a.id)}"${AMON.has(a.id)?' checked':''}> <span><b>${esc(a.name)}</b><span class="u">${a.nw?'new':`on ${a.n} burner${a.n===1?'':'s'}`}${a.rule?`, <span title="${esc('Put on automatically when '+pRuleTxt(a.rule))}">auto</span>`:''}</span></span></label><span class="money"><i>$</i><input type="text" inputmode="decimal" data-ap="${esc(a.id)}" value="${esc(a.price)}" aria-label="Amount for ${esc(a.name)}"></span></div>`}).join('')
+  ||`<div class="empty" style="padding:16px">${AM.length?'No matches.':'No cost adders yet. Add the first one below.'}</div>`;
+  $('pamal').querySelectorAll('[data-ac]').forEach(h=>{const g=l.filter(x=>(x.cat||'')===h.dataset.ac),n=g.filter(x=>AMON.has(x.id)).length;h.indeterminate=n>0&&n<g.length});$('pamal').scrollTop=y;
+  const all=l.length&&l.every(a=>AMON.has(a.id));$('pamat').textContent=all?'Untick all shown':`Tick all ${l.length} shown`;$('pamat').disabled=!l.length;$('pamat').dataset.v=all?'':'1';
+  const s=amSel(),cs=new Set(s.map(a=>a.cat||''));$('pamcw').hidden=!s.length;$('pamcl').textContent=`Category for the ${s.length===1?'ticked adder':s.length+' ticked'}`;$('pamcs').innerHTML=(cs.size>1?'<option value=" mix" selected>Mixed</option>':'')+pCatOpts(cs.size===1?[...cs][0]:'','No category');if(cs.size>1)$('pamcs').value=' mix'}
 const amShown=()=>{const q=$('pamb').value.trim().toLowerCase(),br=$('pambr').value,fu=$('pamfu').value,rg=$('pamrg').value!==''&&AMRG[+$('pamrg').value];
   return list.filter(b=>(!q||(b.brand+' '+b.name).toLowerCase().includes(q))&&(!br||b.brand===br)&&(!fu||b.fuel===fu)&&(!rg||(b.fuel===rg.fuel&&(rg.burners||[]).some(x=>(typeof x==='string'?x:x.k||x.key)===keyOf(b))))).sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name,undefined,{numeric:true}))};
 function amB(){const sel=amSel(),sh=amShown();
@@ -1047,25 +1070,28 @@ function amB(){const sel=amSel(),sh=amShown();
   sh.forEach((b,i)=>{if(amState(keyOf(b))==='some')$('pambl').querySelectorAll('[data-bk]')[i].indeterminate=true});
   $('pamon').textContent=`Tick all ${sh.length} shown`;$('pamoff').textContent='Untick all shown';$('pamon').disabled=$('pamoff').disabled=!sel.length||!sh.length;amSum()}
 const amPlan=()=>{const on=[],off=[];for(const[k,v]of AMC){const b=amBase(k);if(v&&b!=='all')on.push(k);if(!v&&b!=='none')off.push(k)}return{on,off}};
-function amSum(){const s=amSel(),{on,off}=amPlan(),ed=AM.filter(a=>!a.nw&&amChanged(a)),n=x=>`${x} burner${x===1?'':'s'}`;
+function amSum(){const s=amSel(),{on,off}=amPlan(),pc=AM.filter(a=>!a.nw&&pNum(a.price)!==String(a.p0)).length,cc=AM.filter(a=>!a.nw&&(a.cat||'')!==a.c0).length,n=x=>`${x} burner${x===1?'':'s'}`;
   const clash=on.flatMap(k=>s.filter(a=>!amHas(k,a)&&amEnt(k).adders.some(x=>x.name.toLowerCase()===a.name.toLowerCase()))).length;$('pamrw').hidden=!clash;
   $('pamrt').textContent=`Replace the ${clash===1?'one adder':clash+' adders'} on those burners that ${clash===1?'has':'have'} the same name (otherwise ${clash===1?'it is':'they are'} left alone)`;
-  const t=[on.length&&`Puts ${s.length===1?`“${s[0].name}”`:s.length+' adders'} on ${n(on.length)}`,off.length&&`takes ${s.length===1?(on.length?'it':`“${s[0].name}”`):'them'} off ${n(off.length)}`,ed.length&&`changes ${ed.length} amount${ed.length===1?'':'s'} everywhere`].filter(Boolean).join(', ');
+  const t=[on.length&&`Puts ${s.length===1?`“${s[0].name}”`:s.length+' adders'} on ${n(on.length)}`,off.length&&`takes ${s.length===1?(on.length?'it':`“${s[0].name}”`):'them'} off ${n(off.length)}`,pc&&`changes ${pc} amount${pc===1?'':'s'} everywhere`,cc&&`changes the category of ${cc} adder${cc===1?'':'s'}`].filter(Boolean).join(', ');
   $('pamsum').textContent=t?t[0].toUpperCase()+t.slice(1)+'.':!s.length?'Tick a cost adder to start.':'Now tick the burners.';$('pamgo').disabled=!t}
-$('pamal').addEventListener('change',e=>{const id=e.target.dataset.am;if(!id)return;e.target.checked?AMON.add(id):AMON.delete(id);amB()});
-$('pamal').addEventListener('input',e=>{const id=e.target.dataset.ap;if(!id)return;AM.find(a=>a.id===id).price=e.target.value;e.target.classList.toggle('pbad',pBad(e.target.value,true));amSum()});
+$('pamal').addEventListener('change',e=>{const t=e.target,id=t.dataset.am,c=t.dataset.ac;if(c!=null)amVis().filter(a=>(a.cat||'')===c).forEach(a=>t.checked?AMON.add(a.id):AMON.delete(a.id));else if(id)t.checked?AMON.add(id):AMON.delete(id);else return;
+  amA();amB();const f=$('pamal').querySelector(id?`[data-am="${CSS.escape(id)}"]`:`[data-ac="${CSS.escape(c)}"]`);if(f)f.focus({preventScroll:true})});
+$('pamat').onclick=()=>{const on=$('pamat').dataset.v;for(const a of amVis())on?AMON.add(a.id):AMON.delete(a.id);amA();amB()};
+$('pamcs').onchange=async()=>{let v=$('pamcs').value;if(v===' mix')return;if(v===' new'){v=await cNew();if(!v)return amA()}for(const a of amSel())if(v)a.cat=v;else delete a.cat;amA();amSum()};
+$('pamal').addEventListener('input',e=>{const id=e.target.dataset.ap;if(!id)return;AM.find(a=>a.id===id).price=e.target.value;e.target.classList.toggle('pbad',pBad(e.target.value,true));e.target.closest('.pama').classList.toggle('ch',!!amChanged(AM.find(a=>a.id===id)));amSum()});
 $('pambl').addEventListener('change',e=>{const k=e.target.dataset.bk;if(!k)return;AMC.set(k,e.target.checked);const y=$('pambl').scrollTop;amB();$('pambl').scrollTop=y;const i=$('pambl').querySelector(`[data-bk="${CSS.escape(k)}"]`);if(i)i.focus({preventScroll:true})});
 const amAll=v=>{for(const b of amShown())AMC.set(keyOf(b),v);amB()};$('pamon').onclick=()=>amAll(true);$('pamoff').onclick=()=>amAll(false);
 $('pamq').oninput=amA;['pamb','pambr','pamfu','pamrg'].forEach(id=>$(id).addEventListener('input',amB));
-function amNew(rows){let n=0;const bad=[];$('pamerr').hidden=true;for(const[name0,price0]of rows){const name=String(name0||'').trim().slice(0,80),price=pNum(price0??'');if(!name)continue;
+function amNew(rows){let n=0,k=0;const bad=[];$('pamerr').hidden=true;for(const[name0,price0]of rows){const name=String(name0||'').trim().slice(0,80),price=pNum(price0??'');if(!name)continue;
     const ex=AM.find(a=>a.name.toLowerCase()===name.toLowerCase());if(ex&&(price===''||Number(price)===Number(pNum(ex.price)))){AMON.add(ex.id);n++;continue}
     if(price===''||pBad(price,true)){bad.push(`${name}: enter an amount`);continue}if(ex){bad.push(`“${name}” is already in the list at ${pMoney(ex.p0)}. Change its amount there.`);continue}
-    const id=[...crypto.getRandomValues(new Uint8Array(5))].map(x=>x.toString(16).padStart(2,'0')).join('');AM.unshift({id,name,price,p0:'',note:'',n:0,nw:true});AMON.add(id);n++}
+    const id=[...crypto.getRandomValues(new Uint8Array(5))].map(x=>x.toString(16).padStart(2,'0')).join('');AM.splice(k++,0,{id,name,price,p0:'',c0:'',note:'',n:0,nw:true});AMON.add(id);n++}
   if(bad.length){$('pamerr').textContent=bad.join(' ');$('pamerr').hidden=false}if(n){$('pamq').value='';amA();amB();$('pamal').scrollTop=0}return n}
 $('pamn').onsubmit=e=>{e.preventDefault();if(!$('pamnn').value.trim())return $('pamnn').focus();if(amNew([[$('pamnn').value,$('pamnp').value]])){$('pamnn').value='';$('pamnp').value='';$('pamnn').focus()}else $('pamnp').focus()};
 $('pamnn').addEventListener('paste',e=>{const t=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n').replace(/\n+$/,'');if(!/[\n\t]/.test(t))return;e.preventDefault();amNew(t.split('\n').map(l=>l.split('\t')))});
 $('pamx').onclick=()=>$('pam').close();
-$('pamgo').onclick=async()=>{const{on,off}=amPlan(),s=amSel(),ed=AM.filter(a=>!a.nw&&amChanged(a)&&!AMON.has(a.id)),cl=a=>({id:a.id,name:a.name,price:pNum(a.price),note:a.note,...(a.rule?{rule:a.rule}:{})}),go=$('pamgo'),err=m=>{$('pamerr').textContent=m;$('pamerr').hidden=false};
+$('pamgo').onclick=async()=>{const{on,off}=amPlan(),s=amSel(),ed=AM.filter(a=>!a.nw&&amChanged(a)&&!AMON.has(a.id)),cl=a=>({id:a.id,name:a.name,price:pNum(a.price),note:a.note,...(a.cat?{cat:a.cat}:{}),...(a.rule?{rule:a.rule}:{})}),go=$('pamgo'),err=m=>{$('pamerr').textContent=m;$('pamerr').hidden=false};
   const bad=AM.find(a=>(AMON.has(a.id)||amChanged(a))&&(pBad(a.price,true)||pNum(a.price)===''));if(bad)return err(`${bad.name}: enter an amount (use a minus sign for a deduct).`);
   go.disabled=true;$('pamerr').hidden=true;try{let r=null,kept=[],nb=0;
     if(s.length&&(on.length||off.length||s.some(a=>!a.nw&&amChanged(a)))){r=await call('POST','/api/pricing/adders/apply',{list:PLIST,adders:s.map(cl),on,off,replace:$('pamr').checked});kept=r.kept;nb=r.burners;pSetAll(r.all)}
@@ -1073,6 +1099,24 @@ $('pamgo').onclick=async()=>{const{on,off}=amPlan(),s=amSel(),ed=AM.filter(a=>!a
     $('pam').close();if(PCUR)pLoad();pDirty(false);prList();prDraw();toast(`Saved: ${nb} burner${nb===1?'':'s'} changed${kept.length?`. ${kept.length} left alone (same name already there)`:''}`)}
   catch(e){err(e.message);go.disabled=false}};
 $('pbar').addEventListener('click',e=>{if(e.target.id==='pamo')amOpen()});
+// categories: name a new one, or add / rename / reorder / remove them
+const cSave=async cats=>{const r=await call('PUT','/api/pricing/categories',{cats});PRALL.now=r.now;PRALL.next=r.next;PRALL.cats=r.cats;PR=PLIST==='next'&&r.next?r.next.prices:r.now;return r};
+const cNew=()=>new Promise(res=>{const d=$('pcn'),i=$('pcnn');i.value='';$('pcne').hidden=true;let v='';d.onclose=()=>res(v);$('pcnx').onclick=()=>d.close();
+  $('pcnf').onsubmit=async e=>{e.preventDefault();const n=i.value.trim().replace(/\s+/g,' ');if(!n)return i.focus();const ex=pCats().find(c=>c.toLowerCase()===n.toLowerCase());
+    try{if(!ex)await cSave([...pCats().map(c=>({name:c,from:c})),{name:n}]);v=ex||n;d.close()}catch(err){$('pcne').textContent=err.message;$('pcne').hidden=false}};d.showModal();i.focus()});
+let PCE=[];
+function cDraw(f){const n=c=>c.from?new Set(Object.values(PR).flatMap(e=>e.adders).filter(a=>(a.cat||'').toLowerCase()===c.from.toLowerCase()).map(a=>a.id)).size:0;
+  $('pcdl').innerHTML=PCE.map((c,i)=>`<div class="pcr"><input type="text" data-ci="${i}" value="${esc(c.name)}" maxlength="40" placeholder="Category name, e.g. Panel" aria-label="Category ${i+1}"><span class="u">${n(c)} adder${n(c)===1?'':'s'}</span><button type="button" class="btn" data-cu="${i}"${i?'':' disabled'} aria-label="Move up">↑</button><button type="button" class="btn" data-cd="${i}"${i<PCE.length-1?'':' disabled'} aria-label="Move down">↓</button><button type="button" class="btn dan" data-cx="${i}">Remove</button></div>`).join('')||'<div class="empty" style="padding:14px">No categories yet.</div>';
+  if(f!=null){const e=$('pcdl').querySelector(`[data-ci="${f}"]`);if(e)e.focus()}}
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-cats]'))return;if(!$('pam').open&&!await pAsk())return;PCE=pCats().map(c=>({name:c,from:c}));if(!PCE.length)PCE.push({name:''});$('pcde').hidden=true;cDraw();$('pcd').showModal();if(!PCE[0].name)cDraw(0)});
+$('pcdl').addEventListener('input',e=>{const i=e.target.dataset.ci;if(i!=null)PCE[i].name=e.target.value});
+$('pcdl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.ci!=null){e.preventDefault();$('pcda').click()}});
+$('pcdl').addEventListener('click',e=>{const d=e.target.dataset;let i;if(d.cu!=null){i=+d.cu;[PCE[i-1],PCE[i]]=[PCE[i],PCE[i-1]];cDraw(i-1)}else if(d.cd!=null){i=+d.cd;[PCE[i+1],PCE[i]]=[PCE[i],PCE[i+1]];cDraw(i+1)}else if(d.cx!=null){PCE.splice(+d.cx,1);cDraw()}});
+$('pcda').onclick=()=>{PCE.push({name:''});cDraw(PCE.length-1)};$('pcdx').onclick=()=>$('pcd').close();
+$('pcdg').onclick=async()=>{const l=PCE.filter(c=>c.name.trim()||c.from),b=$('pcdg');b.disabled=true;$('pcde').hidden=true;try{const old=pCats(),r=await cSave(l.map(c=>({name:c.name.trim(),...(c.from?{from:c.from}:{})})));$('pcd').close();
+    if($('pam').open){const mv=c=>{if(!c)return'';const x=l.find(y=>y.from&&y.from.toLowerCase()===c.toLowerCase());return x?x.name.trim():old.some(o=>o.toLowerCase()===c.toLowerCase())?'':c}; /* keep what's being edited in step with the renames */
+      for(const a of AM){const v=mv(a.cat);a.c0=mv(a.c0);if(v)a.cat=v;else delete a.cat}amA();amSum()}
+    if(PCUR&&!PDIRTY)pLoad();prDraw();toast('Categories saved')}catch(err){$('pcde').textContent=err.message;$('pcde').hidden=false}finally{b.disabled=false}};
 $('padd').addEventListener('click',e=>{const t=e.target.closest('[data-ashare]');if(t)return amOpen([PADD[+t.dataset.ashare].id]);if(e.target.id==='adall')amOpen(PADD.map(a=>a.id).filter(Boolean))});
 
 /* ---------- gas trains ---------- */

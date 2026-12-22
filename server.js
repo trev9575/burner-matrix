@@ -51,6 +51,7 @@ const F = {
   ranges: path.join(DATA, 'ranges.json'),
   gastrains: path.join(DATA, 'gastrains.json'),
   pricing: path.join(DATA, 'pricing.json'),
+  acats: path.join(DATA, 'adder-categories.json'),
   xmiss: path.join(DATA, 'xref-misses.json'),
   xsug: path.join(DATA, 'xref-suggest-dismissed.json'),
   quotes: path.join(DATA, 'quotes'),
@@ -444,8 +445,15 @@ const normMap = o => { const out = {}; if (o && typeof o === 'object' && !Array.
 const toPF = o => o && o.v === 2 ? { v: 2, now: normMap(o.now),
   next: o.next && typeof o.next === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(o.next.effective || '')) ? { effective: o.next.effective, note: String(o.next.note || '').slice(0, 300), by: o.next.by || '', at: o.next.at || '', prices: normMap(o.next.prices) } : null }
   : { v: 2, now: normMap(o), next: null };
+// cost adder categories: the admin's own list, in order. A category used on an adder but missing here (an undo, an import) is added at the end
+const readCats = () => { const l = readJSON(F.acats, []), seen = new Set(); return (Array.isArray(l) ? l : []).map(Pricing.cleanCat).filter(c => c && !seen.has(c.toLowerCase()) && seen.add(c.toLowerCase())); };
+const allAdders = pf => [pf.now, pf.next ? pf.next.prices : {}].flatMap(m => Object.values(m).flatMap(e => e.adders));
+const getCats = pf => { const l = readCats(), has = new Set(l.map(c => c.toLowerCase())); for (const a of allAdders(pf)) if (a.cat && !has.has(a.cat.toLowerCase())) { has.add(a.cat.toLowerCase()); l.push(a.cat); } return l; };
+const syncCats = pf => { // one spelling per category, and new ones join the list
+  const l = getCats(pf), by = new Map(l.map(c => [c.toLowerCase(), c])); for (const a of allAdders(pf)) if (a.cat) a.cat = by.get(a.cat.toLowerCase());
+  if (JSON.stringify(l) !== JSON.stringify(readCats())) writeJSON(F.acats, l); };
 let LAST_PHIST = null; // the snapshot the last savePF made, for the activity entry
-const savePF = (pf, who, action) => { // every price change keeps a copy of the file as it was before, so History can undo it
+const savePF = (pf, who, action) => { syncCats(pf); // every price change keeps a copy of the file as it was before, so History can undo it
   const stamp = new Date().toISOString(), id = 'p-' + stamp.replace(/[:.]/g, '-');
   fs.writeFileSync(path.join(PHIST, id + '.json'), JSON.stringify({ at: stamp, by: who, action, pricing: readJSON(F.pricing, {}) }));
   LAST_PHIST = id; writeJSON(F.pricing, pf);
@@ -1364,7 +1372,7 @@ async function api(req, res, url) {
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true, shared });
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
-  if (p === '/api/pricing' && m === 'GET') { const pf = readPF(); return send(res, 200, { now: pf.now, next: pf.next, today: dayStr(new Date()) }); }
+  if (p === '/api/pricing' && m === 'GET') { const pf = readPF(); return send(res, 200, { now: pf.now, next: pf.next, today: dayStr(new Date()), cats: getCats(pf) }); }
   if (p === '/api/pricing/fields' && m === 'GET') return send(res, 200, { fields: Pricing.RULE_FIELDS, ops: Pricing.OPS });
   const whichList = v => v === 'next' ? 'next' : 'now';
   if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, list, configs, adders, base? } (base = what the editor loaded, to catch someone else's save)
@@ -1398,6 +1406,16 @@ async function api(req, res, url) {
     const t = `Cost adder “${a.name}” in ${listName(pf, which)}: ${[add && `added to ${add}`, up && `updated on ${up}`, rm && `removed from ${rm}`].filter(Boolean).join(', ')} burner${add + rm + up === 1 ? '' : 's'}`;
     savePF(pf, me.name, t); act(t, LAST_PHIST); return send(res, 200, { all, add, rm, up });
   }
+  if (p === '/api/pricing/categories' && m === 'PUT') { // { cats: [{ name, from? }] } in order: add, rename (from = its old name) and remove cost adder categories, in both price lists
+    const b = (await readBody(req, 64 * 1024)) || {}, pf = readPF(); if (!Array.isArray(b.cats) || b.cats.length > 200) return send(res, 422, { error: 'Send the list of categories (up to 200)' });
+    const old = getCats(pf), out = [], seen = new Set(), to = new Map();
+    for (const c of b.cats) { const name = Pricing.cleanCat(c && c.name), from = Pricing.cleanCat(c && c.from).toLowerCase(); if (!name) return send(res, 422, { error: 'Every category needs a name' });
+      if (seen.has(name.toLowerCase())) return send(res, 422, { error: `“${name}” is listed twice` }); seen.add(name.toLowerCase()); out.push(name); if (from) to.set(from, name); }
+    for (const c of old) { const k = c.toLowerCase(); if (!to.has(k)) to.set(k, out.find(n => n.toLowerCase() === k) || ''); }
+    let n = 0; const ids = new Set(); for (const a of allAdders(pf)) if (a.cat) { const nm = to.get(a.cat.toLowerCase()); if (nm === a.cat) continue; if (nm) a.cat = nm; else delete a.cat; if (!ids.has(a.id)) { ids.add(a.id); n++; } }
+    if (JSON.stringify(old) !== JSON.stringify(out) || n) { writeJSON(F.acats, out); const t = `Cost adder categories: ${out.join(', ').slice(0, 300) || 'none'}${n ? ` (${n} adder${n === 1 ? '' : 's'} updated)` : ''}`; if (n) savePF(pf, me.name, t); act(t, n ? LAST_PHIST : undefined); }
+    return send(res, 200, { now: pf.now, next: pf.next, cats: getCats(pf), changed: n });
+  }
   if (p === '/api/pricing/adders/apply' && m === 'POST') { // { list, adders, on: [burner keys], off: [burner keys], replace }: put several adders on / take them off many burners at once
     // an adder keeps one id everywhere, so a changed amount, note or rule also goes to every burner that already has it. replace = swap out a different adder with the same name
     const b = (await readBody(req, 1024 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
@@ -1418,20 +1436,20 @@ async function api(req, res, url) {
   }
   if (p === '/api/pricing/bulk' && m === 'POST') { // { list, keys, what: configs|adders|both, mode: pct|amt, value, round, apply }
     const b = (await readBody(req, 256 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
-    const v = Number(b.value), mode = b.mode === 'amt' ? 'amt' : 'pct', what = ['configs', 'adders', 'both'].includes(b.what) ? b.what : 'configs', rnd = [0, 1, 5, 10, 25, 50, 100].includes(Number(b.round)) ? Number(b.round) : 0;
+    const v = Number(b.value), mode = b.mode === 'amt' ? 'amt' : 'pct', what = ['configs', 'adders', 'both'].includes(b.what) ? b.what : 'configs', cat = what === 'configs' ? '' : String(b.cat || '').toLowerCase().slice(0, 40), /* '' = every category, '-' = adders without one */ rnd = [0, 1, 5, 10, 25, 50, 100].includes(Number(b.round)) ? Number(b.round) : 0;
     if (!isFinite(v) || !v || (mode === 'pct' && (v <= -100 || v > 1000)) || Math.abs(v) > 1e7) return send(res, 422, { error: mode === 'pct' ? 'Enter the change as a percent, e.g. 4.5 or -3' : 'Enter the dollar change, e.g. 25 or -10' });
     const keys = new Set((Array.isArray(b.keys) ? b.keys : []).map(x => String(x).toLowerCase())), names = new Map(getBurners().map(x => [keyOf(x), x.brand + ' ' + x.name]));
     const fix = n => { let x = mode === 'pct' ? n * (1 + v / 100) : n + v; x = rnd ? Math.round(x / rnd) * rnd : Math.round(x * 100) / 100; return x; };
     const changes = [], seenAdd = new Set(), below = []; // configuration prices this would take to $0 or less
     for (const [k, e] of Object.entries(all)) { if (!keys.has(k)) continue;
       if (what !== 'adders') for (const c of e.configs) if (c.price != null) { const to = fix(c.price); if (to <= 0 && c.price > 0) { below.push(`${names.get(k) || k} ${c.name}`); continue; } if (to !== c.price) changes.push({ k, burner: names.get(k) || k, kind: 'Configuration', name: c.name, from: c.price, to, ref: c }); }
-      if (what !== 'configs') for (const a of e.adders) { const to = fix(a.price); if (to === a.price) continue; // a shared adder changes once, everywhere it's used
+      if (what !== 'configs') for (const a of e.adders) { if (cat && (a.cat || '').toLowerCase() !== (cat === '-' ? '' : cat)) continue; const to = fix(a.price); if (to === a.price) continue; // a shared adder changes once, everywhere it's used
         changes.push({ k, burner: names.get(k) || k, kind: 'Cost adder', name: a.name, from: a.price, to, ref: a, dup: seenAdd.has(a.id) }); seenAdd.add(a.id); } }
     if (below.length) return send(res, 422, { error: `That would take ${below.length} configuration price${below.length === 1 ? '' : 's'} to $0 or less (e.g. ${below[0]}). Use a smaller change, or leave those burners out.` });
     if (b.apply) { if (!changes.length) return send(res, 422, { error: 'Nothing to change' });
       for (const c of changes) c.ref.price = c.to; const now = new Date().toISOString(); for (const c of changes) if (all[c.k]) all[c.k].at = now;
       for (const c of changes.filter(c => c.kind === 'Cost adder')) for (const e of Object.values(all)) for (const a of e.adders) if (a.id === c.ref.id) a.price = c.to;
-      const t = `Bulk price change in ${listName(pf, which)}: ${mode === 'pct' ? (v > 0 ? '+' : '') + v + '%' : (v > 0 ? '+$' : '−$') + Math.abs(v)} on ${what === 'both' ? 'configurations and cost adders' : what === 'adders' ? 'cost adders' : 'configurations'} of ${keys.size} burner${keys.size === 1 ? '' : 's'}${rnd ? `, rounded to $${rnd}` : ''} (${changes.length} price${changes.length === 1 ? '' : 's'})`;
+      const t = `Bulk price change in ${listName(pf, which)}: ${mode === 'pct' ? (v > 0 ? '+' : '') + v + '%' : (v > 0 ? '+$' : '−$') + Math.abs(v)} on ${what === 'both' ? 'configurations and cost adders' : what === 'adders' ? 'cost adders' : 'configurations'}${cat ? ` (${cat === '-' ? 'no category' : getCats(pf).find(c => c.toLowerCase() === cat) || cat})` : ''} of ${keys.size} burner${keys.size === 1 ? '' : 's'}${rnd ? `, rounded to $${rnd}` : ''} (${changes.length} price${changes.length === 1 ? '' : 's'})`;
       savePF(pf, me.name, t); act(t, LAST_PHIST); }
     return send(res, 200, { changes: changes.map(({ ref, ...c }) => c), applied: !!b.apply, all: b.apply ? all : undefined });
   }
@@ -1451,10 +1469,10 @@ async function api(req, res, url) {
     const LBL = Pricing.LABELS, rows = [];
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
-      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.price ?? '', c.note || '', c.id]);
-      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', a.price, a.note || '', a.id]);
+      for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), c.price ?? '', c.note || '', '', c.id]);
+      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', a.price, a.note || '', a.cat || '', a.id]);
     }
-    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['ID (leave as is)', 'Price']]
+    const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
       .map(([header, group]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? ['Configuration', 'Cost adder'] : undefined, width: { Name: 34, Note: 30, Brand: 10, Burner: 14, Power: 16 }[header] || 13 }));
     const d = dayStr(new Date());
     return send(res, 200, XLSX.buildGrid({ sheet: 'Prices', title: `Burner prices${which === 'next' ? ' from ' + pf.next.effective : ''} ${d}`, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1471,7 +1489,7 @@ async function api(req, res, url) {
     return send(res, 200, { changes: plan.changes, errors: plan.errors, applied: !!b.apply, all: b.apply ? all : undefined });
   }
   if (p === '/api/pricing/adders/template.xlsx' && m === 'GET') { // a blank sheet for cost adders, in the layout the importer reads
-    const cols = [['Cost adder', 34, 'text'], ['Amount', 12, 'money'], ['Note', 40, 'text']].map(([header, width, type]) => ({ header, group: 'Cost adders', type, width }));
+    const cols = [['Cost adder', 34, 'text'], ['Amount', 12, 'money'], ['Category', 20, 'text'], ['Note', 40, 'text']].map(([header, width, type]) => ({ header, group: 'Cost adders', type, width }));
     return send(res, 200, XLSX.buildGrid({ sheet: 'Cost adders', title: 'Cost adders: one per row, name and amount (use a minus amount for a deduct, e.g. -35)', cols, rows: [] }),
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', { 'Content-Disposition': 'attachment; filename="Cost-adders-template.xlsx"' });
   }
@@ -1481,11 +1499,11 @@ async function api(req, res, url) {
     catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Upload an .xlsx or .csv.' }); }
     const cell = v => String(v ?? '').trim(), money = v => { const t = cell(v).replace(/[$,\s]/g, '').replace(/^[−–]/, '-').replace(/^\((.*)\)$/, '-$1'); if (!t) return null; const n = Number(t); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
     // find the header row: one cell names the adder, another the amount (the template, the price-list download, or a sheet of your own)
-    let hr = -1, cN = 0, cA = 1, cT = -1, cB = -1, cY = -1;
+    let hr = -1, cN = 0, cA = 1, cT = -1, cB = -1, cY = -1, cC = -1;
     for (let r = 0; r < Math.min(grid.length, 12) && hr < 0; r++) {
       const row = (grid[r] || []).map(x => cell(x).toLowerCase()), fi = re => row.findIndex(x => re.test(x));
       const n = fi(/^(cost adders?|adders?|name|description|item|option)$/), a = fi(/^(amount|price|cost|list price|adder price|\$)$/);
-      if (n >= 0 && a >= 0) { hr = r; cN = n; cA = a; cT = fi(/^(notes?|comments?|details?)$/); cB = fi(/^burner$/); cY = fi(/^type$/); }
+      if (n >= 0 && a >= 0) { hr = r; cN = n; cA = a; cT = fi(/^(notes?|comments?|details?)$/); cB = fi(/^burner$/); cY = fi(/^type$/); cC = fi(/^(category|categories|group)$/); }
     }
     const want = String(b.burner || '').trim().toLowerCase(), out = [], errors = [], seen = new Map();
     for (let r = hr + 1; r < grid.length; r++) {
@@ -1498,7 +1516,7 @@ async function api(req, res, url) {
       if (name.length > 80) { errors.push(`${at}: “${name.slice(0, 40)}…” is over 80 characters`); continue; }
       const price = money(raw); if (price === null || isNaN(price)) { errors.push(`${at}: “${name}” needs an amount (a number; minus for a deduct)`); continue; }
       const k = name.toLowerCase(); if (seen.has(k)) { errors.push(`${at}: “${name}” is also on row ${seen.get(k)}`); continue; } seen.set(k, r + 1);
-      out.push({ name, price, note: cT >= 0 ? cell(row[cT]).slice(0, 300) : undefined });
+      out.push({ name, price, note: cT >= 0 ? cell(row[cT]).slice(0, 300) : undefined, cat: cC >= 0 ? Pricing.cleanCat(cell(row[cC])) : undefined });
       if (out.length > 500) return send(res, 422, { error: 'That’s over 500 cost adders: split the sheet up' });
     }
     if (!out.length && !errors.length && cY >= 0) return send(res, 422, { error: `That sheet has no cost adders${want && cB >= 0 ? ' for ' + String(b.burner).slice(0, 40) : ''}.` });
@@ -1511,8 +1529,9 @@ async function api(req, res, url) {
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
     const r = Pricing.match(e.configs, b.sel, bu, fields, e.cols);
     // each adder says whether its rule puts it on this RFQ automatically
+    const cs = getCats(readPF()).map(c => c.toLowerCase()), ci = a => a.cat ? cs.indexOf(a.cat.toLowerCase()) : 1e6; // listed by category, in the admin's order
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
-    return send(res, 200, { ...r, adders: e.adders.map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })),
+    return send(res, 200, { ...r, adders: e.adders.slice().sort((x, y) => ci(x) - ci(y) || (x.cat && y.cat ? x.name.localeCompare(y.name, undefined, { numeric: true }) : 0)).map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })),
       levels, level: lv ? lv.id : '', customer: cust ? cust.company : '' });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
