@@ -1971,7 +1971,7 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   const seq=++PSEQ;let r;
   try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields(),co:rfqFields()['q-co']||''})}catch{return}
   if(seq!==PSEQ)return; // a newer update is on its way
-  const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>PST.man.has(a.id)?PST.man.get(a.id):!!a.auto;
+  const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>a.price!=null&&(PST.man.has(a.id)?PST.man.get(a.id):!!a.auto);
   for(const id of [...PST.man.keys()])if(!ads.some(a=>a.id===id))PST.man.delete(id);
   // the configuration priced: one picked by hand (while it still fits), else the exact match
   const all=[...(r.match?[r.match]:[]),...(r.alts||[]),...(r.candidates||[])],byId=id=>all.find(c=>c.id===id);
@@ -1991,7 +1991,7 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   const tag=a=>a.auto?`<span class="qauto" title="${esc((PST.man.has(a.id)&&!PST.man.get(a.id)?'Its rule matches, but it was unticked by hand. ':'')+'Rule: '+(a.why||''))}">${PST.man.has(a.id)&&!PST.man.get(a.id)?'auto · off':'auto'}</span>`:'';
   // only the adders that are on (by rule or by hand) are listed; the rest wait in a dropdown
   const onA=ads.filter(on),offA=ads.filter(a=>!on(a));
-  const anyCat=ads.some(a=>a.cat),grp=l=>{const m=new Map();for(const a of l){const k=a.cat||'';if(!m.has(k))m.set(k,[]);m.get(k).push(a)}return[...m]},one=a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`,opA=a=>`<option value="${esc(a.id)}">${esc(a.name)} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?' – rule matches, off by hand':''}</option>`;
+  const anyCat=ads.some(a=>a.cat),grp=l=>{const m=new Map();for(const a of l){const k=a.cat||'';if(!m.has(k))m.set(k,[]);m.get(k).push(a)}return[...m]},one=a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(a.name)}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`,opA=a=>a.price==null?`<option disabled>${esc(a.name)}${a.std?', standard':''} (no price yet)</option>`:`<option value="${esc(a.id)}">${esc(a.name)}${a.std?', standard':''} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?' – rule matches, off by hand':''}</option>`;
   const adH=ads.length?`<div class="psub">Cost adders</div>${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${grp(offA).map(([c,l])=>anyCat?`<optgroup label="${esc(c||'Other')}">${l.map(opA).join('')}</optgroup>`:l.map(opA).join('')).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;

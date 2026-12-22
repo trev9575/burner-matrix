@@ -55,6 +55,7 @@ const F = {
   gastrains: path.join(DATA, 'gastrains.json'),
   pricing: path.join(DATA, 'pricing.json'),
   acats: path.join(DATA, 'adder-categories.json'),
+  gtprices: path.join(DATA, 'gastrain-prices.json'),
   xmiss: path.join(DATA, 'xref-misses.json'),
   xsug: path.join(DATA, 'xref-suggest-dismissed.json'),
   quotes: path.join(DATA, 'quotes'),
@@ -455,20 +456,38 @@ const getCats = pf => { const l = readCats(), has = new Set(l.map(c => c.toLower
 const syncCats = pf => { // one spelling per category, and new ones join the list
   const l = getCats(pf), by = new Map(l.map(c => [c.toLowerCase(), c])); for (const a of allAdders(pf)) if (a.cat) a.cat = by.get(a.cat.toLowerCase());
   if (JSON.stringify(l) !== JSON.stringify(readCats())) writeJSON(F.acats, l); };
+// gas trains as cost adders: every train ticked for a burner (Gas trains tab) is an adder on it (gt = its part number), one shared adder per train.
+// Worked out when prices are read and stored with the next save. gastrain-prices.json remembers a train's price while no burner has it.
+const gtId = code => crypto.createHash('sha1').update('gastrain:' + code).digest('hex').slice(0, 10);
+const gtMem = () => { const m = readJSON(F.gtprices, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+const syncGT = pf => { let mem = null; const burners = getBurners();
+  for (const all of [pf.now, pf.next && pf.next.prices]) { if (!all) continue;
+    const by = new Map(), ids = new Set(); let cat = null; for (const e of Object.values(all)) for (const a of e.adders) { ids.add(a.id); if (a.gt) { if (!by.has(a.gt)) by.set(a.gt, a); if (cat === null) cat = a.cat || ''; } }
+    for (const b of burners) { const k = keyOf(b), want = b.fuel === 'gas' && Array.isArray(b.gasTrains) ? b.gasTrains : [], e = all[k]; if (!e && !want.length) continue;
+      const cur = e || { configs: [], adders: [] }, has = new Set(want), keep = cur.adders.filter(a => !a.gt || has.has(a.gt)), have = new Set(keep.map(a => a.name.toUpperCase())); // an adder typed in by hand under the same name stays as it is
+      const add = want.filter(c => !have.has(c)); if (!add.length && keep.length === cur.adders.length) continue;
+      for (const code of add) { let a = by.get(code);
+        if (!a) { mem = mem || gtMem(); const m = mem[code]; let id = gtId(code); for (let i = 2; ids.has(id); i++) id = gtId(code + '#' + i); ids.add(id); const ct = m ? m.cat || '' : cat === null ? 'Gas trains' : cat;
+          a = { id, name: code, price: m && m.price != null ? m.price : null, note: m && m.note || '', ...(ct ? { cat: ct } : {}), gt: code, ...(m && m.rule ? { rule: m.rule } : {}) }; by.set(code, a); }
+        keep.push(JSON.parse(JSON.stringify(a))); }
+      const ne = { ...cur, adders: keep }; if (ne.configs.length || keep.length || ne.cols) all[k] = ne; else delete all[k]; } }
+  return pf; };
+const keepGT = pf => { const mem = gtMem(), was = JSON.stringify(mem); for (const e of Object.values(pf.now)) for (const a of e.adders) if (a.gt) mem[a.gt] = { price: a.price, note: a.note, cat: a.cat || '', ...(a.rule ? { rule: a.rule } : {}) }; if (JSON.stringify(mem) !== was) writeJSON(F.gtprices, mem); };
 let LAST_PHIST = null; // the snapshot the last savePF made, for the activity entry
-const savePF = (pf, who, action) => { syncCats(pf); // every price change keeps a copy of the file as it was before, so History can undo it
+const savePF = (pf, who, action) => { keepGT(pf); syncGT(pf); syncCats(pf); // every price change keeps a copy of the file as it was before, so History can undo it
   const stamp = new Date().toISOString(), id = 'p-' + stamp.replace(/[:.]/g, '-');
   fs.writeFileSync(path.join(PHIST, id + '.json'), JSON.stringify({ at: stamp, by: who, action, pricing: readJSON(F.pricing, {}) }));
   LAST_PHIST = id; writeJSON(F.pricing, pf);
   const hs = fs.readdirSync(PHIST).filter(f => f.endsWith('.json')).sort(); hs.slice(0, Math.max(0, hs.length - HISTORY_KEEP)).forEach(f => fs.unlinkSync(path.join(PHIST, f)));
 };
-const readPF = () => { // switches to the next price list once its start date has come
+const readPF = raw => { // raw = as stored, without the gas train step
+  // switches to the next price list once its start date has come
   const pf = toPF(readJSON(F.pricing, {}));
   if (pf.next && pf.next.effective <= dayStr(new Date())) {
     const t = `Price list starting ${pf.next.effective} took effect${pf.next.note ? ' (' + pf.next.note + ')' : ''}`;
-    savePF({ v: 2, now: pf.next.prices, next: null }, 'system', t); logAct('system', t, LAST_PHIST); return toPF(readJSON(F.pricing, {}));
+    savePF({ v: 2, now: pf.next.prices, next: null }, 'system', t); logAct('system', t, LAST_PHIST); return syncGT(toPF(readJSON(F.pricing, {})));
   }
-  return pf;
+  return raw === true ? pf : syncGT(pf);
 };
 const getPricing = () => readPF().now;
 const pcopy = o => JSON.parse(JSON.stringify(o));
@@ -639,6 +658,8 @@ function dataCheck() {
   if (MANUALS.load().lastRun) add('Burners', 'warn', 'No manual on file', MANUALS.coverage(list).filter(c => !c.manuals.length && c.set !== 'none').map(c => `${c.brand} ${c.name}`), 'Settings → Burner manuals → Matrix burners: pick its manual, or “No manual” if there isn’t one. (Matched by model name from the Beckett and Wayne manual lists.)');
   { // prices (shown to admins only)
     const pf = readPF(), pr = pf.now, byK = new Map(list.map(b => [keyOf(b), b])), yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
+    { const np = new Set(); for (const e of Object.values(pr)) for (const a of e.adders) if (a.gt && a.price == null) np.add(a.gt);
+      add('Pricing', 'info', 'Gas train with no price', [...np].sort((x, y) => x.localeCompare(y, 'en', { numeric: true })), 'Pricing tab → Cost adders on many burners: type each train’s amount once. Until then it can’t be added to an RFQ.'); }
     add('Pricing', 'warn', 'No prices', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
     add('Pricing', 'warn', 'Configuration without a price', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the price in the Pricing tab.');
     add('Pricing', 'error', 'Price table column for an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.cols) return [];
@@ -1238,7 +1259,7 @@ async function api(req, res, url) {
   if (p === '/api/gastrains' && m === 'PUT') { // { trains: [{code, note, from?, specs}], map?: { 'brand|name': [codes] }, std?: { 'brand|name': code } } -> the list, and which gas burners take which train
     const b = (await readBody(req, 512 * 1024)) || {}, out = cleanGasTrains(b.trains); if (out.error) return send(res, 422, { error: out.error });
     const codes = out.list.map(t => t.code), has = new Set(codes), map = b.map && typeof b.map === 'object' ? b.map : null;
-    const list = getBurners(); let n = 0;
+    const list = getBurners(), pf0 = readPF(); let n = 0, pn = 0;
     for (const [i, o] of list.entries()) {
       let want = map && Object.prototype.hasOwnProperty.call(map, keyOf(o)) && Array.isArray(map[keyOf(o)]) ? map[keyOf(o)].map(c => String(c).toUpperCase()) : (o.gasTrains || []).map(c => out.ren.get(c) || c);
       want = o.fuel === 'gas' ? codes.filter(c => want.includes(c)) : []; // keep the list's order; drop removed trains
@@ -1248,6 +1269,8 @@ async function api(req, res, url) {
       const nb = { ...o }; if (want.length) nb.gasTrains = want; else delete nb.gasTrains; if (std) nb.gasTrainStd = std; else delete nb.gasTrainStd; list[i] = nb; n++;
     }
     if (n) { const e = saveBurners(list, me.name, `Gas train mapping (${n} burner${n === 1 ? '' : 's'})`); if (e) return send(res, 422, { error: e.join('; ') }); }
+    if (out.ren.size) { for (const a of allAdders(pf0)) { const to = a.gt && out.ren.get(a.gt); if (to && to !== a.gt) { a.gt = to; a.name = to; pn++; } } // a renamed train keeps its price
+      const mem = gtMem(), nm = {}; for (const [c, v] of Object.entries(mem)) nm[out.ren.get(c) || c] = v; writeJSON(F.gtprices, nm); if (pn) savePF(pf0, me.name, 'Renamed gas trains in pricing'); }
     writeJSON(F.gastrains, out.list, true); act(`Saved gas trains (${out.list.length} trains${n ? `, ${n} burner${n === 1 ? '' : 's'} remapped` : ''})`, n ? LAST_HIST : undefined);
     return send(res, 200, { trains: out.list, burners: n ? getBurners() : undefined, changed: n });
   }
@@ -1369,7 +1392,7 @@ async function api(req, res, url) {
       const rs = getRanges(); let rc = false; // and firing ranges
       for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
       if (rc) writeJSON(F.ranges, rs, true);
-      const pf = readPF(); let pc = false; for (const mp of [pf.now, pf.next && pf.next.prices]) if (mp && mp[ok] && !mp[nk]) { mp[nk] = mp[ok]; delete mp[ok]; pc = true; } if (pc) writeJSON(F.pricing, pf); // and its prices
+      const pf = readPF(true); let pc = false; for (const mp of [pf.now, pf.next && pf.next.prices]) if (mp && mp[ok] && !mp[nk]) { mp[nk] = mp[ok]; delete mp[ok]; pc = true; } if (pc) writeJSON(F.pricing, pf); // and its prices
     }
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true, shared });
@@ -1427,10 +1450,10 @@ async function api(req, res, url) {
     let add = 0, up = 0, rm = 0; const kept = [], touched = new Set();
     for (const k of new Set([...Object.keys(all), ...on])) { if (!names.has(k)) continue; const e = all[k] || { configs: [], adders: [] }; let ch = false;
       for (const a of cl.list) { const j = e.adders.findIndex(x => x.id === a.id);
-        if (off.has(k)) { if (j >= 0) { e.adders.splice(j, 1); rm++; ch = true; } continue; }
+        if (off.has(k) && !a.gt) { if (j >= 0) { e.adders.splice(j, 1); rm++; ch = true; } continue; }
         const same = e.adders.findIndex(x => x.id !== a.id && x.name.toLowerCase() === a.name.toLowerCase());
         if (j >= 0) { if (same >= 0) return send(res, 422, { error: `${names.get(k)} already has a different cost adder called “${a.name}”` }); if (JSON.stringify(e.adders[j]) !== JSON.stringify(a)) { e.adders[j] = pcopy(a); up++; ch = true; } }
-        else if (on.has(k)) { if (same >= 0) { if (b.replace !== true) { kept.push(`${names.get(k)}: ${a.name}`); continue; } e.adders[same] = pcopy(a); } else { if (e.adders.length >= 100) return send(res, 422, { error: `${names.get(k)} already has 100 cost adders` }); e.adders.push(pcopy(a)); } add++; ch = true; } }
+        else if (on.has(k) && !a.gt) { if (same >= 0) { if (b.replace !== true) { kept.push(`${names.get(k)}: ${a.name}`); continue; } e.adders[same] = pcopy(a); } else { if (e.adders.length >= 100) return send(res, 422, { error: `${names.get(k)} already has 100 cost adders` }); e.adders.push(pcopy(a)); } add++; ch = true; } }
       if (ch) { touched.add(k); e.at = new Date().toISOString(); all[k] = e; if (!e.configs.length && !e.adders.length) delete all[k]; } }
     if (touched.size) { const nm = cl.list.length > 3 ? `${cl.list.length} cost adders` : 'Cost adder' + (cl.list.length > 1 ? 's' : '') + ' ' + cl.list.map(a => `“${a.name}”`).join(', ');
       const t = `${nm} in ${listName(pf, which)}: ${[add && `added ${add}`, up && `updated ${up}`, rm && `removed ${rm}`].filter(Boolean).join(', ')} on ${touched.size} burner${touched.size === 1 ? '' : 's'}`;
@@ -1446,7 +1469,7 @@ async function api(req, res, url) {
     const changes = [], seenAdd = new Set(), below = []; // configuration prices this would take to $0 or less
     for (const [k, e] of Object.entries(all)) { if (!keys.has(k)) continue;
       if (what !== 'adders') for (const c of e.configs) if (c.price != null) { const to = fix(c.price); if (to <= 0 && c.price > 0) { below.push(`${names.get(k) || k} ${c.name}`); continue; } if (to !== c.price) changes.push({ k, burner: names.get(k) || k, kind: 'Configuration', name: c.name, from: c.price, to, ref: c }); }
-      if (what !== 'configs') for (const a of e.adders) { if (cat && (a.cat || '').toLowerCase() !== (cat === '-' ? '' : cat)) continue; const to = fix(a.price); if (to === a.price) continue; // a shared adder changes once, everywhere it's used
+      if (what !== 'configs') for (const a of e.adders) { if (cat && (a.cat || '').toLowerCase() !== (cat === '-' ? '' : cat)) continue; if (a.price == null) continue; const to = fix(a.price); if (to === a.price) continue; // a shared adder changes once, everywhere it's used
         changes.push({ k, burner: names.get(k) || k, kind: 'Cost adder', name: a.name, from: a.price, to, ref: a, dup: seenAdd.has(a.id) }); seenAdd.add(a.id); } }
     if (below.length) return send(res, 422, { error: `That would take ${below.length} configuration price${below.length === 1 ? '' : 's'} to $0 or less (e.g. ${below[0]}). Use a smaller change, or leave those burners out.` });
     if (b.apply) { if (!changes.length) return send(res, 422, { error: 'Nothing to change' });
@@ -1473,7 +1496,7 @@ async function api(req, res, url) {
     for (const b of getBurners().slice().sort((x, y) => (x.brand + x.name).localeCompare(y.brand + y.name, undefined, { numeric: true }))) {
       const e = all[keyOf(b)]; if (!e) continue;
       for (const c of e.configs) rows.push([b.brand, b.name, 'Configuration', c.name, LBL.power(c.power), LBL.hz(c.hz), LBL.mode(c.mode), c.ul || '', LBL.ctl(c.ctl), LBL.tube(c.tube), LBL.pump(c.pump), LBL.xv(c.xv), c.price ?? '', c.note || '', '', c.id]);
-      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', '', '', a.price, a.note || '', a.cat || '', a.id]);
+      for (const a of e.adders) rows.push([b.brand, b.name, 'Cost adder', a.name, '', '', '', '', '', '', '', '', a.price ?? '', a.note || '', a.cat || '', a.id]);
     }
     const cols = [['Brand', 'Burner'], ['Burner', 'Burner'], ['Type', 'Line'], ['Name', 'Line'], ['Power', 'Settings (configurations only; blank = any)'], ['Frequency', 'Settings (configurations only; blank = any)'], ['Firing mode', 'Settings (configurations only; blank = any)'], ['UL class', 'Settings (configurations only; blank = any)'], ['Control', 'Settings (configurations only; blank = any)'], ['Air tube', 'Settings (configurations only; blank = any)'], ['Pump type', 'Settings (configurations only; blank = any)'], ['External valve', 'Settings (configurations only; blank = any)'], ['Price', 'Price'], ['Note', 'Price'], ['Category', 'Cost adders only'], ['ID (leave as is)', 'Price']]
       .map(([header, group]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? ['Configuration', 'Cost adder'] : undefined, width: { Name: 34, Note: 30, Brand: 10, Burner: 14, Power: 16 }[header] || 13 }));
@@ -1534,7 +1557,7 @@ async function api(req, res, url) {
     // each adder says whether its rule puts it on this RFQ automatically
     const cs = getCats(readPF()).map(c => c.toLowerCase()), ci = a => a.cat ? cs.indexOf(a.cat.toLowerCase()) : 1e6; // listed by category, in the admin's order
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
-    return send(res, 200, { ...r, adders: e.adders.slice().sort((x, y) => ci(x) - ci(y) || (x.cat && y.cat ? x.name.localeCompare(y.name, undefined, { numeric: true }) : 0)).map(a => ({ ...a, auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })),
+    return send(res, 200, { ...r, adders: e.adders.slice().sort((x, y) => ci(x) - ci(y) || (bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0) || (x.cat && y.cat ? x.name.localeCompare(y.name, undefined, { numeric: true }) : 0)).map(a => ({ ...a, ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), auto: Pricing.ruleHolds(a.rule, r.sel, fields, bu), why: Pricing.describeRule(a.rule, bu) })),
       levels, level: lv ? lv.id : '', customer: cust ? cust.company : '' });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
