@@ -261,7 +261,8 @@ Untick a burner in ⇉ to take the box off it; ✕ removes it from the burner yo
 **Pricing (admins only).** Admin → Pricing has four pages. **Every amount typed there is a cost.** A burner's
 *margin* turns cost into its **trade price** (cost ÷ (1 − margin), so $100 at 35 % is $153.85), and a customer's *tier* takes a % off that.
 The conversion is done on the server: the RFQ page, quotes and PDFs only ever get trade prices, never a cost or a margin, whoever is signed
-in. A burner with no margin has no price on RFQs.
+in. A burner with no margin has no price on RFQs. The **Price** panel beside an RFQ is shown to admins, editors and quoters, never to reps;
+the Pricing pages themselves (costs, margins, tiers) stay with admins.
 
 - *Configurations*: per burner, its model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where it comes in both and, on gas burners, firing mode
   (e.g. CG15-120S-MOD; ON = On/Off, LFS = low fire start, LHL = Lo-Hi-Lo, MOD = Modulating), each with a flat cost, and the burner's margin.

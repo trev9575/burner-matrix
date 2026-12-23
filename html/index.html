@@ -1960,6 +1960,7 @@ $('lxls').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const t=b.te
   catch(err){toast('Export failed: '+err.message)}finally{b.disabled=false;b.textContent=t}};
 $('lback').onclick=()=>{$('listv').hidden=true;$('matrixv').hidden=false};
 /* ---------- quote from the office + comments, under the sheet ---------- */
+const canPriceMe=()=>!!ME&&['editor','quoter','admin'].includes(ME.role); // the Price panel: never reps
 const canQuoteMe=()=>!!ME&&(ME.role==='quoter'||ME.role==='admin');
 const daysSince=t=>Math.max(0,Math.floor((Date.now()-Date.parse(t))/864e5));
 const agoTxt=t=>{const d=daysSince(t);return d===0?'today':d===1?'1 day ago':d+' days ago'};
@@ -2007,27 +2008,27 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
     <div class="msg err" id="qerr" hidden></div>
     <div class="qbtns"><button type="button" class="qlink" id="qtsave" title="Save this price and note to reuse on other quotes">Save as template</button><span style="flex:1"></span><button type="button" class="btn" id="qcancel">Cancel</button><button class="btn pri" type="submit" id="qsave">${q?'Save quote':'Add quote'}</button></div></form>`}
   qb.innerHTML=h;
-  if(ME.role==='admin')pricePanel();else $('pbox').hidden=true;
+  if(canPriceMe())pricePanel();else{$('pbox').hidden=true;$('pbox').innerHTML=''}
   // comments
   const cs=RFQ.comments||[],mineRFQ=RFQ.by===ME.name;
   $('clist').innerHTML=cs.map(c=>`<div class="cm${c.by===ME.name?' me':''}" data-id="${esc(c.id)}"><div class="ch"><b>${esc(c.byFull||c.by)}</b><span>${fmtD(c.at)} ${new Date(c.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>${c.by===ME.name||ME.role==='admin'?'<button type="button" class="cdel">Delete</button>':''}</div><div class="ct">${esc(c.text)}</div></div>`).join('')||'<div class="sm">No comments yet.</div>';
   const can=!!RFQ.id;$('cform').hidden=!can;$('cnote').hidden=can;
   $('cnotl').hidden=!ME.mail;$('cnott').textContent=mineRFQ?'Email the office':`Email ${RFQ.byFull||RFQ.by||'the rep'}`}
 let TPL=null;
-// price list (admins): match the RFQ's power / Hz / mode / UL class / air tube to the burner's priced configurations
+// price list: match the RFQ's power / Hz / mode / UL class / air tube to the burner's priced configurations
 function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>String(v||'').replace(/\s*\(std\)\s*$/,'').trim();
   const power=(raw.power||[]).find(p=>PW[p]&&vlabel(PW[p])===st(f['q-v']))||'',code=PW[power];
   const tube=st(f['q-tube']);
   return{power,hz:!power?'':(sel.hz50||[]).includes(code)?'50':'60',mode:(raw.modes||[]).find(m=>MODEW[MW[m]]===st(f['q-m']))||'',ul:sel.ul||'',
     ctl:f['q-ctlw']||f['q-ctl']||'',pump:st(f['q-pump']),xv:f['q-oval']||'',tube:tube===OTHER?'':tube}} // the server turns the tube length into 9" or less / over 9", and reads with/without control
-// Live price panel (admins): the configuration that matches the RFQ, its cost adders (ticked by their rules, or by hand) and
+// Live price panel (admins, editors and quoters; never reps): the configuration that matches the RFQ, its cost adders (ticked by their rules, or by hand) and
 // the total, updated as the RFQ is filled in. With the quote form open, the total is copied into its Price box unless a
 // different price has been typed there.
 let PST={key:'',pick:'',man:new Map(),total:null,level:null,lines:null},PAUTO=null,PSEQ=0;
 const r2=n=>Math.round(n*100)/100;
-async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!ME||ME.role!=='admin'){box.hidden=true;return}
+async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!canPriceMe()){box.hidden=true;return}
   const key=RFQ;if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null,level:null,lines:null};PAUTO=null}
-  const seq=++PSEQ;let r;
+  const seq=++PSEQ,fix=(w,it='it')=>ME.role==='admin'?`Set ${it} in Admin → Pricing → ${w}.`:`Ask an admin to set ${it}.`;let r;
   try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields(),co:rfqFields()['q-co']||''})}catch{return}
   if(seq!==PSEQ)return; // a newer update is on its way
   const ads=(r.adders||[]).filter(a=>a&&a.id),on=a=>a.price!=null&&(PST.man.has(a.id)?PST.man.get(a.id):!!a.auto);
@@ -2045,9 +2046,9 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   const total=sub!=null?r2(sub-disc):null;PST.total=total;
   PST.lines=base&&base.price!=null?{items:[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:base.price},...ads.filter(on).map(a=>({kind:'adder',name:nm(a),price:a.price}))],...(lv&&lv.pct?{level:lv.name,pct:lv.pct}:{})}:null;
   const opt=c=>`<button type="button" class="pcfg${base&&c.id===base.id?' on':''}" data-pick="${esc(c.id)}" title="Price this RFQ with this configuration"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><b>${c.price!=null?money(c.price):'no price'}</b></button>`;
-  if(r.noMargin){box.innerHTML='<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div><p class="pwarn">This burner has no margin yet, so it has no price. Set it in Admin → Pricing → Margins & Tiers.</p>';box.hidden=false;return}
+  if(r.noMargin){box.innerHTML='<div class="qhead"><h3>Price</h3></div><p class="pwarn">This burner has no margin yet, so it has no price. '+fix('Margins & Tiers')+'</p>';box.hidden=false;return}
   let cfg,listed=0;
-  if(!r.total)cfg='<p class="u">This burner has no configurations yet. Add them in Admin → Pricing.</p>';
+  if(!r.total)cfg=`<p class="u">This burner has no configurations yet. ${ME.role==='admin'?'Add them in Admin → Pricing.':'Ask an admin to add them.'}</p>`;
   else{const seen=new Set(),list=[r.match,...(r.alts||[]),...(r.match?[]:r.candidates||[])].filter(c=>c&&!seen.has(c.id)&&seen.add(c.id));
     listed=list.length;cfg=list.length?`<div class="psub">${r.match&&!(r.alts&&r.alts.length)?'Matching configuration':r.match?'Matches, but could also be':r.tie?'More than one configuration fits, pick one':'No exact match, closest configurations'}</div>${list.map(opt).join('')}`
       :'<p class="u">None of this burner’s priced configurations fits what’s on this RFQ.</p>'}
@@ -2055,15 +2056,15 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   // only the adders that are on (by rule or by hand) are listed; the rest wait in a dropdown
   const onA=ads.filter(on),offA=ads.filter(a=>!on(a));
   const anyCat=ads.some(a=>a.cat),grp=l=>{const m=new Map();for(const a of l){const k=a.cat||'';if(!m.has(k))m.set(k,[]);m.get(k).push(a)}return[...m]},one=a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(nm(a))}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`,opA=a=>a.price==null?`<option disabled>${esc(nm(a))} (no price yet)</option>`:`<option value="${esc(a.id)}">${esc(nm(a))} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?(a.sd?' – off by hand':' – rule matches, off by hand'):''}</option>`;
-  const inc=(r.included||[]).length?`<p class="u pinc">Included in the burner: ${r.included.map(esc).join(', ')} (std)</p>`:'',stw=((r.cantLess||[]).length?`<p class="pwarn">${r.cantLess.map(esc).join(', ')} ${r.cantLess.length===1?'is':'are'} standard but ha${r.cantLess.length===1?'s':'ve'} no cost yet, so nothing was taken off for ${r.cantLess.length===1?'it':'them'}. Set it in Admin → Pricing → Cost Adders.</p>`:'')+(r.otherPump?'<p class="pwarn">The pump is Other, so this price still has the standard pump in it. Adjust it by hand.</p>':'');
-  const adH=ads.length||inc||stw?`<div class="psub">Cost adders</div>${inc}${stw}${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}${std&&std.price==null&&(r.gtBox?std.auto:gtFits(std.gt))?`<p class="pwarn">${esc(nm(std))} has no price yet, so it isn’t in the total. Set it in Admin → Pricing → Cost Adders.</p>`:''}${(l=>l.length?`<p class="pwarn">No price yet, so not in the total: ${l.map(a=>esc(nm(a))).join(', ')}. Set ${l.length===1?'it':'them'} in Admin → Pricing → Cost Adders.</p>`:'')(ads.filter(a=>a.auto&&!a.std&&a.price==null))}${r.whichControl?'<p class="pwarn">This RFQ has a control but doesn’t say which one, so no control is in the total. Pick one in the Control box.</p>':''}
+  const inc=(r.included||[]).length?`<p class="u pinc">Included in the burner: ${r.included.map(esc).join(', ')} (std)</p>`:'',stw=((r.cantLess||[]).length?`<p class="pwarn">${r.cantLess.map(esc).join(', ')} ${r.cantLess.length===1?'is':'are'} standard but ha${r.cantLess.length===1?'s':'ve'} no price yet, so nothing was taken off for ${r.cantLess.length===1?'it':'them'}. ${fix('Cost Adders')}</p>`:'')+(r.otherPump?'<p class="pwarn">The pump is Other, so this price still has the standard pump in it. Adjust it by hand.</p>':'');
+  const adH=ads.length||inc||stw?`<div class="psub">Cost adders</div>${inc}${stw}${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}${std&&std.price==null&&(r.gtBox?std.auto:gtFits(std.gt))?`<p class="pwarn">${esc(nm(std))} has no price yet, so it isn’t in the total. ${fix('Cost Adders')}</p>`:''}${(l=>l.length?`<p class="pwarn">No price yet, so not in the total: ${l.map(a=>esc(nm(a))).join(', ')}. ${fix('Cost Adders',l.length===1?'it':'them')}</p>`:'')(ads.filter(a=>a.auto&&!a.std&&a.price==null))}${r.whichControl?'<p class="pwarn">This RFQ has a control but doesn’t say which one, so no control is in the total. Pick one in the Control box.</p>':''}
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${grp(offA).map(([c,l])=>anyCat?`<optgroup label="${esc(c||'Other')}">${l.map(opA).join('')}</optgroup>`:l.map(opA).join('')).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
-  box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
+  box.innerHTML=`<div class="qhead"><h3>Price</h3></div>${cfg}${adH}
     ${disc?`<div class="plvl" style="align-items:baseline"><span>Trade price</span><b>${money(sub)}</b></div>`:''}
     ${lvs.length&&(r.total||ads.length)?`<div class="plvl"><label><span>Price tier${r.customer&&r.level?` <span class="u">(${esc(r.customer)}’s)</span>`:''}</span><select data-plvl aria-label="Price tier"><option value="">Trade price</option>${lvs.map(l=>`<option value="${esc(l.id)}"${l.id===lvId?' selected':''}>${esc(l.name)} (${l.pct?l.pct+'% off':'no discount set'})</option>`).join('')}</select></label>${disc?`<b>−${money(disc)}</b>`:''}</div>`:''}
     ${r.total||ads.length?`<div class="ptot"><span>${lv?esc(lv.name)+' price':'Trade price'}</span><b>${total!=null?money(total):'–'}</b></div>`:''}
-    ${total==null&&listed?`<p class="u" style="margin:4px 0 0">${base?'This configuration has no cost yet, so there’s no total. Set it in Admin → Pricing → Configurations.':'Pick a configuration above to see the total.'}</p>`:''}
+    ${total==null&&listed?`<p class="u" style="margin:4px 0 0">${base?'This configuration has no price yet, so there’s no total. '+fix('Configurations'):'Pick a configuration above to see the total.'}</p>`:''}
     ${v&&total!=null&&String(total)!==v.value?`<button type="button" class="qlink" id="puse">Put ${money(total)} in the quote</button>`:''}`;
   box.hidden=false;
   // keep the quote form's price in step, unless someone typed a different one
@@ -2079,7 +2080,7 @@ $('pbox').addEventListener('change',e=>{if(e.target.dataset.plvl!==undefined){PS
   const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
   if(c.checked===auto)PST.man.delete(c.dataset.pad);else PST.man.set(c.dataset.pad,c.checked);pricePanel()});
 // opening the quote form picks up the current total
-$('qbox').addEventListener('click',e=>{if(e.target.id==='qedit'&&ME&&ME.role==='admin')setTimeout(pricePanel,0)});
+$('qbox').addEventListener('click',e=>{if(e.target.id==='qedit'&&canPriceMe())setTimeout(pricePanel,0)});
 $('qbox').addEventListener('change',e=>{if(e.target.id!=='qtpl')return;const t=(TPL||[]).find(x=>x.id===e.target.value),f=$('qform');$('qtdel').hidden=!t;if(!t||!f)return;
   if(t.value!=null)f.elements.value.value=String(t.value);if(t.note)f.elements.note.value=t.note;toast(`Filled in from “${t.name}”`)});
 $('qbox').addEventListener('click',async e=>{const t=e.target;
@@ -2089,7 +2090,7 @@ $('qbox').addEventListener('click',async e=>{const t=e.target;
       const keep={value:f.elements.value.value,note:f.elements.note.value,no:f.elements.no.value};rxRender();const g=$('qform');if(g){g.elements.value.value=keep.value;g.elements.note.value=keep.note;g.elements.no.value=keep.no}}catch(x){toast(x.message)}return}
   if(t.id==='qtdel'){const id=$('qtpl').value,tp=(TPL||[]).find(x=>x.id===id);if(!tp)return;if(!window.confirm(`Delete the template “${tp.name}”?`))return;
     try{await J('DELETE','api/quote-templates',{id});TPL=TPL.filter(x=>x.id!==id);const f=$('qform'),keep=f?{value:f.elements.value.value,note:f.elements.note.value,no:f.elements.no.value}:null;rxRender();const g=$('qform');if(g&&keep){g.elements.value.value=keep.value;g.elements.note.value=keep.note;g.elements.no.value=keep.no}toast('Template deleted')}catch(x){toast(x.message)}return}
-  if(t.id==='qreq'){QEDIT=true;REQUOTE=true;PAUTO=null;rxRender();if(ME.role==='admin')setTimeout(pricePanel,0);const f=$('qform');if(f)f.elements.no.focus();return}
+  if(t.id==='qreq'){QEDIT=true;REQUOTE=true;PAUTO=null;rxRender();if(canPriceMe())setTimeout(pricePanel,0);const f=$('qform');if(f)f.elements.no.focus();return}
   if(t.id==='qedit'){QEDIT=true;REQUOTE=false;rxRender();const f=$('qform');if(f)f.elements.no.focus();return}
   if(t.id==='qcancel'){QEDIT=false;REQUOTE=false;rxRender();return}
   if(t.id==='qdel'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Click again to remove';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Remove'}},3000);return}
@@ -2103,7 +2104,7 @@ $('qbox').addEventListener('change',e=>{if(e.target.name==='file')qShowFile(e.ta
 $('qbox').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,err=$('qerr');err.hidden=true;const file=f.elements.file.files[0];
   if(file&&file.size>10*1024*1024){err.textContent='The quote PDF must be 10 MB or smaller.';err.hidden=false;return}
   const make=f.elements.make.checked;if(make&&!f.elements.value.value.trim()){err.textContent='Enter the price to make the quote PDF.';err.hidden=false;f.elements.value.focus();return}
-  const body={no:f.elements.no.value,value:f.elements.value.value,note:f.elements.note.value,emailRep:!!(f.elements.email&&f.elements.email.checked),keepFile:!file&&!make,validUntil:f.elements.valid.value,makePdf:make,lines:PST.lines||undefined};
+  const body={no:f.elements.no.value,value:f.elements.value.value,note:f.elements.note.value,emailRep:!!(f.elements.email&&f.elements.email.checked),keepFile:!file&&!make,validUntil:f.elements.valid.value,makePdf:make,lines:PST.key===RFQ&&PST.lines||undefined};
   $('qsave').disabled=true;$('qsave').textContent='Saving…';
   try{if(file)body.file={name:file.name,data:await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=bad;r.readAsDataURL(file)})};
     if(make)$('qsave').textContent='Making the PDF…';

@@ -243,6 +243,7 @@ const readBody = (req, limit = 8 * 1024 * 1024) => new Promise((ok, bad) => {
 });
 const ROLES = ['rep', 'quoter', 'editor', 'admin'];
 const canEditData = u => u.role === 'editor' || u.role === 'admin'; // burners, cross-reference, history
+const canPrice = u => ['editor', 'quoter', 'admin'].includes(u.role); // see the Price panel on an RFQ (trade prices only, worked out on the server). Never reps
 const canQuote = u => u.role === 'quoter' || u.role === 'admin';     // attach quotes to RFQs
 const normRole = r => ROLES.includes(r) ? r : 'rep';
 const clip = v => String(v ?? '').trim().slice(0, 100);
@@ -1224,7 +1225,8 @@ async function api(req, res, url) {
     writeJSON(F.xmiss, mm); return send(res, 200, { ok: true });
   }
 
-  if (!canEditData(me) && p !== '/api/password') return send(res, 403, { error: me.role === 'quoter' ? 'Quoters can’t change burner data' : 'Your account can view the matrix only' });
+  const priceAsk = p === '/api/pricing/match' && m === 'POST' && canPrice(me);
+  if (!canEditData(me) && p !== '/api/password' && !priceAsk) return send(res, 403, { error: me.role === 'quoter' ? 'Quoters can’t change burner data' : 'Your account can view the matrix only' });
   if (p === '/api/activity' && m === 'GET') { // who changed what, newest first
     const q = String(url.searchParams.get('q') || '').toLowerCase().trim(), who = url.searchParams.get('who') || '', names = new Map(users.map(u => [u.name, u.full || u.name]));
     const kind = url.searchParams.get('kind') || '';
@@ -1399,7 +1401,7 @@ async function api(req, res, url) {
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
     return e ? send(res, 422, { errors: e }) : send(res, 200, { ok: true, shared });
   }
-  if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
+  if (p.startsWith('/api/pricing') && me.role !== 'admin' && !priceAsk) return send(res, 403, { error: 'Admins only' }); // costs, margins and tiers stay with admins
   // everything the Pricing tab needs: both price lists with each burner's cost adders worked out, and the catalog as edited in each
   const noCost = pf => { const n = Costs.without(pf, getBurners(), null); return n.parts.length + n.configs.length; };
   const priceView = pf => { const v = { now: Catalog.view(pf, 'now'), next: pf.next ? Catalog.view(pf, 'next') : null };
