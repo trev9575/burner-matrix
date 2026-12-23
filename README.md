@@ -238,9 +238,8 @@ it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant 
 `[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
 
 **RFQ form per burner.** In Admin → Burners, each burner has an *RFQ form* section. Untick a built-in box to leave it off that
-burner's RFQ (hidden required boxes stop being required), rename it, or type choices (one per line) to turn a text box into a
-dropdown or replace a dropdown's standard choices (boxes filled from the burner or the matrix, like Voltage, keep their own
-choices). *+ Add a box* adds a brand-new box: label, section (Customer & job, Application, Configuration requested, or a new
+burner's RFQ (hidden required boxes stop being required), or rename it. The choices in
+Control, Pump type and External / Gas valve come only from Pricing → Cost Adders. *+ Add a box* adds a brand-new box: label, section (Customer & job, Application, Configuration requested, or a new
 section at the end with its own title), type (text, number, dropdown, long text), dropdown choices (optionally with "Other"),
 a hint, required, and full width; reorder with the arrows. Copy a form from another burner, or go *Back to standard*. The form is
 saved inside the burner (so it's in History / Undo), and each RFQ keeps the form it was made with. New boxes are included in
@@ -276,8 +275,7 @@ in. A burner with no margin has no price on RFQs.
   them. A burner's own standard wins over the starred default. Editors can set these; no costs are shown there.
 - *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A cost, part number or note typed here is for that burner
   only (blank = the standard one, shown in gray). A rule can be for that burner or every burner with the part. A burner can also have its
-  own default, leave a part off, or have one put on. When a burner's RFQ form has its own typed control or pump list, those are listed
-  instead of the parts in Cost Adders; *Use the Cost Adders list* switches it back.
+  own default, leave a part off, or have one put on.
 - *Margins & Tiers*: every burner's margin in one table (paste a column from Excel, or set one % on all the burners shown) beside its trade
   and tier prices, and the tiers themselves (OEM1, OEM2, OEM3 and DISTY to start with; rename, add or delete any).
 

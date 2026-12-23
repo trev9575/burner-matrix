@@ -29,6 +29,11 @@
     { id: 'q-pump', label: 'Pump type (oil burners)', sec: 'config', dd: true }, { id: 'q-oval', label: 'External valve (oil burners), gas valve (CG4)', sec: 'config', dd: true },
     { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
   ];
+  // the choices in these boxes always come from Pricing → Cost Adders, never from one burner's RFQ form
+  const CAT_BOXES = ['q-ctlw', 'q-pump', 'q-oval'];
+  function dropLists(b) { const f = b && b.rfqForm, x = f && f.boxes; if (!x || typeof x !== 'object') return false; let n = 0;
+    for (const id of CAT_BOXES) if (x[id] && typeof x[id] === 'object' && 'options' in x[id]) { n++; delete x[id].options; if (!Object.keys(x[id]).length) delete x[id]; }
+    if (n) { if (!Object.keys(x).length) delete f.boxes; if (!Object.keys(f).length) delete b.rfqForm; } return n > 0; }
   const RFQ_SECS = ['customer', 'application', 'config', 'extra'];
   const RFQ_TYPES = ['text', 'number', 'dropdown', 'long', 'table'];
   function checkForm(r) {
@@ -257,6 +262,6 @@
   const pickDefaults = (b, rp) => Object.fromEntries(stdBoxes(b, rp).map(x => [x.box, x.cur ? x.opts.find(o => o[0] === x.cur)[1] : x.base]).filter(x => x[1]));
   // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
   const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
-  const S = { trade, panelTable, panelBox, panelDef, withPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

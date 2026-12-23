@@ -259,7 +259,7 @@ const gasOnly = b => { if (!b || typeof b !== 'object') return b; if (b.fuel !==
   if (b.gasTrainStd && !(Array.isArray(b.gasTrains) && b.gasTrains.includes(b.gasTrainStd))) delete b.gasTrainStd; return b; };
 const saveBurners = (list, who, action) => {
   for (const b of list) if (b && typeof b === 'object') { delete b.parts; delete b.service; } // dropped fields: older files, undos and imports may still carry them
-  for (const b of list) gasOnly(b);
+  for (const b of list) { gasOnly(b); Schema.dropLists(b); }
   const errs = Schema.checkAll(list);
   if (errs.length) return errs;
   const stamp = new Date().toISOString();
@@ -1398,17 +1398,6 @@ async function api(req, res, url) {
   const noCost = pf => { const n = Costs.without(pf, getBurners(), null); return n.parts.length + n.configs.length; };
   const priceView = pf => { const v = { now: Catalog.view(pf, 'now'), next: pf.next ? Catalog.view(pf, 'next') : null };
     return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf), tiers: priceLevels(), tierUse: getCustomers().reduce((o, c) => { if (c.level) o[c.level] = (o[c.level] || 0) + 1; return o; }, {}), noCost: noCost(pf) }; };
-  if (p === '/api/pricing/shared-choices' && m === 'POST') { // { k, kind: 'ctln' | 'pump' }: a burner whose RFQ form has its own control or pump list goes back to the ones in Cost Adders
-    const b = (await readBody(req, 4096)) || {}, burners = getBurners(), i = burners.findIndex(x => keyOf(x) === String(b.k || '').toLowerCase()), box = { ctln: 'q-ctlw', pump: 'q-pump' }[b.kind], bu = burners[i];
-    if (!bu || !box) return send(res, 404, { error: 'No such burner' }); const word = b.kind === 'pump' ? 'pump type' : 'control';
-    if (!(bu.rfqForm && bu.rfqForm.boxes && bu.rfqForm.boxes[box] && bu.rfqForm.boxes[box].options)) return send(res, 409, { error: 'It already uses the shared list. Reload the page.' });
-    const was = Schema.stdBoxes(bu, rfqPicks()).find(x => x.box === box), std = was && was.cur ? was.opts.find(o => o[0] === was.cur)[1] : '';
-    const nb = JSON.parse(JSON.stringify(bu)), f = nb.rfqForm; delete f.boxes[box].options; if (!Object.keys(f.boxes[box]).length) delete f.boxes[box]; if (!Object.keys(f.boxes).length) delete f.boxes; if (!Object.keys(f).length) delete nb.rfqForm;
-    const t = `${bu.brand} ${bu.name} uses the shared ${word} list`, e = saveBurners(burners.map((x, j) => j === i ? nb : x), me.name, t); if (e) return send(res, 422, { error: e.join('; ') }); act(t, LAST_HIST); // Undo puts its own list back
-    const pf = readPF(), now = Schema.stdBoxes(nb, Catalog.forRFQ(pf)).find(x => x.box === box); // its standard goes with it when the shared list has the same one ("7565" -> "7565 (GeniSys 2.0 Oil Control)")
-    if (std && now && !now.cur) { const same = now.opts.filter(o => o[1].toLowerCase() === std.toLowerCase() || o[1].toLowerCase().startsWith(std.toLowerCase() + ' ')); if (same.length === 1) { (pf.defs[keyOf(nb)] = pf.defs[keyOf(nb)] || {})[now.id] = same[0][0]; savePF(pf, me.name, `Standard ${word} of ${bu.brand} ${bu.name}`); } }
-    return send(res, 200, priceView(readPF()));
-  }
   if (p === '/api/pricing/alert' && m === 'GET') return send(res, 200, { noCost: noCost(readPF()) }); // the red count on the Data Check tab
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, priceView(readPF()));
   if (p === '/api/pricing/catalog' && m === 'PUT') { // { list, rev, cats, items }: the Cost Adders page (lib/catalog.js save)
@@ -1900,6 +1889,18 @@ try { migratePumps(); } catch (e) { console.error('Pump type update failed:', e.
 function migrateTiers() { const s = getSettings(); if (s.tiersV) return; const l = priceLevels(); for (const name of ['OEM1', 'OEM2', 'OEM3', 'DISTY']) if (!l.some(x => x.name.toLowerCase() === name.toLowerCase())) l.push({ id: crypto.randomBytes(4).toString('hex'), name, pct: 0 }); s.priceLevels = l; s.tiersV = 1; writeJSON(F.settings, s); }
 try { migrateTiers(); } catch (e) { console.error('Adding the price tiers failed:', e.message); }
 try { migrateCatalog(); } catch (e) { console.error('Bringing the prices over failed:', e); }
+// control, pump and valve lists typed into a burner's own RFQ form: those choices come from Cost Adders now. A burner's standard moves to the
+// same choice there ("7565" -> "7565 (GeniSys 2.0 Oil Control)"); what was typed is noted in the activity log
+function migrateLists() {
+  const old = getBurners(), list = JSON.parse(JSON.stringify(old)), rp = rfqPicks(), log = [], std = [], all = b => Schema.stdBoxes(b, rp);
+  for (const [i, b] of list.entries()) { const had = Schema.CAT_BOXES.map(id => [id, (((b.rfqForm || {}).boxes || {})[id] || {}).options]).filter(x => Array.isArray(x[1])); if (!Schema.dropLists(b)) continue;
+    const was = all(old[i]), now = all(b); log.push(`${b.brand} ${b.name}: its own ${had.map(([id, l]) => `${(Schema.RFQ_BOXES.find(x => x.id === id) || {}).label.replace(/ \(.*/, '').toLowerCase()} list (${l.join(', ')})`).join(' and ')} was replaced by the choices in Cost Adders`);
+    for (const [id] of had) { const w = was.find(x => x.box === id), n = now.find(x => x.box === id); if (!w || !w.cur || !n || n.cur) continue; const t = w.opts.find(o => o[0] === w.cur)[1].toLowerCase(), same = n.opts.filter(o => { const l = o[1].toLowerCase(); return l === t || l.startsWith(t + ' ') || (id === 'q-oval' && /^with(out)?\b/.exec(l)?.[0] === /^with(out)?\b/.exec(t)?.[0]); }); std.push([keyOf(b), n.id, same.length === 1 ? same[0][0] : '']); } }
+  if (!log.length) return; const e = saveBurners(list, 'system', 'Control, pump and valve choices come from Cost Adders'); if (e) throw new Error(e.join('; '));
+  if (std.length) { const pf = readPF(); for (const [k, c, v] of std) { if (v) (pf.defs[k] = pf.defs[k] || {})[c] = v; else if (pf.defs[k]) delete pf.defs[k][c]; } savePF(pf, 'system', 'Standard options follow the choices in Cost Adders'); }
+  for (const t of log) logAct('system', t);
+}
+try { migrateLists(); } catch (e) { console.error('Moving the burners’ own choices to Cost Adders failed:', e); }
 
 server.listen(PORT, () => {
   console.log(`Burner matrix on port ${PORT}, data in ${DATA}`);
