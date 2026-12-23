@@ -15,6 +15,7 @@ const Specs = require('./lib/specs.js');
 const Manuals = require('./lib/manuals.js');
 const Pricing = require('./lib/pricing.js');
 const Catalog = require('./lib/catalog.js');
+const Costs = require('./lib/costs');
 const XRead = require('./lib/xlsxread.js');
 const Competitors = require('./lib/competitors.js');
 
@@ -58,6 +59,7 @@ const F = {
   pricing: path.join(DATA, 'pricing.json'),
   acats: path.join(DATA, 'adder-categories.json'),
   gtprices: path.join(DATA, 'gastrain-prices.json'),
+  costs: path.join(DATA, 'cost-import.json'), // which item numbers the last cost file had
   xmiss: path.join(DATA, 'xref-misses.json'),
   xsug: path.join(DATA, 'xref-suggest-dismissed.json'),
   quotes: path.join(DATA, 'quotes'),
@@ -623,6 +625,7 @@ function specBurnerKey(brand, burner, list) {
   let best = null, len = 0; for (const o of c) for (const p of o.parts) if (p.length >= 2 && s.startsWith(p) && p.length > len) { best = o.b; len = p.length; }
   return best ? keyOf(best) : null;
 }
+const lastCosts = () => { try { const v = JSON.parse(fs.readFileSync(F.costs, 'utf8')); return v && v.seen && typeof v.seen === 'object' ? v : null; } catch { return null; } };
 function dataCheck() {
   const list = getBurners(), keys = new Set(list.map(keyOf)), out = [];
   const add = (area, level, title, items, fix) => { if (items.length) out.push({ area, level, title, count: items.length, items: items.slice(0, 200), fix }); };
@@ -637,13 +640,12 @@ function dataCheck() {
   if (MANUALS.load().lastRun) add('Burners', 'warn', 'No manual on file', MANUALS.coverage(list).filter(c => !c.manuals.length && c.set !== 'none').map(c => `${c.brand} ${c.name}`), 'Settings → Burner manuals → Matrix burners: pick its manual, or “No manual” if there isn’t one. (Matched by model name from the Beckett and Wayne manual lists.)');
   { // prices (shown to admins only)
     const pf = readPF(), pr = pf.now, byK = new Map(list.map(b => [keyOf(b), b])), yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
-    { const np = new Set(); for (const e of Object.values(pr)) for (const a of e.adders) if (a.gt && a.price == null) np.add(a.gt);
-      add('Pricing', 'info', 'Gas train with no cost', [...np].sort((x, y) => x.localeCompare(y, 'en', { numeric: true })), 'Pricing → Cost Adders: type each train’s cost once. Until then it can’t be added to an RFQ.'); }
+    { const last = lastCosts(), no = Costs.without(pf, list, last), from = last ? ` Last cost file: ${last.name || 'Excel'}, ${last.at.slice(0, 10)}.` : '';
+      add('Pricing', 'error', 'Cost adder without a cost', no.parts, 'Until it has one it can’t go on an RFQ’s price. Pricing → Cost Adders: give it its item number and import the cost file, or type the cost (0 if it’s included).' + from); if (no.parts.length) out[out.length - 1].flash = true;
+      add('Pricing', 'error', 'Configuration without a cost', no.configs, 'Pricing → Configurations: make its number match the item number and import the cost file, or type the cost.' + from); if (no.configs.length) out[out.length - 1].flash = true; }
     add('Pricing', 'warn', 'No costs', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
-    add('Pricing', 'warn', 'Configuration without a cost', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the cost in the Pricing tab.');
     add('Pricing', 'error', 'Burner with costs but no margin (no price on RFQs)', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.configs.some(c => c.price != null) && typeof e.margin !== 'number').map(([k]) => nm(byK.get(k))), 'Pricing → Margins & Tiers: type its margin.');
     add('Pricing', 'info', 'Price tier with no discount', priceLevels().filter(l => !l.pct).map(l => l.name), 'Pricing → Margins & Tiers: type its discount. Until then it’s the same as the trade price.');
-    add('Pricing', 'warn', 'Burner option with no cost (on a costed burner)', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.configs.some(c => c.price != null)) return []; const n = e.adders.filter(a => a.opt && a.price == null); return n.length ? [`${nm(b)}: ${n.map(a => a.name).join(', ')}`] : []; }), 'Pricing → Cost Adders: type the cost (0 if it’s included). For one burner only, use Cost Adder Rules, where ✕ also takes the option off that burner.');
     add('Pricing', 'info', 'Cost adder that no burner uses', Catalog.view(pf, 'now').items.filter(it => !it.key && !it.n).map(it => (it.part ? it.part + ' – ' : '') + it.name), 'Pricing → Cost Adders: pick its burners under Used On, or delete it.');
     add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set(((b && b.rfqForm && b.rfqForm.extra) || []).map(x => x.id)), picks = new Set(Catalog.forRFQ(pf).cats.map(c => c.box));
       return e.adders.filter(a => a.rule && a.rule.conds.some(c => /^q-x/.test(c.f) && !ids.has(c.f) && !picks.has(c.f))).map(a => `${b ? nm(b) : k}: ${a.name}`); }), 'Open the adder’s rule in the Pricing tab and pick another condition; the missing one never matches.');
@@ -1380,8 +1382,10 @@ async function api(req, res, url) {
   }
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
   // everything the Pricing tab needs: both price lists with each burner's cost adders worked out, and the catalog as edited in each
+  const noCost = pf => { const n = Costs.without(pf, getBurners(), null); return n.parts.length + n.configs.length; };
   const priceView = pf => { const v = { now: Catalog.view(pf, 'now'), next: pf.next ? Catalog.view(pf, 'next') : null };
-    return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf), tiers: priceLevels(), tierUse: getCustomers().reduce((o, c) => { if (c.level) o[c.level] = (o[c.level] || 0) + 1; return o; }, {}) }; };
+    return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf), tiers: priceLevels(), tierUse: getCustomers().reduce((o, c) => { if (c.level) o[c.level] = (o[c.level] || 0) + 1; return o; }, {}), noCost: noCost(pf) }; };
+  if (p === '/api/pricing/alert' && m === 'GET') return send(res, 200, { noCost: noCost(readPF()) }); // the red count on the Data Check tab
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, priceView(readPF()));
   if (p === '/api/pricing/catalog' && m === 'PUT') { // { list, rev, cats, items }: the Cost Adders page (lib/catalog.js save)
     const b = (await readBody(req, 4 * 1024 * 1024)) || {}, which = b.list === 'next' ? 'next' : 'now', pf = readPF(); if (which === 'next' && !pf.next) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
@@ -1447,9 +1451,18 @@ async function api(req, res, url) {
       { 'Content-Disposition': `attachment; filename="Burner-prices-${which === 'next' ? 'from-' + pf.next.effective : d}.xlsx"` });
   }
   if (p === '/api/pricing/import' && m === 'POST') { // { list, name, data (base64), apply }: preview what the sheet changes, then apply it
-    const b = (await readBody(req, 12 * 1024 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
+    const b = (await readBody(req, 70 * 1024 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more.' });
     let grid; try { const buf = Buffer.from(String(b.data || ''), 'base64'); grid = /\.csv$/i.test(String(b.name || '')) ? XRead.readCsv(buf.toString('utf8')) : XRead.readFirstSheet(buf); }
     catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Upload the .xlsx downloaded from this page.' }); }
+    const co = Costs.read(pf, which, grid, getBurners());
+    if (co) { // the company's item list: only costs, matched by item number
+      if (co.error) return send(res, 422, { error: co.error });
+      const { apply, seen, ...plan } = co, file = String(b.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 60);
+      if (b.apply) { if (plan.changes.length) { apply(); const t = `Imported costs in ${listName(pf, which)} from ${file || 'Excel'}: ${plan.changes.length} changed`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
+        writeJSON(F.costs, { at: new Date().toISOString(), by: me.name, name: file, rows: plan.rows, seen }); }
+      return send(res, 200, { costs: true, ...plan, applied: !!b.apply, view: b.apply ? priceView(pf) : undefined });
+    }
+    if (b.items) return send(res, 422, { error: 'Couldn’t find the headers on the first sheet. It needs a row with Item Number and Standard Cost (or Cost); Status, Description 1 and Description are optional.' });
     const plan = Catalog.readSheet(pf, which, grid, getBurners()); if (plan.error || plan.errors.length) CAT = null; if (plan.error) return send(res, 422, { error: plan.error });
     if (b.apply) { if (plan.errors.length) return send(res, 422, { error: 'Fix the rows listed first' }); if (!plan.changes.length) return send(res, 422, { error: 'The sheet doesn’t change anything' });
       const t = `Imported ${listName(pf, which)} from Excel${b.name ? ' (' + String(b.name).slice(0, 60) + ')' : ''}: ${plan.changes.length} change${plan.changes.length === 1 ? '' : 's'}`; savePF(pf, me.name, t); act(t, LAST_PHIST); }

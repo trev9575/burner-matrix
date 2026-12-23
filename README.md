@@ -291,12 +291,19 @@ Costs and margins are stored in `pricing.json` in the data folder (included in b
 *Updating prices.* The bar across the top of the Pricing tab has:
 - **Download Excel / Upload Excel.** Download every price as a sheet (one row per configuration or cost adder; leave its *ID* column as is), change costs, notes or settings in Excel, and upload it. You see every change (was → now, %) and any rows with problems
   before anything is saved. Rows left out of the sheet are left alone; rows with no ID are added as new.
+- **Import item costs.** Upload the company's whole item list (.xlsx or .csv, up to 50 MB) with the headers *Item Number*, *Standard Cost* (or
+  *Cost*), *Status*, *Description 1* and *Description*. Items are matched by number to cost adder part numbers, a burner's own part numbers, gas
+  trains and configuration numbers (e.g. AFG-120S); every other row is ignored. You see each change before it's applied, and what couldn't be
+  matched. A $0 or blank cost never replaces a cost here. When an item is listed twice, the row with status A wins; two different costs are
+  reported and left alone, and so is a burner's own special cost.
 - **Change costs in bulk.** Raise or lower configuration costs, cost adders or both by a % or a $ amount, for the burners in the list
   (search / brand filter), one burner, or every burner, optionally oil or gas only, rounded to the cent, $1, $5 … $100. Preview, then apply.
 - **Prepare a next price list.** Starts as a copy of today's prices with a start date and note. Switch between *Prices now* and
   *Next price list* to edit either (by hand, in bulk or from Excel). On the start date it replaces today's prices by itself; *Start using it now*
   and *Discard* are there too. Quotes already given keep their price.
 - **History and undo.** Every price change is in Admin → Settings → History; *Undo* puts every price back to just before that change.
+- **No cost alert.** While any cost adder or configuration on a burner has no cost, a red count flashes on Settings and Data Check, and Data Check
+  lists each one with why (no part number, not in the last cost file, $0 there…).
 - **Data check** (admins) lists burners with no costs, costed burners with no margin, tiers with no discount, configurations with no cost, cost adder rules that check an RFQ box the burner no
   longer has, prices for burners no longer in the matrix, prices not changed in over a year, and when the next price list starts.
 
