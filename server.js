@@ -1488,9 +1488,11 @@ async function api(req, res, url) {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', { 'Content-Disposition': 'attachment; filename="Cost-adders-template.xlsx"' });
   }
   if (p === '/api/pricing/adders/read' && m === 'POST') { // { name, data (base64), burner? } -> the cost adders in the sheet; nothing is saved here
-    const b = (await readBody(req, 12 * 1024 * 1024)) || {};
+    const b = (await readBody(req, 70 * 1024 * 1024)) || {};
     let grid; try { const buf = Buffer.from(String(b.data || ''), 'base64'); grid = /\.csv$/i.test(String(b.name || '')) ? XRead.readCsv(buf.toString('utf8')) : XRead.readFirstSheet(buf); }
     catch (e) { return send(res, 422, { error: 'Could not read that file: ' + e.message + '. Upload an .xlsx or .csv.' }); }
+    { const h = Costs.header(grid), n = h && String((grid[h.row] || [])[h.item] ?? ''); // the company's whole item list belongs in Import item costs: tell the page to go there
+      if (h && (h.d1 >= 0 || h.status >= 0 || (/num|no\b|#/i.test(n) && grid.length > 2000))) return send(res, 200, { itemList: true }); }
     const cell = v => String(v ?? '').trim(), money = v => { const t = cell(v).replace(/[$,\s]/g, '').replace(/^[−–]/, '-').replace(/^\((.*)\)$/, '-$1'); if (!t) return null; const n = Number(t); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
     // find the header row: one cell names the adder, another the amount (the template, the price-list download, or a sheet of your own)
     let hr = -1, cN = 0, cA = 1, cT = -1, cB = -1, cY = -1, cC = -1, cP = -1, cU = -1;
@@ -1511,7 +1513,7 @@ async function api(req, res, url) {
       const price = money(raw); if (price !== null && isNaN(price)) { errors.push(`${at}: “${raw}” isn’t an amount (a number; minus for a deduct)`); continue; } // blank = no price yet
       const k = (cP >= 0 ? cell(row[cP]).toLowerCase() : '') + '|' + name.toLowerCase(); if (seen.has(k)) { errors.push(`${at}: “${name}” is also on row ${seen.get(k)}`); continue; } seen.set(k, r + 1);
       out.push({ part: cP >= 0 ? cell(row[cP]).slice(0, 40) : undefined, name, price, note: cT >= 0 ? cell(row[cT]).slice(0, 300) : undefined, cat: cC >= 0 ? cell(row[cC]).replace(/\s+/g, ' ').slice(0, 40) : undefined, used: cU >= 0 ? (/^(all|oil|gas)/i.exec(cell(row[cU])) || [''])[0].toLowerCase() || undefined : undefined });
-      if (out.length > 2000) return send(res, 422, { error: 'That’s over 2,000 cost adders: split the sheet up' });
+      if (out.length > 2000) return send(res, 422, { error: 'That’s over 2,000 parts to add. To update costs from your full item list instead, use Import item costs… (its headers are Item Number and Standard Cost)' });
     }
     if (!out.length && !errors.length && cY >= 0) return send(res, 422, { error: `That sheet has no cost adders${want && cB >= 0 ? ' for ' + String(b.burner).slice(0, 40) : ''}.` });
     if (!out.length && !errors.length) return send(res, 422, { error: 'No cost adders found. Put the descriptions in a “Description” column and the amounts in an “Amount” column (download the template to see).' });

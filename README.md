@@ -267,7 +267,7 @@ in. A burner with no margin has no price on RFQs.
 - *Configurations*: per burner, its model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where it comes in both and, on gas burners, firing mode
   (e.g. CG15-120S-MOD; ON = On/Off, LFS = low fire start, LHL = Lo-Hi-Lo, MOD = Modulating), each with a flat cost, and the burner's margin.
 - *Cost Adders*: the one list of everything else, in categories you name and order. Each part has a part number, description, one standard
-  cost, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, import a sheet, or
+  cost, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, *Add parts from Excel* (picking the full item list there goes to *Import item costs*), or
   search. Control and Pump Type are the RFQ's choices in those boxes. A category of your own can *Ask on the RFQ*: new RFQs get a dropdown
   with its name, and the part picked goes on the quote by itself. The star sets a category's default on new RFQs (the first starred part the
   burner offers). Built-in options (valve, air tube, firing mode on oil burners, UL class) and gas trains (Gas Trains tab) are listed for pricing only.

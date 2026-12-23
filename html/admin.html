@@ -677,7 +677,7 @@ h1,h2,h3,h4,h5,legend,th,.prt th,.rft th,.ott th,.sl,label.f,.f>span:not(.u),.xf
     <input type="file" id="xidf" accept=".xlsx,.csv" hidden>
     <dialog id="aid" class="otd" style="max-width:760px" aria-labelledby="aidt">
       <div style="display:grid;gap:12px">
-        <h2 id="aidt" style="margin:0">Import cost adders from Excel</h2>
+        <h2 id="aidt" style="margin:0">Add parts from Excel</h2>
         <p class="u" style="margin:0" id="aidl"></p>
         <div id="aidout"></div>
         <div id="aiderr" class="msg err" hidden></div>
@@ -843,7 +843,7 @@ const oSecs=()=>{const un=oIn('');$('osecs').innerHTML=[...OPT.cats.map(oSec),un
 function oDraw(){if(!$('osecs'))$('popt').innerHTML=`<div class="row psv" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Cost adders</h2><span class="row" style="gap:8px"><button class="btn" type="button" id="oprev">Undo changes</button><button class="btn pri" type="button" id="opsave" title="Ctrl+S">Save</button></span></div>
     <div id="opmsg" class="msg" hidden></div>
     <p class="u" style="margin:0">Every category and part, each with one standard cost for all the burners that use it. Change a cost here and it changes everywhere. If one burner’s cost is different, or a part should go on by a rule, set that under <b>Cost Adder Rules</b>. Use <b>0</b> if it’s included, or a minus price for a deduct.</p>
-    <div class="row" style="gap:8px"><button type="button" class="btn pri" id="ocadd">+ Add category</button><button type="button" class="btn" id="adxl">Import from Excel</button><input type="search" id="oq" class="xbq" placeholder="Search part number or description" aria-label="Search cost adders" style="margin:0;flex:1 1 220px;max-width:380px"><button type="button" class="btn" id="ofoldall">Minimize all</button></div>
+    <div class="row" style="gap:8px"><button type="button" class="btn pri" id="ocadd">+ Add category</button><button type="button" class="btn" id="adxl" title="Add new parts from a sheet. To update costs from your full item list, use Import item costs above.">Add parts from Excel</button><input type="search" id="oq" class="xbq" placeholder="Search part number or description" aria-label="Search cost adders" style="margin:0;flex:1 1 220px;max-width:380px"><button type="button" class="btn" id="ofoldall">Minimize all</button></div>
     <div id="osecs" style="display:grid;gap:14px"></div>
     <p class="u" style="margin:0;font-size:12.5px"><b>Quick entry:</b> <b>Enter</b> or <b>↓</b> goes to the next row. Paste from Excel into any box: a column, or part number, description, cost and note side by side; extra rows become new parts. The <b>star</b> picks a category’s default on new RFQs; if oil and gas burners need different ones, star one of each. RFQs already made don’t change.</p>`;
   oSecs();oDirty(OPD);$('ofoldall').textContent=OPT.cats.every(c=>PFOLD.has('c:'+c.id))?'Show all':'Minimize all'}
@@ -1101,10 +1101,11 @@ $('pidgo').onclick=()=>pImp(true);$('pidcancel').onclick=()=>{$('pid').close();P
 // parts from a sheet: read on the server, previewed here, put into the (unsaved) Cost Adders page
 let AIMP=null;
 const fmtM=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2});
-$('adxf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10*1024*1024)return toast('That file is over 10 MB');
+$('adxf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>50*1024*1024)return toast('That file is over 50 MB');
   const rd=new FileReader();rd.onload=()=>aImp({name:f.name,data:String(rd.result).split(',')[1]});rd.readAsDataURL(f)};
 async function aImp(file){$('aidgo').disabled=true;$('aiderr').hidden=true;$('aidl').textContent=file.name;$('aidout').innerHTML='<p class="u">Reading the file…</p>';if(!$('aid').open)$('aid').showModal();
   try{const r=await call('POST','/api/pricing/adders/read',{name:file.name,data:file.data}),L=v=>String(v||'').trim().toLowerCase();
+    if(r.itemList){$('aid').close();AIMP=null;if(OPD)return toast('That’s your full item list. Save or undo your changes here first, then pick it again.');PIMP={items:true,name:file.name,data:file.data};return pImp(false)}
     // the same part: same part number, or the same description where there isn't one
     const cn=x=>x.cat==null?null:L(x.cat),inC=(y,x)=>cn(x)===null||!cn(x)||L(oC(y.cat).name)===cn(x),find=x=>(x.part&&(OPT.items.find(y=>L(oGt(y)?y.name:y.part)===L(x.part)&&L(y.name)===L(x.name))||OPT.items.find(y=>L(oGt(y)?y.name:y.part)===L(x.part)&&inC(y,x))))||OPT.items.find(y=>L(y.name)===L(x.name)&&inC(y,x)&&(!x.part||!y.part));
     AIMP=r.rows.map(x=>{const y=find(x),was=!y||y.price===''||pBad(y.price,true)?null:Number(pNum(y.price)),g=y&&oGt(y),df=y&&((x.part&&!g&&x.part!==y.part)||(!g&&x.name!==y.name)||(x.note!=null&&x.note!==''&&x.note!==y.note)||(cn(x)&&!g&&L(oC(y.cat).name)!==cn(x))||(x.used&&!y.key&&x.used!==y.used));
