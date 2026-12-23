@@ -1544,11 +1544,15 @@ async function api(req, res, url) {
     // each adder says whether its rule puts it on this RFQ automatically
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
     const gt = String(fields['q-gt'] || '').trim().toUpperCase(); // the gas train picked on the RFQ decides; blank = the standard one, or the trains' rules
+    const sx = bu ? Schema.stdBoxes(bu, rfqPicks()) : [], stdOf = box => { const x = sx.find(y => y.box === box); return x ? x.cur ? (x.opts.find(o => o[0] === x.cur) || [])[1] || '' : x.base : ''; }, wv = t => /^with(?!out)/i.test(t) ? 'with' : /^without/i.test(t) ? 'without' : '';
+    const byId = new Map(readPF().items.map(i => [i.id, i])), kindOfA = a => { const it = byId.get(a.id); return !it ? '' : it.key ? /^(xv|gv):with$/.test(it.key) ? 'valve' : '' : it.cat === 'c-pump' ? 'pump' : ''; };
+    const S1 = Pricing.withStandards(e.adders, kindOfA, { pump: stdOf('q-pump'), valve: wv(stdOf('q-oval')) }, { pump: /^other/i.test(fields['q-pump'] || '') ? 'Other (see notes)' : r.sel.pump, valve: r.sel.xv });
     const sell = c => Schema.trade(c, e.margin), cfg = c => c && { id: c.id, name: c.name, unknown: c.unknown, price: sell(c.price) }; // picked field by field, so nothing else about a price can slip out
     return send(res, 200, { match: cfg(r.match), alts: (r.alts || []).map(cfg), candidates: (r.candidates || []).map(cfg), tie: r.tie, total: r.total, noMargin: e.configs.length > 0 && typeof e.margin !== 'number',
       whichControl: r.sel.ctl === 'with' && !r.sel.ctln && !!bu && Pricing.controlsOf(bu).length > 0,
-      adders: e.adders.slice().sort((x, y) => x.gt && y.gt && bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0)
-        .map(a => ({ id: a.id, name: a.name, ...(a.part ? { part: a.part } : {}), ...(a.cat ? { cat: a.cat } : {}), ...(a.gt ? { gt: a.gt } : {}), price: sell(a.price), ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), ...(a.gt && gt ? { auto: a.gt.toUpperCase() === gt, why: 'Gas train picked on the RFQ' } : { auto: Pricing.ruleHolds(a.rule, r.sel, fields, bx), why: Pricing.describeRule(a.rule, bx) }) })),
+      included: S1.included, cantLess: S1.cantLess, otherPump: S1.other, // the standard pump and valve are in the burner's own cost
+      adders: S1.adders.slice().sort((x, y) => x.gt && y.gt && bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0)
+        .map(a => ({ id: a.id, name: a.name, ...(a.part ? { part: a.part } : {}), ...(a.cat ? { cat: a.cat } : {}), ...(a.gt ? { gt: a.gt } : {}), price: sell(a.price), ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), ...(a.less || a.picked ? { auto: true, why: a.less ? 'The burner’s cost includes its standard one, and another was picked' : 'Picked on the RFQ instead of the standard one' } : a.gt && gt ? { auto: a.gt.toUpperCase() === gt, why: 'Gas train picked on the RFQ' } : { auto: Pricing.ruleHolds(a.rule, r.sel, fields, bx), why: Pricing.describeRule(a.rule, bx) }) })),
       gtBox: !!gt,
       levels, level: lv ? lv.id : '', customer: cust ? cust.company : '' });
   }
