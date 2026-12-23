@@ -647,7 +647,7 @@ function dataCheck() {
     add('Pricing', 'error', 'Burner with costs but no margin (no price on RFQs)', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.configs.some(c => c.price != null) && typeof e.margin !== 'number').map(([k]) => nm(byK.get(k))), 'Pricing → Margins & Tiers: type its margin.');
     add('Pricing', 'info', 'Price tier with no discount', priceLevels().filter(l => !l.pct).map(l => l.name), 'Pricing → Margins & Tiers: type its discount. Until then it’s the same as the trade price.');
     add('Pricing', 'info', 'Cost adder that no burner uses', Catalog.view(pf, 'now').items.filter(it => !it.key && !it.n).map(it => (it.part ? it.part + ' – ' : '') + it.name), 'Pricing → Cost Adders: pick its burners under Used On, or delete it.');
-    add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set(((b && b.rfqForm && b.rfqForm.extra) || []).map(x => x.id)), picks = new Set(Catalog.forRFQ(pf).cats.map(c => c.box));
+    add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set((((b && b.stepDown ? Schema.withPanel(b, list) : b) || {}).rfqForm?.extra || []).map(x => x.id)), picks = new Set(Catalog.forRFQ(pf).cats.map(c => c.box));
       return e.adders.filter(a => a.rule && a.rule.conds.some(c => /^q-x/.test(c.f) && !ids.has(c.f) && !picks.has(c.f))).map(a => `${b ? nm(b) : k}: ${a.name}`); }), 'Open the adder’s rule in the Pricing tab and pick another condition; the missing one never matches.');
     add('Pricing', 'error', 'Prices for a burner that’s no longer in the matrix', Object.keys(pr).filter(k => !byK.has(k) && (pr[k].configs.length || Object.keys(pr[k].own).length)), 'These prices are never used. Re-add the burner, or ignore this.');
     add('Pricing', 'info', 'Prices not changed in over a year', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.at && e.at < yearAgo).map(([k, e]) => `${nm(byK.get(k))} (last changed ${e.at.slice(0, 10)})`), 'Check them against the current price sheet.');
@@ -985,6 +985,7 @@ async function api(req, res, url) {
       if (r.by !== me.name) return send(res, 403, { error: 'Only the rep who made this RFQ can change it.' });
       const b = await readBody(req, 512 * 1024); reloadRfq(r);
       if ((r.sends || []).length) return send(res, 409, { error: 'This RFQ was emailed, so it can’t be changed. Use “Copy to new RFQ” to make a revised one.' });
+      if (r.xfmr) { const w = Schema.withPanel(r.burner, getBurners()), t = Schema.panelBox(w); if (w !== r.burner && t && b.fields && t.id in b.fields) r.burner = w; } // made before a panel was asked for on this burner
       r.fields = cleanFields(b.fields); r.updated = new Date().toISOString(); r.editedBy = me.name;
       writeJSON(rfqFile(r.id), r);
       return send(res, 200, r);
@@ -1522,7 +1523,7 @@ async function api(req, res, url) {
   if (p === '/api/pricing/match' && m === 'POST') { // the price for an RFQ's choices. Only trade prices leave here: never a cost, a margin or a note
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
     const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] };
-    const bx = bu && Schema.withPicks(bu, rfqPicks()); // with the dropdowns the admin's own categories add
+    const bx = bu && Schema.withPicks(bu.stepDown ? Schema.withPanel(bu, getBurners()) : bu, rfqPicks()); // with the dropdowns the admin's own categories add
     const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
     const r = Pricing.match(e.configs, b.sel, bu, e.pn);
     // each adder says whether its rule puts it on this RFQ automatically

@@ -1393,9 +1393,15 @@ const xf=sec=>(FCUR?FCUR.extra:[]).filter(x=>x.sec===sec).map(x=>{const lab=esc(
 // Option table boxes: ticking features keeps only the parts (rows) that have all of them. Features no remaining part has are
 // greyed out; features every remaining part has are ticked for you (e.g. a 120V alarm brings a flame fail light). The box's
 // value is the smallest part that fits, with what it includes.
-// a step-down transformer needs a panel: the burner's Panel option table becomes required and starts on PCL01
-const xfPanel=()=>{if(!RFQ||!RFQ.xfmr)return null;const ex=((RFQ.raw&&RFQ.raw.rfqForm&&RFQ.raw.rfqForm.extra)||[]).filter(e=>e.type==='table'&&e.table&&e.table.rows.length);
-  return ex.find(e=>/panel/i.test(e.label))||ex.find(e=>e.table.rows.some(r=>/^PCL/i.test(r.part)))||null};
+// a step-down transformer needs a panel: the Panel box becomes required and starts on PCL01. A burner without one gets the box the
+// other burners use (BurnerSchema.withPanel, in openRFQ); if no burner has one, Controls / Panel is used
+const xfPanel=()=>RFQ&&RFQ.xfmr?BurnerSchema.panelTable(RFQ.raw):null;
+const xfAlt=()=>{if(!RFQ||!RFQ.xfmr||xfPanel())return null;const e=BurnerSchema.panelBox(RFQ.raw);return e?{id:e.id,label:e.label,def:BurnerSchema.panelDef(e)}:RFQ.ro?null:{id:'q-ctl',label:'Controls / Panel',def:'PCL01'}};
+const xfNote=()=>{const t=xfPanel(),a=t?{label:t.label,def:BurnerSchema.panelDef(t)}:xfAlt();return a?` A ${/panel/i.test(a.label)&&a.label.length<20&&!/\//.test(a.label)?esc(a.label.toLowerCase()):'panel'} is required too (starts on ${esc(a.def)}).`:''};
+// a panel that isn't an option table: same rule
+function xfInit(){const a=xfAlt(),el=a&&$(a.id);if(!el)return;const w=el.parentElement,lb=w.querySelector('label');REQ[a.id]=a.label;w.classList.add('rq');if(lb&&!lb.querySelector('.rqm'))lb.insertAdjacentHTML('beforeend','<span class="rqm" aria-hidden="true"> *</span>');
+  if(!RFQ.ro&&(!el.value.trim()||el.value==='None'))el.value=a.def}
+$('sheet').addEventListener('change',e=>{const a=!(RFQ&&RFQ.ro)&&xfAlt();if(!a||e.target.id!==a.id||(e.target.value.trim()&&e.target.value!=='None'))return;e.target.value=a.def;toast(`A panel is required with a step-down transformer, so it’s back on ${a.def}.`)});
 const otDef=id=>((RFQ&&RFQ.raw&&RFQ.raw.rfqForm&&RFQ.raw.rfqForm.extra)||[]).find(x=>x.id===id);
 function otDraw(w,announce){const id=w.dataset.otbl,d=otDef(id);if(!d||!d.table)return;const{cols,rows}=d.table,sel=w._sel||(w._sel=new Set()),inp=$(id),ro=!!(RFQ&&RFQ.ro);
   if(w._force&&!ro&&!sel.size)w._force.has.forEach(i=>sel.add(i)); // a required panel can't be cleared: back to the default part
@@ -1501,6 +1507,7 @@ let RFQ=null;
 // meta: {no, date?, id?, raw?, fit?, fields?, sends?, by?, from?}
 function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name;const r=reqMBH();const[a,b]=mb(x);$('sheet').classList.remove('ro');
   RFQ={offline:!!meta.offline,oid:meta.oid||'',ymd:meta.ymd||'',ro:!!meta.ro,id:meta.id||null,no:meta.offline?'Offline draft':meta.no,date:meta.date||new Date().toISOString(),raw:meta.raw||BurnerSchema.withPicks(rawOf(x),ME&&ME.picks),sends:meta.sends||[],by:meta.by||'',byFull:meta.byFull||'',from:meta.from||'matrix',xfmr:typeof meta.xfmr==='string'?meta.xfmr.replace(/\s*This will increase the cost of the burner\.?/,''):'',dirty:false};
+  if(RFQ.xfmr&&!RFQ.ro)RFQ.raw=BurnerSchema.withPanel(RFQ.raw,RAW);
   // matrix choices the RFQ form doesn't ask again (UL class, 50 Hz), kept so the office's price list can be matched
   RFQ.sel=meta.sel||(meta.id||meta.raw?{ul:'',hz50:[]}:{ul:S.appr.includes('ul')?'UL Listed':S.appr.includes('ulr')?'UL Recognized':'',hz50:S.hz50.slice()});
   const fz0=fit(x,r);RFQ.fit=meta.fit!==undefined?meta.fit:(fz0==='edge'?where(x,r):fz0||'');
@@ -1552,7 +1559,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
     ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}${xf('config')}</div>
   ${FCUR.extra.some(e=>e.sec==='extra')?`<h3>${esc(FCUR.title)}</h3><div class="kv">${xf('extra')}</div>`:''}
   <div class="noprint rqnote" id="rqnote"><span class="rqm">*</span> Required before the RFQ can be emailed</div>
-  ${RFQ.xfmr?`<div class="xfmr" id="q-xfmr" title="Added automatically because of the power selected on the matrix page. It can’t be edited or removed."><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="#f2b705"/><path d="M12 9v5m0 3v.5" stroke="#1c1c1c" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Step-down transformer required</b><br>${esc(RFQ.xfmr)}${(()=>{const p=xfPanel();return p?` A ${esc(p.label.toLowerCase())} is required too (starts on ${esc((p.table.rows.find(r=>r.part==='PCL01')||p.table.rows[0]).part)}).`:''})()}</div></div>`:''}
+  ${RFQ.xfmr?`<div class="xfmr" id="q-xfmr" title="Added automatically because of the power selected on the matrix page. It can’t be edited or removed."><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2z" fill="#f2b705"/><path d="M12 9v5m0 3v.5" stroke="#1c1c1c" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Step-down transformer required</b><br>${esc(RFQ.xfmr)}${xfNote()}</div></div>`:''}
   <h3>Notes</h3>
   <textarea id="q-notes" aria-label="Notes" placeholder="Anything else the quote needs to cover"></textarea>
   <div class="kv" style="margin-top:12px">${inp('q-rep','Prepared by',mineSheet?repName():(meta.byFull||meta.by||''))}${inp('q-repp','Rep phone',mineSheet?repPhone():'')}${inp('q-repe','Rep email',mineSheet?repEmail():'','','w')}</div>
@@ -1564,7 +1571,7 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
     if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   // fields filled from the matrix filters are fixed; change the filter in the matrix to change them
   if(meta.pre)for(const[k,v]of Object.entries(meta.pre)){const el=$(k);if(el&&v&&/^q-/.test(k)){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}
-  otInit();gtdSync(true);ttdSync();
+  otInit();xfInit();gtdSync(true);ttdSync();
   const locks=meta.locks||LOCKABLE.filter(id=>!(meta.pre&&meta.pre[id])&&$(id)&&$(id).value.trim());RFQ.locks=locks;
   locks.forEach(id=>{const el=$(id);if(el&&el.value.trim()){if(el.tagName==='SELECT')el.disabled=true;else el.readOnly=true;el.dataset.lock='1';el.title='Set by your selections on the matrix page. Change the filter there to change this.'}});
   infoRFQ();

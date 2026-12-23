@@ -227,11 +227,21 @@
   const pickBoxes = (b, rp) => ((rp && rp.cats) || []).filter(c => c.kind === 'pick').map(c => ({ id: c.box, label: c.name, sec: 'config', type: 'dropdown', options: [...c.items.filter(i => usedOn(i, b)).map(i => i.name).slice(0, 59), 'None'] })).filter(x => x.options.length > 1);
   // the burner with those dropdowns on its RFQ form
   function withPicks(b, rp) { const add = pickBoxes(b, rp), f = b.rfqForm || {}, has = new Set((f.extra || []).map(x => x.id)); return add.length ? { ...b, rfqForm: { ...f, extra: [...add.filter(x => !has.has(x.id)), ...(f.extra || [])] } } : b; }
+  // a step-down transformer always needs a panel. The burner's panel box: an option table, or else a dropdown called Panel
+  const panelTable = b => { const ex = ((b && b.rfqForm && b.rfqForm.extra) || []).filter(e => e.type === 'table' && e.table && e.table.rows.length); return ex.find(e => /panel/i.test(e.label)) || ex.find(e => e.table.rows.some(r => /^PCL/i.test(r.part))) || null; };
+  const panelBox = b => panelTable(b) || ((b && b.rfqForm && b.rfqForm.extra) || []).find(e => e.type === 'dropdown' && /panel/i.test(e.label) && (e.options || []).some(o => o !== 'None')) || null;
+  const panelDef = e => e.type === 'table' ? (e.table.rows.find(r => r.part === 'PCL01') || e.table.rows[0]).part : e.options.find(o => /\bPCL01\b/i.test(o)) || e.options.find(o => o !== 'None');
+  // the burner with a panel box: its own, or the one the other burners use (the most common, same fuel first)
+  function withPanel(b, all) {
+    if (!b || panelBox(b)) return b; const n = new Map();
+    for (const o of all || []) { const t = panelTable(o); if (!t) continue; const g = n.get(t.id) || { t, n: 0 }; g.n += o.fuel === b.fuel ? 1000 : 1; if (o.fuel === b.fuel) g.t = t; n.set(t.id, g); }
+    const best = [...n.values()].sort((x, y) => y.n - x.n)[0], f = b.rfqForm || {}; return best && !(f.extra || []).some(e => e.id === best.t.id) ? { ...b, rfqForm: { ...f, extra: [...(f.extra || []), best.t] } } : b;
+  }
   // what a new RFQ starts with: { box id: choice }
   function pickDefaults(b, rp) { const k = (b.brand + '|' + b.name).toLowerCase(), out = {}; for (const c of (rp && rp.cats) || []) { const own = ((rp.defs || {})[k] || {})[c.id], none = c.kind === 'ctln' ? 'No control' : 'None';
       const it = own && own !== 'none' ? c.items.find(i => i.id === own) : null, d = own === 'none' ? none : it ? it.name : (c.items.find(i => i.def && usedOn(i, b)) || {}).name || (c.none ? none : ''); if (d) out[c.box] = d; } return out; }
   // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
   const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
-  const S = { trade, pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { trade, panelTable, panelBox, panelDef, withPanel, pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

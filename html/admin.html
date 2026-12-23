@@ -743,7 +743,7 @@ let PRF=null,POPEN=new Set(); // rule fields from the server; which adders have 
 const POPW={inc:'includes',exc:'doesn’t include',is:'is',not:'is not','>':'>','>=':'≥','<':'<','<=':'≤','=':'=',has:'contains',lacks:'doesn’t contain',filled:'is filled in',empty:'is empty'};
 // every RFQ box this burner has can be used in a rule: the standard ones plus its own (Admin → Burners → RFQ form)
 const PBT={dropdown:'choice',number:'number',text:'text',long:'text',table:'table'};
-const pBoxes=()=>{const b0=PCUR&&pBurner(),b=b0&&BurnerSchema.withPicks(b0,PRALL.picks),x=(b&&b.rfqForm&&b.rfqForm.extra)||[];
+const pBoxes=()=>{const b0=PCUR&&pBurner(),b=b0&&BurnerSchema.withPicks(b0.stepDown?BurnerSchema.withPanel(b0,list):b0,PRALL.picks),x=(b&&b.rfqForm&&b.rfqForm.extra)||[];
   return x.map(e=>({f:e.id,label:e.label,type:PBT[e.type]||'text',own:true,opts:e.type==='dropdown'?[...e.options,...(e.other?['Other (see notes)']:[])]:[],parts:e.table?e.table.rows.map(r=>r.part):[],cols:e.table?e.table.cols:[]}))};
 const pFields=()=>{const b=PCUR&&pBurner(),hide=new Set((b&&b.rfqForm&&b.rfqForm.hide)||[]);return[...(PRF&&PRF.fields||[]).filter(d=>(!d.q||!hide.has(d.q))&&!(d.f==='ctln'&&!(b&&pCtls(b).length))&&!((d.f==='pump'||d.f==='xv'&&!BurnerSchema.gasValve(b))&&b&&b.fuel!=='oil')).map(d=>d.f==='xv'&&BurnerSchema.gasValve(b)?{...d,label:'Gas valve'}:d),...pBoxes()]};
 const pRF=f=>pFields().find(x=>x.f===f)||(PRF&&PRF.fields||[]).find(x=>x.f===f);
