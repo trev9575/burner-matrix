@@ -240,8 +240,11 @@
   function withPanel(b, all) {
     if (!b || panelBox(b)) return b; const n = new Map();
     for (const o of all || []) { const t = panelTable(o); if (!t) continue; const g = n.get(t.id) || { t, n: 0 }; g.n += o.fuel === b.fuel ? 1000 : 1; if (o.fuel === b.fuel) g.t = t; n.set(t.id, g); }
-    const best = [...n.values()].sort((x, y) => y.n - x.n)[0], f = b.rfqForm || {}; return best && !(f.extra || []).some(e => e.id === best.t.id) ? { ...b, rfqForm: { ...f, extra: [...(f.extra || []), best.t] } } : b;
+    const best = [...n.values()].sort((x, y) => y.n - x.n)[0], f = b.rfqForm || {}; return best && !(f.extra || []).some(e => e.id === best.t.id) ? { ...b, rfqForm: { ...f, extra: [...(f.extra || []), { ...best.t, sec: 'config' }] } } : b;
   }
+  // and without it again, when the panel box was only borrowed (live = the burner as it is in the matrix)
+  function dropPanel(b, live) { const t = panelTable(b); if (!t || !live || panelBox(live)) return b;
+    const f = { ...b.rfqForm, extra: b.rfqForm.extra.filter(e => e.id !== t.id) }, o = { ...b, rfqForm: f }; if (!f.extra.length) delete f.extra; if (!Object.keys(f).length) delete o.rfqForm; return o; }
   // a burner's standard options (Admin → Burners → Standard Options): what a new RFQ starts with. One entry per RFQ box it can be set for:
   // { id (category, or 'xv' = external / gas valve), box, name, opts: [[value, choice]], cur: its own standard, base: the choice used without one }.
   // value: a part's id, 'none', or '=text' for a choice that isn't a part (one only this burner's RFQ form has)
@@ -262,6 +265,6 @@
   const pickDefaults = (b, rp) => Object.fromEntries(stdBoxes(b, rp).map(x => [x.box, x.cur ? x.opts.find(o => o[0] === x.cur)[1] : x.base]).filter(x => x[1]));
   // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
   const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
-  const S = { CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

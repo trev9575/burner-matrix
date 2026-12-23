@@ -929,7 +929,7 @@ async function api(req, res, url) {
     const r = { id: crypto.randomBytes(6).toString('hex'), no, date: now, updated: now, by: me.name, byFull: me.full || '',
       burner, fit: ['ok', 'min', 'max', 'out'].includes(b.fit) ? b.fit : '', fields: cleanFields(b.fields), sends: [],
       locks: Array.isArray(b.locks) ? b.locks.filter(k => /^q-[a-z0-9-]{1,20}$/.test(k)).slice(0, 10) : [] };
-    // step-down transformer note: set once when the RFQ is made, never changed afterwards (PUT ignores it)
+    // step-down transformer note: follows the voltage picked on the RFQ
     const xf = typeof b.xfmr === 'string' ? b.xfmr.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 400) : '';
     if (xf) r.xfmr = xf;
     // what was ticked on the matrix that the RFQ form doesn't ask again (used to match a price): UL class and 50 Hz supplies
@@ -986,6 +986,7 @@ async function api(req, res, url) {
       if (r.by !== me.name) return send(res, 403, { error: 'Only the rep who made this RFQ can change it.' });
       const b = await readBody(req, 512 * 1024); reloadRfq(r);
       if ((r.sends || []).length) return send(res, 409, { error: 'This RFQ was emailed, so it can’t be changed. Use “Copy to new RFQ” to make a revised one.' });
+      if (typeof b.xfmr === 'string') { const xf = b.xfmr.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 400); if (xf) r.xfmr = xf; else if (r.xfmr) { delete r.xfmr; r.burner = Schema.dropPanel(r.burner, getBurners().find(x => keyOf(x) === keyOf(r.burner))); } }
       if (r.xfmr) { const w = Schema.withPanel(r.burner, getBurners()), t = Schema.panelBox(w); if (w !== r.burner && t && b.fields && t.id in b.fields) r.burner = w; } // made before a panel was asked for on this burner
       r.fields = cleanFields(b.fields); r.updated = new Date().toISOString(); r.editedBy = me.name;
       writeJSON(rfqFile(r.id), r);
