@@ -1373,6 +1373,11 @@ function gtdSync(load){const w=$('gtdw'),m=$('q-m'),g=$('q-gtd');if(!w||!m||!g)r
 // the choices from Pricing → Cost Adders (ME.picks): the controls and pumps for this burner; no controls listed = with or without
 const picksOf=(x,kind)=>{const c=((ME&&ME.picks&&ME.picks.cats)||[]).find(c=>c.kind===kind),b=RFQ&&RFQ.raw||{brand:x.b,name:x.n,fuel:x.f==='oil'?'oil':'gas'};return c?c.items.filter(i=>BurnerSchema.usedOn(i,b)).map(i=>i.name):[]};
 const ctlOpts=x=>{const l=picksOf(x,'ctln');return l.length?[...l,'No control']:['With control','Without control']};
+// the gas train: this burner's part numbers (Burners → Gas Trains), starting on its standard one; a box to type in when none are listed
+const gtBox=meta=>{const b=RFQ.raw||{},l=b.gasTrains||[],std=l.includes(b.gasTrainStd)?b.gasTrainStd:'',f=meta.fields;if(RFQ.ro&&f&&!f['q-gt'])return '';
+  if(!l.length)return BurnerSchema.gasValve(b)?'':inp('q-gt','Gas Train','','Part number, if known');
+  const h=dd('q-gt','Gas Train',[...l,'No gas train',OTHER],!meta.id&&!meta.raw?std:''),sp=(ME&&ME.gts)||{};
+  return h.replace(/<option( selected)?>([^<]+)<\/option>/g,(m,s,c)=>l.includes(c)?`<option value="${c}"${s||''}>${c}${sp[c]?' – '+esc(sp[c]):''}${c===std?' (std)':''}</option>`:m)};
 const hasGV=x=>!!(window.BurnerSchema&&BurnerSchema.gasValve({brand:x.b,name:x.n,fuel:x.f==='oil'?'oil':'gas'}));
 const dd=(id,label,opts,val='',req,wide)=>{if(fcHidden(id))return '';label=fcLabel(id,label);if(FCUR&&FCUR.opts[id]&&!FCUR.fixed.has(id))opts=FCUR.opts[id];if(val&&!opts.includes(val))opts=[...opts,val];
   return`<div class="${wide?'w':''}${req?' rq':''}"><label for="${id}">${label}${req?'<span class="rqm" aria-hidden="true"> *</span>':''}</label><select id="${id}" class="dd"><option value="">Select…</option>${opts.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`};
@@ -1394,9 +1399,9 @@ const xf=sec=>(FCUR?FCUR.extra:[]).filter(x=>x.sec===sec).map(x=>{const lab=esc(
 // greyed out; features every remaining part has are ticked for you (e.g. a 120V alarm brings a flame fail light). The box's
 // value is the smallest part that fits, with what it includes.
 // a step-down transformer needs a panel: the Panel box becomes required and starts on PCL01. A burner without one gets the box the
-// other burners use (BurnerSchema.withPanel, in openRFQ); if no burner has one, Controls / Panel is used
+// other burners use (BurnerSchema.withPanel, in openRFQ)
 const xfPanel=()=>RFQ&&RFQ.xfmr?BurnerSchema.panelTable(RFQ.raw):null;
-const xfAlt=()=>{if(!RFQ||!RFQ.xfmr||xfPanel())return null;const e=BurnerSchema.panelBox(RFQ.raw);return e?{id:e.id,label:e.label,def:BurnerSchema.panelDef(e)}:RFQ.ro?null:{id:'q-ctl',label:'Controls / Panel',def:'PCL01'}};
+const xfAlt=()=>{if(!RFQ||!RFQ.xfmr||xfPanel())return null;const e=BurnerSchema.panelBox(RFQ.raw);return e?{id:e.id,label:e.label,def:BurnerSchema.panelDef(e)}:null};
 const xfNote=()=>{const t=xfPanel(),a=t?{label:t.label,def:BurnerSchema.panelDef(t)}:xfAlt();return a?` A ${/panel/i.test(a.label)&&a.label.length<20&&!/\//.test(a.label)?esc(a.label.toLowerCase()):'panel'} is required too (starts on ${esc(a.def)}).`:''};
 // a panel that isn't an option table: same rule
 function xfInit(){const a=xfAlt(),el=a&&$(a.id);if(!el)return;const w=el.parentElement,lb=w.querySelector('label');REQ[a.id]=a.label;w.classList.add('rq');if(lb&&!lb.querySelector('.rqm'))lb.insertAdjacentHTML('beforeend','<span class="rqm" aria-hidden="true"> *</span>');
@@ -1409,10 +1414,10 @@ function xfSync(){if(!RFQ||RFQ.ro||!RFQ.raw)return;const v=($('q-v')||{}).value|
   const unmark=(id,w)=>{const e=((RFQ.raw.rfqForm||{}).extra||[]).find(e=>e.id===id);if(e&&e.req)return;delete REQ[id];w.classList.remove('rq');const m=w.querySelector(':scope > label .rqm');if(m)m.remove()};
   if(!on){const t=xfPanel(),a=xfAlt(),live=rawOf(rfqB);RFQ.xfmr='';
     if(t){const w=$('sheet').querySelector(`[data-otbl="${t.id}"]`),r2=BurnerSchema.dropPanel(RFQ.raw,live);if(w){unmark(t.id,w);if(r2!==RFQ.raw)w.remove();else if($(t.id).value.split(' ')[0]===BurnerSchema.panelDef(t))$(t.id).value=''}RFQ.raw=r2} // a panel picked on purpose stays
-    else if(a&&$(a.id)){const el=$(a.id);unmark(a.id,el.parentElement);if(el.value===a.def)el.value=(RFQ.sel&&RFQ.sel.std||{})[a.id]||''}
+    else if(a&&$(a.id)){const el=$(a.id),r2=BurnerSchema.dropPanel(RFQ.raw,live);unmark(a.id,el.parentElement);if(r2!==RFQ.raw)el.parentElement.remove();else if(el.value===a.def)el.value=(RFQ.sel&&RFQ.sel.std||{})[a.id]||'';RFQ.raw=r2}
     toast('No step-down transformer needed, so the panel isn’t required any more')}
   else{const s=hi(pw)?`Site power selected: ${pw}`:`Voltage selected: ${v}`;RFQ.xfmr=`${s.replace(/ \(std\)$/,'')} (no 120 VAC). A step-down transformer is required if 120 VAC is not available at the install site.`;
-    if(!was){const had=xfPanel();RFQ.raw=BurnerSchema.withPanel(RFQ.raw,RAW);const t=xfPanel();if(t&&!had){FCUR={...rfqCfg(RFQ.raw),extra:[t]};const kv=$('q-v')&&$('q-v').closest('.kv');if(kv)kv.insertAdjacentHTML('beforeend',xf('config'));FCUR=null}
+    if(!was){const had=BurnerSchema.panelBox(RFQ.raw);RFQ.raw=BurnerSchema.withPanel(RFQ.raw,RAW);const t=BurnerSchema.panelBox(RFQ.raw);if(t&&!had){FCUR={...rfqCfg(RFQ.raw),extra:[t]};const kv=$('q-v')&&$('q-v').closest('.kv');if(kv)kv.insertAdjacentHTML('beforeend',xf('config'));FCUR=null}
       toast('A step-down transformer and a panel are needed at this voltage')}}
   $('xfw').innerHTML=xfBox();otInit();xfInit()}
 $('sheet').addEventListener('change',e=>{if(e.target.id==='q-v'||e.target.id==='q-pwr')xfSync()});
@@ -1480,20 +1485,20 @@ const GLOSS={
   chamber:['Combustion chamber','The inside of the appliance where the flame burns: length × width × height in inches. The flame has to fit in it, so the appliance maker’s figures (or a measurement) help the factory confirm the burner and head.'],
   tube:['Air tube length','The tube that carries air and the flame from the burner into the appliance. It must be long enough to reach the insertion depth the appliance maker asks for. Pick from this burner’s available lengths, or choose “Other” and explain in Notes.'],
   pump:['Pump type','The oil pump (fuel unit) on the burner. <b>1</b>: single-stage, no solenoid valve. <b>C</b>: CleanCut, with a solenoid valve that cuts the oil off sharply at start and stop. <b>2</b>: two-stage, no solenoid valve. <b>3</b>: two-stage with a solenoid valve. Two-stage pumps pull harder, for two-pipe systems, long runs or a tank below the burner. <b>4</b>: two-step, for low-high firing.'],
+  gtrain:['Gas train','The set of valves, regulator and safety switches that feeds gas to the burner. <b>(std)</b> is this burner’s standard one. Pipe size and voltage are shown where we have them. If you’re not sure, leave it on the standard one and give the gas supply pressure.'],
   gvalve:['Gas valve','Whether the gas valve is included with the burner. This burner can come with or without one.'],
   xvalve:['External valve','Whether a separate oil solenoid valve is fitted in the nozzle line, outside the pump, to open and shut the oil cleanly.'],
-  ctl:['Control','Whether the burner ships <b>with</b> its primary control (or burner management control) fitted, or <b>without</b> one because the appliance supplies its own. Say which control or panel in <b>Controls / Panel</b>.'],
+  ctl:['Control','Whether the burner ships <b>with</b> its primary control (or burner management control) fitted, or <b>without</b> one because the appliance supplies its own. '],
   ins:['Insertion depth','How far the end of the air tube must reach into the appliance, as the appliance maker specifies. Usually measured from the face of the burner mounting plate. Too short or too long can cause poor combustion, so ask for the maker’s figure.'],
   mount:['Mounting','<b>Adjustable flange</b>: slides along the air tube and is tightened on site, so the insertion can be set on the job. <b>Welded flange</b>: fixed at the factory at a set insertion, for a known appliance.'],
   oilsup:['Oil supply','How the oil gets from the tank to the burner. <b>One-pipe</b>: a single supply line, normal when the tank is level with or above the burner. <b>Two-pipe</b>: a supply and a return line, usually needed when the tank is below the burner (lift). A <b>deaerator</b> lets a one-pipe line work like two-pipe.'],
   vent:['Venting / draft','How the appliance gets rid of exhaust. <b>Natural draft</b>: a chimney pulls it out. <b>Power vent / induced draft</b>: a fan pulls it out. <b>Direct vent</b>: sealed, with outside air in and exhaust out through the wall. <b>Positive pressure</b>: the burner fan pushes exhaust through, as on pressure-fired boilers.'],
   altadj:['Altitude Adjusted BTU','Air gets thinner with height, so a burner can\'t burn as much fuel cleanly. Enter the site altitude and every burner\'s <b>maximum</b> firing rate is derated <b>4% for every 2,000 ft</b> (pro rata: 5,000 ft is 10%). The table, charts, sweet-spot check and sorting all use the derated maximum; the minimum doesn\'t change. The altitude carries onto RFQs. A rule of thumb: confirm the derate and setup with the factory.'],
   alt:['Altitude','Site height above sea level. Above about 2,000 ft the air is thinner, so the burner may need adjusting or derating to burn cleanly. Give the altitude so the factory can set it up correctly.'],
-  gp:['Gas supply pressure','The gas pressure available at the burner, in inches of water column (in. WC) or psi. Typical: about 7 in. WC for natural gas and 11 in. WC for LP. Low or high pressure can change the gas train needed, so give the figure if known.'],
-  ctl:['Controls / Panel','Extra controls the job needs, for example the primary control (the burner’s safety control), a control panel, or <b>CSD-1</b> (a safety-controls code for automatically fired boilers that many states require on commercial boilers).']};
+  gp:['Gas supply pressure','The gas pressure available at the burner, in inches of water column (in. WC) or psi. Typical: about 7 in. WC for natural gas and 11 in. WC for LP. Low or high pressure can change the gas train needed, so give the figure if known.']};
 const infoB=k=>GLOSS[k]?`<button type="button" class="infob" data-i="${k}" aria-label="What is ${esc(GLOSS[k][0].replace(/<[^>]+>/g,''))}?" aria-expanded="false"></button>`:'';
 function addInfo(el,k){if(el&&GLOSS[k]&&!el.querySelector(':scope>.infob'))el.insertAdjacentHTML('beforeend',infoB(k))}
-function infoRFQ(){const ids={'q-rate':'rate','q-of':'overfire','q-ch':'chamber','q-alt':'alt','q-ol':'oilsup','q-vent':'vent','q-gp':'gp','q-pwr':'power','q-v':'power','q-m':'mode','q-mount':'mount','q-tube':'tube','q-ins':'ins','q-ctlw':'ctl','q-pump':'pump','q-oval':RFQ&&RFQ.raw&&BurnerSchema.gasValve(RFQ.raw)?'gvalve':'xvalve','q-ctl':'ctl'};
+function infoRFQ(){const ids={'q-rate':'rate','q-of':'overfire','q-ch':'chamber','q-alt':'alt','q-ol':'oilsup','q-vent':'vent','q-gp':'gp','q-pwr':'power','q-v':'power','q-m':'mode','q-mount':'mount','q-tube':'tube','q-ins':'ins','q-ctlw':'ctl','q-pump':'pump','q-gt':'gtrain','q-oval':RFQ&&RFQ.raw&&BurnerSchema.gasValve(RFQ.raw)?'gvalve':'xvalve'};
   for(const[id,k]of Object.entries(ids))addInfo(document.querySelector(`#sheet label[for="${id}"]`),k);
   const kt={'Firing modes':'mode','Turndown':'turndown','Max overfire':'overfire','Min. chamber at max rate':'minch','Fuel ratings':'bio','Chassis dimensions':'dims','Air tube lengths':'tube'};
   document.querySelectorAll('#sheet .sh-burner .k').forEach(s=>addInfo(s,kt[s.textContent.trim()]))}
@@ -1567,9 +1572,9 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
     ${ro('Product page',`<a href="${esc(x.u)}">${esc(x.u.replace(/^https?:\/\//,'').replace(/\/$/,''))}</a>`)}
   </div>${x.img?`<img src="${esc(x.img)}" alt="${esc(x.n)}" onerror="this.remove()">`:''}</div>
   <h3 class="cfgh">Configuration requested</h3>
-  <div class="kv">${dd('q-v','Voltage',pOpts,siteKeys.length||pOpts.length===1?pDefault:'',1)}${dd('q-m','Firing mode',mOpts,mOpts.length===1?mOpts[0]:'',1)}${x.f==='gas'?dd('q-gtd','Gas Train Direction',x.gt.map(d=>d==='left'?'Left (std)':'Right'),'',1).replace('<div class="','<div id="gtdw" hidden class="'):''}
+  <div class="kv">${dd('q-v','Voltage',pOpts,siteKeys.length||pOpts.length===1?pDefault:'',1)}${dd('q-m','Firing mode',mOpts,mOpts.length===1?mOpts[0]:'',1)}${x.f==='gas'?gtBox(meta):''}${x.f==='gas'?dd('q-gtd','Gas Train Direction',x.gt.map(d=>d==='left'?'Left (std)':'Right'),'',1).replace('<div class="','<div id="gtdw" hidden class="'):''}
     ${dd('q-mount','Mounting',DD.mount,'',1)}${x.tubes.length?dd('q-tube','Air Tube Length',[...x.tubes.map(t=>tubeLbl(t)+(t===x.tubeStd?' (std)':'')),OTHER],x.tubeStd?tubeLbl(x.tubeStd)+' (std)':''):inp('q-tube','Air Tube Length','','inches')}
-    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',ctlOpts(x),'',1)}${x.f==='oil'?dd('q-pump','Pump type',[...picksOf(x,'pump'),OTHER],'',0,1)+dd('q-oval','External valve',['With external valve','Without external valve']):hasGV(x)?dd('q-oval','Gas valve',['With gas valve','Without gas valve']):''}${inp('q-ctl','Controls / Panel','','Primary control, panel, CSD-1…')}
+    ${inp('q-ins','Insertion Depth','','inches')}${dd('q-ctlw','Control',ctlOpts(x),'',1)}${x.f==='oil'?dd('q-pump','Pump type',[...picksOf(x,'pump'),OTHER],'',0,1)+dd('q-oval','External valve',['With external valve','Without external valve']):hasGV(x)?dd('q-oval','Gas valve',['With gas valve','Without gas valve']):''}${meta.fields&&String(meta.fields['q-ctl']||'').trim()?inp('q-ctl','Controls / Panel'):''/* only on older RFQs that have it filled in */}
     ${inp('q-opt','Other Options','','Nozzle, head, solenoid…','w')}${xf('config')}</div>
   ${FCUR.extra.some(e=>e.sec==='extra')?`<h3>${esc(FCUR.title)}</h3><div class="kv">${xf('extra')}</div>`:''}
   <div class="noprint rqnote" id="rqnote"><span class="rqm">*</span> Required before the RFQ can be emailed</div>
@@ -2011,7 +2016,7 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   for(const id of [...PST.man.keys()])if(!ads.some(a=>a.id===id))PST.man.delete(id);
   // the burner's standard gas train goes on by itself, unless another train is on: a burner takes one
   const std=ads.find(a=>a.std),nm=a=>(a.part?a.part+' – ':'')+a.name+(a.std?' (std)':'');PST.gt=ads.filter(a=>a.gt).map(a=>({id:a.id,name:nm(a),rule:!!a.auto}));
-  if(std&&!std.auto&&!ads.some(a=>a.gt&&a!==std&&on(a))){std.auto=true;std.sd=true}
+  if(std&&!r.gtBox&&!std.auto&&!ads.some(a=>a.gt&&a!==std&&on(a))){std.auto=true;std.sd=true}
   // the configuration priced: one picked by hand (while it still fits), else the exact match
   const all=[...(r.match?[r.match]:[]),...(r.alts||[]),...(r.candidates||[])],byId=id=>all.find(c=>c.id===id);
   if(PST.pick&&!byId(PST.pick))PST.pick='';
@@ -2032,7 +2037,7 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   // only the adders that are on (by rule or by hand) are listed; the rest wait in a dropdown
   const onA=ads.filter(on),offA=ads.filter(a=>!on(a));
   const anyCat=ads.some(a=>a.cat),grp=l=>{const m=new Map();for(const a of l){const k=a.cat||'';if(!m.has(k))m.set(k,[]);m.get(k).push(a)}return[...m]},one=a=>`<label class="padr"${a.note?` title="${esc(a.note)}"`:''}><span><input type="checkbox" data-pad="${esc(a.id)}" checked> ${esc(nm(a))}${a.note?' <span class="u">ⓘ</span>':''} ${tag(a)}</span><b>${a.price<0?'−':'+'}${money(Math.abs(a.price))}</b></label>`,opA=a=>a.price==null?`<option disabled>${esc(nm(a))} (no price yet)</option>`:`<option value="${esc(a.id)}">${esc(nm(a))} (${a.price<0?'−':'+'}${money(Math.abs(a.price))})${a.auto?(a.sd?' – off by hand':' – rule matches, off by hand'):''}</option>`;
-  const adH=ads.length?`<div class="psub">Cost adders</div>${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}${std&&std.price==null?`<p class="pwarn">${esc(nm(std))} has no price yet, so it isn’t in the total. Set it in Admin → Pricing → Cost Adders.</p>`:''}${(l=>l.length?`<p class="pwarn">No price yet, so not in the total: ${l.map(a=>esc(nm(a))).join(', ')}. Set ${l.length===1?'it':'them'} in Admin → Pricing → Cost Adders.</p>`:'')(ads.filter(a=>a.auto&&!a.std&&a.price==null))}${r.whichControl?'<p class="pwarn">This RFQ has a control but doesn’t say which one, so no control is in the total. Pick one in the Control box.</p>':''}
+  const adH=ads.length?`<div class="psub">Cost adders</div>${grp(onA).map(([c,l])=>(anyCat?`<div class="pcat">${esc(c||'Other')}</div>`:'')+l.map(one).join('')).join('')||'<p class="u">None</p>'}${std&&std.price==null&&(!r.gtBox||std.auto)?`<p class="pwarn">${esc(nm(std))} has no price yet, so it isn’t in the total. Set it in Admin → Pricing → Cost Adders.</p>`:''}${(l=>l.length?`<p class="pwarn">No price yet, so not in the total: ${l.map(a=>esc(nm(a))).join(', ')}. Set ${l.length===1?'it':'them'} in Admin → Pricing → Cost Adders.</p>`:'')(ads.filter(a=>a.auto&&!a.std&&a.price==null))}${r.whichControl?'<p class="pwarn">This RFQ has a control but doesn’t say which one, so no control is in the total. Pick one in the Control box.</p>':''}
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${grp(offA).map(([c,l])=>anyCat?`<optgroup label="${esc(c||'Other')}">${l.map(opA).join('')}</optgroup>`:l.map(opA).join('')).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
   box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
@@ -2044,7 +2049,7 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   box.hidden=false;
   // keep the quote form's price in step, unless someone typed a different one
   if(v&&total!=null&&(!v.value.trim()||v.value===PAUTO)){v.value=PAUTO=String(total);const b=$('puse');if(b)b.remove()}}
-$('sheet').addEventListener('change',e=>{if(/^q-/.test(e.target.id||''))pricePanel()});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='q-gt')for(const g of PST.gt||[])PST.man.delete(g.id);if(/^q-/.test(e.target.id||''))pricePanel()}); // a train picked on the RFQ replaces one picked in the panel
 let PTM=0;$('sheet').addEventListener('input',e=>{if(/^q-/.test(e.target.id||'')&&e.target.tagName!=='SELECT'){clearTimeout(PTM);PTM=setTimeout(pricePanel,500)}});
 $('pbox').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){PST.pick=p.dataset.pick;pricePanel();return}
   if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);e.target.remove();toast('Price put in the quote')}}});

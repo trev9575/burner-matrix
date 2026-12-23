@@ -27,7 +27,8 @@
     { id: 'q-mount', label: 'Mounting', sec: 'config', dd: true }, { id: 'q-tube', label: 'Air Tube Length', sec: 'config', fixed: true },
     { id: 'q-ins', label: 'Insertion Depth', sec: 'config' }, { id: 'q-ctlw', label: 'Control', sec: 'config', dd: true },
     { id: 'q-pump', label: 'Pump type (oil burners)', sec: 'config', dd: true }, { id: 'q-oval', label: 'External valve (oil burners), gas valve (CG4)', sec: 'config', dd: true },
-    { id: 'q-ctl', label: 'Controls / Panel', sec: 'config' }, { id: 'q-opt', label: 'Other Options', sec: 'config' },
+    { id: 'q-gt', label: 'Gas Train (gas burners)', sec: 'config', fixed: true },
+    { id: 'q-ctl', label: 'Controls / Panel', sec: 'config', gone: true }, // no longer on RFQs; older ones may have it filled in { id: 'q-opt', label: 'Other Options', sec: 'config' },
   ];
   // the choices in these boxes always come from Pricing → Cost Adders, never from one burner's RFQ form
   const CAT_BOXES = ['q-ctlw', 'q-pump', 'q-oval'];
@@ -240,10 +241,11 @@
   function withPanel(b, all) {
     if (!b || panelBox(b)) return b; const n = new Map();
     for (const o of all || []) { const t = panelTable(o); if (!t) continue; const g = n.get(t.id) || { t, n: 0 }; g.n += o.fuel === b.fuel ? 1000 : 1; if (o.fuel === b.fuel) g.t = t; n.set(t.id, g); }
-    const best = [...n.values()].sort((x, y) => y.n - x.n)[0], f = b.rfqForm || {}; return best && !(f.extra || []).some(e => e.id === best.t.id) ? { ...b, rfqForm: { ...f, extra: [...(f.extra || []), { ...best.t, sec: 'config' }] } } : b;
+    const best = [...n.values()].sort((x, y) => y.n - x.n)[0], f = b.rfqForm || {}, t = best ? { ...best.t, sec: 'config' } : { id: 'q-xpanel', label: 'Panel', sec: 'config', type: 'dropdown', options: ['PCL01'] }; // no burner has a panel box: just the standard one
+    return (f.extra || []).some(e => e.id === t.id) ? b : { ...b, rfqForm: { ...f, extra: [...(f.extra || []), t] } };
   }
   // and without it again, when the panel box was only borrowed (live = the burner as it is in the matrix)
-  function dropPanel(b, live) { const t = panelTable(b); if (!t || !live || panelBox(live)) return b;
+  function dropPanel(b, live) { const t = panelBox(b); if (!t || !live || panelBox(live)) return b;
     const f = { ...b.rfqForm, extra: b.rfqForm.extra.filter(e => e.id !== t.id) }, o = { ...b, rfqForm: f }; if (!f.extra.length) delete f.extra; if (!Object.keys(f).length) delete o.rfqForm; return o; }
   // a burner's standard options (Admin → Burners → Standard Options): what a new RFQ starts with. One entry per RFQ box it can be set for:
   // { id (category, or 'xv' = external / gas valve), box, name, opts: [[value, choice]], cur: its own standard, base: the choice used without one }.

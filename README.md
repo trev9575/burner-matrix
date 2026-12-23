@@ -285,7 +285,7 @@ Parts, categories, rules and defaults are the same in today's and the next price
 per configuration, per part (standard cost) and per burner's own cost; a new part row with no ID adds it, and a new category name creates it.
 
 A *rule* (Cost Adder Rules → Put On): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
-*Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 208-240 VAC 1P, 208-240 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
+*Notes contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 208-240 VAC 1P, 208-240 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
 quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
 Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ boxes*): a dropdown's choice, a number, text,
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
@@ -361,6 +361,10 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 **True turndown.** For modulating burners, once a firing rate is entered, the matrix's Turndown column shows the true turndown on that job (required input ÷ the burner's minimum rate, e.g. a 500–5,000 MBH burner on a 2,000 MBH job is 4:1). The RFQ sheet shows it too and updates as the Required input box changes (it understands GPH, MBH, BTU/hr, kW and Boiler HP).
 
 **Altitude Adjusted BTU.** On the matrix, Altitude is *Standard* by default; pick *High Altitude*, enter the site altitude (ft above sea level), and every burner's maximum firing rate is derated 4% per 2,000 ft (pro rata), in the table, charts, sweet-spot check and sorting; the table notes the catalog maximum, and the altitude carries onto new RFQs (whose sheet shows the catalog range plus the adjusted maximum).
+
+**Gas train on the RFQ.** A gas burner's RFQ has a *Gas Train* dropdown with the trains ticked for it (Burners → Gas Trains), starting on its
+standard one, with pipe size and voltage where they're entered; *No gas train* and *Other* are always offered. A gas burner with no trains
+ticked gets a box to type in. The train picked is the one priced. (The old *Controls / Panel* box only shows on RFQs that have it filled in.)
 
 **Gas Train Direction.** On a gas burner's RFQ, picking *Modulating* as the firing mode shows a required *Gas Train Direction* box (Left, the standard, or Right); it starts on Left and goes away (and is cleared) if another firing mode is picked. Which sides a gas burner's gas train can come from is set per burner (*Gas train direction* under Firing and use, or the bulk edit table); the RFQ offers only those. A panel becomes required on that RFQ and starts on PCL01 (the rep can pick another part, but not none), and the note says so. Both follow the voltage picked on the RFQ: choosing 120 VAC removes them, choosing 208–240 or 480 VAC (with no 120 VAC on site) brings them back. A burner without a Panel box on its own RFQ form gets the one the other burners use, on RFQs with a transformer only. If they continue, the RFQ sheet (and its PDF and copied text) carries a **Step-down transformer required** note
 with the site power they selected. Nobody can edit or remove it; *Copy to new RFQ* carries it over.
