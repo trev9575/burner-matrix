@@ -176,10 +176,12 @@
   }
 
   // ---------- burner part numbers (from the Part Number Legend) ----------
-  // A price configuration is MODEL-VOLTAGE (AFG-120S, CG25-208T): the voltage code covers voltage, phase and 50/60 Hz. Everything
-  // else is a cost adder. "*" stands for a voltage left on Any; "?" for one the legend has no code for.
+  // A price configuration is MODEL-VOLTAGE (AFG-120S), and on gas burners MODEL-VOLTAGE-FIRING MODE (CG15-120S-MOD): the voltage code
+  // covers voltage, phase and 50/60 Hz. Everything else is a cost adder. "*" stands for a voltage or firing mode left on Any; "?" for one the legend has no code for.
   const PN_MODELS = { oil: ['AFG', 'AF', 'SF', 'SM', 'ADC', 'SDC', 'CF375', 'CF500', 'CF800', 'CF1400', 'CF2300', 'CF2500', 'CF3500'], gas: ['CG4', 'RG4', 'CG10', 'CG1024', 'CG15', 'CG25', 'CG50'] };
   const PN_VOLT = { '12 VDC': ['12DC', '12DC'], '24 VDC': ['24DC', '24DC'], '120 VAC': ['120S', '110E'], '208-240 VAC 1P': ['208S', '220E'], '208-240 VAC 3P': ['208T', '?'], '480 VAC 3P': ['460T', '380X'] }; // [60 Hz, 50 Hz]
+  const PN_MODE = { 'on/off': 'ON', 'on/off-lfs': 'LFS', 'low-high-low': 'LHL', 'modulating': 'MOD' };
+  const cfgModes = b => b && b.fuel === 'gas' && Array.isArray(b.modes) ? b.modes : []; // the firing modes a burner's configurations are made for: gas only (on oil burners it's a cost adder)
   // the legend's code for one of our burners; '' = not in the legend (its configurations keep a plain description)
   const pnModel = b => { if (!b || String(b.brand).toLowerCase() !== 'beckett') return ''; const n = String(b.name).toUpperCase().replace(/[\s-]/g, ''), m = n === 'AF/AFG' ? 'AFG' : n; return (PN_MODELS[b.fuel] || []).includes(m) ? m : ''; };
   const cleanModel = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9./]/g, '').slice(0, 14);
@@ -191,10 +193,11 @@
     const p = pnSet(b, pn); if (!p.model) return '';
     const pw = (b.power || []).filter(x => x !== 'no power'), v = c.power || (pw.length === 1 ? pw[0] : ''), can50 = b.hz50 === true ? HZ50.includes(v) : Array.isArray(b.hz50) && b.hz50.includes(v);
     let volt = '*'; if (v) { const t = PN_VOLT[v]; volt = !t ? '?' : /DC$/.test(v) ? t[0] : c.hz === '50' ? t[1] : c.hz === '60' || !can50 ? (v === '208-240 VAC 1P' ? p.v1 : t[0]) : '*'; }
-    return p.model + '-' + volt;
+    const ms = cfgModes(b), md = c.mode || (ms.length === 1 ? ms[0] : '');
+    return p.model + '-' + volt + (ms.length ? '-' + (PN_MODE[md] || '*') : '');
   }
   const xvWord = b => gasValve(b) ? 'gas valve' : 'external valve';
-  const describe = (b, c) => [c.power, c.hz && c.hz + ' Hz'].filter(Boolean).join(' · ');
+  const describe = (b, c) => [c.power, c.hz && c.hz + ' Hz', c.mode && cfgModes(b).length > 1 && MODEW[c.mode]].filter(Boolean).join(' · ');
   // the name a configuration gets by itself: the part number, or its voltage in words when the burner has no model code
   function autoName(b, pn, c) {
     const no = partNo(b, pn, c); if (!no) return describe(b, c) || 'Any voltage';
@@ -210,7 +213,7 @@
     if (!named) add('q-ctlw', 'ctl:with', 'With Control');
     if (b.fuel === 'oil') add('q-oval', 'xv:with', 'With External Valve'); else if (gasValve(b)) add('q-oval', 'gv:with', 'With Gas Valve');
     const len = Array.isArray(b.airTubes) ? b.airTubes.map(parseFloat).filter(n => n > 0) : []; if (!len.length || len.some(n => n > 9)) add('q-tube', 'tube:long', 'Air Tube Over 9″');
-    if ((b.modes || []).length > 1) for (const m of b.modes) add('q-m', 'mode:' + m, MODEW[m] || m);
+    if (!cfgModes(b).length && (b.modes || []).length > 1) for (const m of b.modes) add('q-m', 'mode:' + m, MODEW[m] || m);
     if (Array.isArray(b.variants) && b.variants.length > 1) for (const v of b.variants) add('', 'ul:' + v.ul, v.ul);
     return out;
   }
@@ -229,6 +232,6 @@
       const it = own && own !== 'none' ? c.items.find(i => i.id === own) : null, d = own === 'none' ? none : it ? it.name : (c.items.find(i => i.def && usedOn(i, b)) || {}).name || (c.none ? none : ''); if (d) out[c.box] = d; } return out; }
   // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
   const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
-  const S = { trade, pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { trade, pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

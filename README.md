@@ -264,12 +264,13 @@ Untick a burner in ⇉ to take the box off it; ✕ removes it from the burner yo
 The conversion is done on the server: the RFQ page, quotes and PDFs only ever get trade prices, never a cost or a margin, whoever is signed
 in. A burner with no margin has no price on RFQs.
 
-- *Configurations*: per burner, its model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where it comes in both, each with a flat cost, and the burner's margin.
+- *Configurations*: per burner, its model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where it comes in both and, on gas burners, firing mode
+  (e.g. CG15-120S-MOD; ON = On/Off, LFS = low fire start, LHL = Lo-Hi-Lo, MOD = Modulating), each with a flat cost, and the burner's margin.
 - *Cost Adders*: the one list of everything else, in categories you name and order. Each part has a part number, description, one standard
   cost, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, import a sheet, or
   search. Control and Pump Type are the RFQ's choices in those boxes. A category of your own can *Ask on the RFQ*: new RFQs get a dropdown
   with its name, and the part picked goes on the quote by itself. The star sets a category's default on new RFQs (the first starred part the
-  burner offers). Built-in options (valve, air tube, firing mode, UL class) and gas trains (Gas Trains tab) are listed for pricing only.
+  burner offers). Built-in options (valve, air tube, firing mode on oil burners, UL class) and gas trains (Gas Trains tab) are listed for pricing only.
 - *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A cost, part number or note typed here is for that burner
   only (blank = the standard one, shown in gray). A rule can be for that burner or every burner with the part. A burner can also have its
   own default, leave a part off, or have one put on.
