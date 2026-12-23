@@ -30,7 +30,7 @@ const RFQ_TO_ENV = process.env.RFQ_TO || '';   // fallback default "send to" add
 // Admin settings (Admin → Settings) override the container variables
 const getSettings = () => readJSON(F.settings, {});
 const rfqTo = () => { const s = getSettings(); return typeof s.rfqTo === 'string' && s.rfqTo.trim() ? s.rfqTo : RFQ_TO_ENV; };
-// quotes: how long a quote stays good, the terms printed on the quote PDF, and customer price levels (discount off list)
+// quotes: how long a quote stays good, the terms printed on the quote PDF, and customer price tiers (% off the trade price)
 const quoteDays = () => { const d = getSettings().quoteDays; return Number.isInteger(d) && d >= 0 && d <= 365 ? d : 30; }; // 0 = quotes don't expire
 const quoteTerms = () => String(getSettings().quoteTerms || '');
 const priceLevels = () => { const l = getSettings().priceLevels; return Array.isArray(l) ? l.filter(x => x && x.id && x.name && typeof x.pct === 'number') : []; };
@@ -638,10 +638,12 @@ function dataCheck() {
   { // prices (shown to admins only)
     const pf = readPF(), pr = pf.now, byK = new Map(list.map(b => [keyOf(b), b])), yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
     { const np = new Set(); for (const e of Object.values(pr)) for (const a of e.adders) if (a.gt && a.price == null) np.add(a.gt);
-      add('Pricing', 'info', 'Gas train with no price', [...np].sort((x, y) => x.localeCompare(y, 'en', { numeric: true })), 'Pricing → Cost Adders: type each train’s price once. Until then it can’t be added to an RFQ.'); }
-    add('Pricing', 'warn', 'No prices', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
-    add('Pricing', 'warn', 'Configuration without a price', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the price in the Pricing tab.');
-    add('Pricing', 'warn', 'Burner option with no price (on a priced burner)', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.configs.some(c => c.price != null)) return []; const n = e.adders.filter(a => a.opt && a.price == null); return n.length ? [`${nm(b)}: ${n.map(a => a.name).join(', ')}`] : []; }), 'Pricing → Cost Adders: type the price (0 if it’s included). For one burner only, use Cost Adder Rules, where ✕ also takes the option off that burner.');
+      add('Pricing', 'info', 'Gas train with no cost', [...np].sort((x, y) => x.localeCompare(y, 'en', { numeric: true })), 'Pricing → Cost Adders: type each train’s cost once. Until then it can’t be added to an RFQ.'); }
+    add('Pricing', 'warn', 'No costs', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
+    add('Pricing', 'warn', 'Configuration without a cost', Object.entries(pr).flatMap(([k, e]) => e.configs.filter(c => c.price == null).map(c => `${byK.has(k) ? nm(byK.get(k)) : k}: ${c.name}`)), 'Fill in the cost in the Pricing tab.');
+    add('Pricing', 'error', 'Burner with costs but no margin (no price on RFQs)', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.configs.some(c => c.price != null) && typeof e.margin !== 'number').map(([k]) => nm(byK.get(k))), 'Pricing → Margins & Tiers: type its margin.');
+    add('Pricing', 'info', 'Price tier with no discount', priceLevels().filter(l => !l.pct).map(l => l.name), 'Pricing → Margins & Tiers: type its discount. Until then it’s the same as the trade price.');
+    add('Pricing', 'warn', 'Burner option with no cost (on a costed burner)', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k); if (!b || !e.configs.some(c => c.price != null)) return []; const n = e.adders.filter(a => a.opt && a.price == null); return n.length ? [`${nm(b)}: ${n.map(a => a.name).join(', ')}`] : []; }), 'Pricing → Cost Adders: type the cost (0 if it’s included). For one burner only, use Cost Adder Rules, where ✕ also takes the option off that burner.');
     add('Pricing', 'info', 'Cost adder that no burner uses', Catalog.view(pf, 'now').items.filter(it => !it.key && !it.n).map(it => (it.part ? it.part + ' – ' : '') + it.name), 'Pricing → Cost Adders: pick its burners under Used On, or delete it.');
     add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set(((b && b.rfqForm && b.rfqForm.extra) || []).map(x => x.id)), picks = new Set(Catalog.forRFQ(pf).cats.map(c => c.box));
       return e.adders.filter(a => a.rule && a.rule.conds.some(c => /^q-x/.test(c.f) && !ids.has(c.f) && !picks.has(c.f))).map(a => `${b ? nm(b) : k}: ${a.name}`); }), 'Open the adder’s rule in the Pricing tab and pick another condition; the missing one never matches.');
@@ -839,7 +841,7 @@ async function api(req, res, url) {
   if (p === '/api/customers' && (m === 'POST' || m === 'PUT')) { // add a customer, or save/edit the details of one
     const b = (await readBody(req, 64 * 1024)) || {}, list = getCustomers();
     const v = cleanCustomer(b); if (v.error) return send(res, 422, v);
-    if (me.role === 'admin' && b.level !== undefined) { const l = String(b.level || ''); if (l && !priceLevels().some(x => x.id === l)) return send(res, 422, { error: 'Pick a price level from the list' }); v.level = l; }
+    if (me.role === 'admin' && b.level !== undefined) { const l = String(b.level || ''); if (l && !priceLevels().some(x => x.id === l)) return send(res, 422, { error: 'Pick a price tier from the list' }); v.level = l; }
     const staff = me.role !== 'rep', k = custKey(v.company), now = new Date().toISOString();
     const rfqNames = new Set(allRfqs().map(r => custKey(r.fields['q-co'])).filter(Boolean));
     if (m === 'POST') {
@@ -1379,7 +1381,7 @@ async function api(req, res, url) {
   if (p.startsWith('/api/pricing') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // prices stay with admins
   // everything the Pricing tab needs: both price lists with each burner's cost adders worked out, and the catalog as edited in each
   const priceView = pf => { const v = { now: Catalog.view(pf, 'now'), next: pf.next ? Catalog.view(pf, 'next') : null };
-    return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf) }; };
+    return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf), tiers: priceLevels(), tierUse: getCustomers().reduce((o, c) => { if (c.level) o[c.level] = (o[c.level] || 0) + 1; return o; }, {}) }; };
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, priceView(readPF()));
   if (p === '/api/pricing/catalog' && m === 'PUT') { // { list, rev, cats, items }: the Cost Adders page (lib/catalog.js save)
     const b = (await readBody(req, 4 * 1024 * 1024)) || {}, which = b.list === 'next' ? 'next' : 'now', pf = readPF(); if (which === 'next' && !pf.next) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
@@ -1390,7 +1392,8 @@ async function api(req, res, url) {
   }
   if (p === '/api/pricing/fields' && m === 'GET') return send(res, 200, { fields: Pricing.RULE_FIELDS, ops: Pricing.OPS });
   const whichList = v => v === 'next' ? 'next' : 'now';
-  const canon = e => { const x = e && typeof e === 'object' ? e : {}; return JSON.stringify([x.configs || [], x.own || {}, x.pn || null, (x.adders || []).map(a => [a.id, a.rule || null])]); }; // what a burner's page edits: its prices, its parts and their rules
+  const marginsOf = all => Object.fromEntries(Object.entries(all).filter(([, e]) => typeof e.margin === 'number').map(([k, e]) => [k, e.margin]));
+  const canon = e => { const x = e && typeof e === 'object' ? e : {}; return JSON.stringify([x.configs || [], x.own || {}, x.pn || null, x.margin ?? null, (x.adders || []).map(a => [a.id, a.rule || null])]); }; // what a burner's page edits: its prices, its parts and their rules
   if (p === '/api/pricing' && m === 'PUT') { // one burner: { k, list, configs, adders?, defs?, pn, base? } (base = what the editor loaded, to catch someone else's save)
     const b = (await readBody(req, 1024 * 1024)) || {}, k = String(b.k || '').toLowerCase(), burner = getBurners().find(x => keyOf(x) === k), which = whichList(b.list);
     if (!burner) return send(res, 404, { error: 'That burner no longer exists. Reload the page.' });
@@ -1398,7 +1401,8 @@ async function api(req, res, url) {
     const cur = all[k] || { configs: [], own: {}, adders: [] };
     if (b.base !== undefined && canon(cur) !== canon(b.base)) return send(res, 409, { error: 'Someone else changed this burner’s pricing since you opened it. Reload to see their changes.' });
     const pn = Pricing.cleanPN(burner, b.pn === undefined ? cur.pn : b.pn), out = Pricing.clean(burner, b.configs, pn); if (out.error) return send(res, 422, { error: out.error });
-    all[k] = { ...cur, configs: out.list }; if (pn) all[k].pn = pn; else delete all[k].pn;
+    const mg = b.margin === undefined ? cur.margin ?? null : Catalog.margin(b.margin); if (Number.isNaN(mg)) return send(res, 422, { error: 'The margin must be a number from 0 to 95' });
+    all[k] = { ...cur, configs: out.list }; if (mg === null) delete all[k].margin; else all[k].margin = mg; if (pn) all[k].pn = pn; else delete all[k].pn;
     let n = 0; if (b.adders !== undefined) { const r = Catalog.saveBurner(pf, which, burner, b.adders, b.defs); if (r.error) return send(res, 422, { error: r.error }); n = r.n; }
     all[k].at = new Date().toISOString();
     const t = `Saved ${which === 'next' ? listName(pf, which) + ' ' : ''}pricing for ${burner.brand} ${burner.name} (${out.list.length} configuration${out.list.length === 1 ? '' : 's'}${n ? `, ${n} cost adder change${n === 1 ? '' : 's'}` : ''})`;
@@ -1413,13 +1417,13 @@ async function api(req, res, url) {
     const inCat = n => !cat || String(n || '').toLowerCase() === (cat === '-' ? '' : cat), changes = [], below = []; // configuration prices this would take to $0 or less
     for (const [k, e] of Object.entries(all)) { if (!keys.has(k)) continue;
       if (what !== 'adders') for (const c of e.configs) if (c.price != null) { const to = fix(c.price); if (to <= 0 && c.price > 0) { below.push(`${names.get(k) || k} ${c.name}`); continue; } if (to !== c.price) changes.push({ k, burner: names.get(k) || k, kind: 'Configuration', name: c.name, from: c.price, to, set: v => { c.price = v; } }); }
-      if (what !== 'configs') for (const a of e.adders) { if (a.own.price == null || !inCat(a.cat)) continue; const to = fix(a.price); if (to !== a.price) changes.push({ k, burner: names.get(k) || k, kind: 'Own price', name: a.name, from: a.price, to, set: v => { (e.own[a.id] = e.own[a.id] || {}).price = v; } }); } } // only this burner's own prices: the standard ones are shared
+      if (what !== 'configs') for (const a of e.adders) { if (a.own.price == null || !inCat(a.cat)) continue; const to = fix(a.price); if (to !== a.price) changes.push({ k, burner: names.get(k) || k, kind: 'Own cost', name: a.name, from: a.price, to, set: v => { (e.own[a.id] = e.own[a.id] || {}).price = v; } }); } } // only this burner's own prices: the standard ones are shared
     if (b.std === true && what !== 'configs') for (const it of Catalog.view(pf, which).items) { // every burner: the standard prices too
-      if (it.price == null || !inCat((pf.cats.find(c => c.id === it.cat) || {}).name)) continue; const to = fix(it.price); if (to !== it.price) changes.push({ k: '', burner: 'Every burner', kind: 'Standard price', name: it.name, from: it.price, to, set: v => Catalog.setPrice(pf, which, pf.items.find(x => x.id === it.id), v) }); }
-    if (below.length) return send(res, 422, { error: `That would take ${below.length} configuration price${below.length === 1 ? '' : 's'} to $0 or less (e.g. ${below[0]}). Use a smaller change, or leave those burners out.` });
+      if (it.price == null || !inCat((pf.cats.find(c => c.id === it.cat) || {}).name)) continue; const to = fix(it.price); if (to !== it.price) changes.push({ k: '', burner: 'Every burner', kind: 'Standard cost', name: it.name, from: it.price, to, set: v => Catalog.setPrice(pf, which, pf.items.find(x => x.id === it.id), v) }); }
+    if (below.length) return send(res, 422, { error: `That would take ${below.length} configuration cost${below.length === 1 ? '' : 's'} to $0 or less (e.g. ${below[0]}). Use a smaller change, or leave those burners out.` });
     if (b.apply) { if (!changes.length) return send(res, 422, { error: 'Nothing to change' });
       const now = new Date().toISOString(); for (const c of changes) { c.set(c.to); if (all[c.k]) all[c.k].at = now; }
-      const t = `Bulk price change in ${listName(pf, which)}: ${mode === 'pct' ? (v > 0 ? '+' : '') + v + '%' : (v > 0 ? '+$' : '−$') + Math.abs(v)} on ${what === 'both' ? 'configurations and cost adders' : what === 'adders' ? 'cost adders' : 'configurations'}${cat ? ` (${cat === '-' ? 'no category' : (pf.cats.find(c => c.name.toLowerCase() === cat) || {}).name || cat})` : ''} of ${keys.size} burner${keys.size === 1 ? '' : 's'}${rnd ? `, rounded to $${rnd}` : ''} (${changes.length} price${changes.length === 1 ? '' : 's'})`;
+      const t = `Bulk cost change in ${listName(pf, which)}: ${mode === 'pct' ? (v > 0 ? '+' : '') + v + '%' : (v > 0 ? '+$' : '−$') + Math.abs(v)} on ${what === 'both' ? 'configurations and cost adders' : what === 'adders' ? 'cost adders' : 'configurations'}${cat ? ` (${cat === '-' ? 'no category' : (pf.cats.find(c => c.name.toLowerCase() === cat) || {}).name || cat})` : ''} of ${keys.size} burner${keys.size === 1 ? '' : 's'}${rnd ? `, rounded to $${rnd}` : ''} (${changes.length} cost${changes.length === 1 ? '' : 's'})`;
       savePF(pf, me.name, t); act(t, LAST_PHIST); }
     return send(res, 200, { changes: changes.map(({ set, ...c }) => c), applied: !!b.apply, view: b.apply ? priceView(pf) : undefined });
   }
@@ -1437,7 +1441,7 @@ async function api(req, res, url) {
   if (p === '/api/pricing/export.xlsx' && m === 'GET') { // the whole price list in one sheet, for editing in Excel and uploading back
     const which = whichList(url.searchParams.get('list')), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list' });
     const rows = Catalog.sheetRows(pf, which, getBurners());
-    const cols = Catalog.COLS.map(([header, group, width]) => ({ header, group, type: header === 'Price' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? Catalog.LINES : undefined, width }));
+    const cols = Catalog.COLS.map(([header, group, width]) => ({ header, group, type: header === 'Cost' ? 'money' : header === 'Type' ? 'list' : 'text', options: header === 'Type' ? Catalog.LINES : undefined, width }));
     const d = dayStr(new Date());
     return send(res, 200, XLSX.buildGrid({ sheet: 'Prices', title: `Burner prices${which === 'next' ? ' from ' + pf.next.effective : ''} ${d}`, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       { 'Content-Disposition': `attachment; filename="Burner-prices-${which === 'next' ? 'from-' + pf.next.effective : d}.xlsx"` });
@@ -1487,7 +1491,22 @@ async function api(req, res, url) {
     if (!out.length && !errors.length) return send(res, 422, { error: 'No cost adders found. Put the descriptions in a “Description” column and the amounts in an “Amount” column (download the template to see).' });
     return send(res, 200, { rows: out, errors, hasNote: cT >= 0 });
   }
-  if (p === '/api/pricing/match' && m === 'POST') { // the price-list price for an RFQ's choices
+  if (p === '/api/pricing/margins' && m === 'PUT') { // { list, was: { margins, tiers }, margins: { "<brand>|<name>": % }, tiers: [{ id, name, pct }] }: the Margins & Tiers page
+    const b = (await readBody(req, 256 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
+    const burners = getBurners(), old = priceLevels(), cur = marginsOf(all), sorted = o => JSON.stringify(Object.entries(o || {}).sort());
+    if (!b.was || sorted(b.was.margins) !== sorted(cur) || JSON.stringify(b.was.tiers) !== JSON.stringify(old)) return send(res, 409, { error: 'Someone else changed the margins or tiers since you opened this page. Reload to see their changes.' });
+    const tiers = [], seen = new Set(), set = [];
+    for (const x of (Array.isArray(b.tiers) ? b.tiers : []).slice(0, 30)) { const name = String((x && x.name) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40), raw = String((x && x.pct) ?? '').replace(/[%\s]/g, ''), pct = Number(raw || 0);
+      if (!name && !raw) continue; if (!name) return send(res, 422, { error: 'Every tier needs a name' }); if (/^trade( price)?$/i.test(name)) return send(res, 422, { error: '“Trade” is the price before any discount, so it can’t be a tier' });
+      if (!isFinite(pct) || pct < 0 || pct > 90) return send(res, 422, { error: `${name}: the discount must be 0 to 90 %` }); if (seen.has(name.toLowerCase())) return send(res, 422, { error: `${name} is listed twice` }); seen.add(name.toLowerCase());
+      tiers.push({ id: old.some(o => o.id === x.id) ? x.id : crypto.randomBytes(4).toString('hex'), name, pct: Math.round(pct * 100) / 100 }); }
+    for (const [k, v] of Object.entries(b.margins && typeof b.margins === 'object' ? b.margins : {})) { const bu = burners.find(x => keyOf(x) === k); if (!bu) continue; const n = Catalog.margin(v); if (Number.isNaN(n)) return send(res, 422, { error: `${bu.brand} ${bu.name}: the margin must be a number from 0 to 95` }); if (n !== (cur[k] ?? null)) set.push([k, n]); }
+    for (const [k, n] of set) { const e = all[k] || (all[k] = { configs: [], own: {} }); if (n === null) delete e.margin; else e.margin = n; e.at = new Date().toISOString(); }
+    if (set.length) { const t = `Changed the margin of ${set.length} burner${set.length === 1 ? '' : 's'} in ${listName(pf, which)}`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    if (JSON.stringify(tiers) !== JSON.stringify(old)) { const s = getSettings(); s.priceLevels = tiers; writeJSON(F.settings, s); act('Changed the price tiers'); }
+    return send(res, 200, priceView(readPF()));
+  }
+  if (p === '/api/pricing/match' && m === 'POST') { // the price for an RFQ's choices. Only trade prices leave here: never a cost, a margin or a note
     const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
     const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] };
     const bx = bu && Schema.withPicks(bu, rfqPicks()); // with the dropdowns the admin's own categories add
@@ -1495,8 +1514,11 @@ async function api(req, res, url) {
     const r = Pricing.match(e.configs, b.sel, bu, e.pn);
     // each adder says whether its rule puts it on this RFQ automatically
     const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
-    return send(res, 200, { ...r, whichControl: r.sel.ctl === 'with' && !r.sel.ctln && !!bu && Pricing.controlsOf(bu).length > 0, adders: e.adders.slice().sort((x, y) => x.gt && y.gt && bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0)
-      .map(({ own, lp, usual, ownRule, only, opt, ...a }) => ({ ...a, ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), auto: Pricing.ruleHolds(a.rule, r.sel, fields, bx), why: Pricing.describeRule(a.rule, bx) })),
+    const sell = c => Schema.trade(c, e.margin), cfg = c => c && { id: c.id, name: c.name, unknown: c.unknown, price: sell(c.price) }; // picked field by field, so nothing else about a price can slip out
+    return send(res, 200, { match: cfg(r.match), alts: (r.alts || []).map(cfg), candidates: (r.candidates || []).map(cfg), tie: r.tie, total: r.total, noMargin: e.configs.length > 0 && typeof e.margin !== 'number',
+      whichControl: r.sel.ctl === 'with' && !r.sel.ctln && !!bu && Pricing.controlsOf(bu).length > 0,
+      adders: e.adders.slice().sort((x, y) => x.gt && y.gt && bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0)
+        .map(a => ({ id: a.id, name: a.name, ...(a.part ? { part: a.part } : {}), ...(a.cat ? { cat: a.cat } : {}), ...(a.gt ? { gt: a.gt } : {}), price: sell(a.price), ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), auto: Pricing.ruleHolds(a.rule, r.sel, fields, bx), why: Pricing.describeRule(a.rule, bx) })),
       levels, level: lv ? lv.id : '', customer: cust ? cust.company : '' });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
@@ -1689,19 +1711,6 @@ async function api(req, res, url) {
       if (b.stepDownWarn !== undefined) s.stepDownWarn = b.stepDownWarn === true;
       if (b.quoteDays !== undefined) { const d = Number(b.quoteDays); if (!Number.isInteger(d) || d < 0 || d > 365) return send(res, 422, { error: 'Quotes good for: a whole number of days from 0 (no expiry) to 365' }); s.quoteDays = d; }
       if (b.quoteTerms !== undefined) s.quoteTerms = String(b.quoteTerms || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 3000);
-      if (b.priceLevels !== undefined) {
-        const old = priceLevels(), seen = new Set(), out = [];
-        for (const x of (Array.isArray(b.priceLevels) ? b.priceLevels : []).slice(0, 20)) {
-          const name = String(x && x.name || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40), pct = Number(String((x && x.pct) ?? '').replace(/[%\s]/g, ''));
-          if (!name && !String((x && x.pct) ?? '').trim()) continue;
-          if (!name) return send(res, 422, { error: 'Each price level needs a name' });
-          if (!isFinite(pct) || pct < 0 || pct > 90) return send(res, 422, { error: `${name}: the discount must be 0 to 90 %` });
-          if (seen.has(name.toLowerCase())) return send(res, 422, { error: `${name} is listed twice` }); seen.add(name.toLowerCase());
-          const id = typeof x.id === 'string' && /^[a-f0-9]{8}$/.test(x.id) && old.some(o => o.id === x.id) ? x.id : crypto.randomBytes(4).toString('hex');
-          out.push({ id, name, pct: Math.round(pct * 100) / 100 });
-        }
-        s.priceLevels = out;
-      }
       act('Changed settings');
       s.updated = new Date().toISOString(); s.updatedBy = me.name;
       writeJSON(F.settings, s);
@@ -1848,6 +1857,9 @@ function migrateCatalog() {
   const t = 'Cost adders moved to one list of categories and parts'; savePF(readPF(), 'system', t); if (raw) logAct('system', t, LAST_PHIST);
 }
 try { migratePumps(); } catch (e) { console.error('Pump type update failed:', e.message); }
+// once: the four usual price tiers, with no discount until one is typed in (any tiers already there stay)
+function migrateTiers() { const s = getSettings(); if (s.tiersV) return; const l = priceLevels(); for (const name of ['OEM1', 'OEM2', 'OEM3', 'DISTY']) if (!l.some(x => x.name.toLowerCase() === name.toLowerCase())) l.push({ id: crypto.randomBytes(4).toString('hex'), name, pct: 0 }); s.priceLevels = l; s.tiersV = 1; writeJSON(F.settings, s); }
+try { migrateTiers(); } catch (e) { console.error('Adding the price tiers failed:', e.message); }
 try { migrateCatalog(); } catch (e) { console.error('Bringing the prices over failed:', e); }
 
 server.listen(PORT, () => {

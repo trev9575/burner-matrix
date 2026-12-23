@@ -259,47 +259,51 @@ burners" shows under its label): edit or rename it on any of those burners and s
 Untick a burner in ⇉ to take the box off it; ✕ removes it from the burner you're editing only. In Pricing, the box shows by its label
 (e.g. *Panel*) on every burner that has it.
 
-**Pricing (admins only).** Admin → Pricing has three pages.
+**Pricing (admins only).** Admin → Pricing has four pages. **Every amount typed there is a cost.** A burner's
+*margin* turns cost into its **trade price** (cost ÷ (1 − margin), so $100 at 35 % is $153.85), and a customer's *tier* takes a % off that.
+The conversion is done on the server: the RFQ page, quotes and PDFs only ever get trade prices, never a cost or a margin, whoever is signed
+in. A burner with no margin has no price on RFQs.
 
-- *Configurations*: per burner, its model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where it comes in both, each with a flat price.
+- *Configurations*: per burner, its model, voltage and phase (e.g. AFG-120S), plus 50/60 Hz where it comes in both, each with a flat cost, and the burner's margin.
 - *Cost Adders*: the one list of everything else, in categories you name and order. Each part has a part number, description, one standard
-  price, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, import a sheet, or
+  cost, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, import a sheet, or
   search. Control and Pump Type are the RFQ's choices in those boxes. A category of your own can *Ask on the RFQ*: new RFQs get a dropdown
   with its name, and the part picked goes on the quote by itself. The star sets a category's default on new RFQs (the first starred part the
   burner offers). Built-in options (valve, air tube, firing mode, UL class) and gas trains (Gas Trains tab) are listed for pricing only.
-- *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A price, part number or note typed here is for that burner
+- *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A cost, part number or note typed here is for that burner
   only (blank = the standard one, shown in gray). A rule can be for that burner or every burner with the part. A burner can also have its
   own default, leave a part off, or have one put on.
+- *Margins & Tiers*: every burner's margin in one table (paste a column from Excel, or set one % on all the burners shown) beside its trade
+  and tier prices, and the tiers themselves (OEM1, OEM2, OEM3 and DISTY to start with; rename, add or delete any).
 
-Parts, categories, rules and defaults are the same in today's and the next price list; only prices differ. Everything is in `pricing.json`
+Parts, categories, rules and defaults are the same in today's and the next price list; only costs and margins differ. Tier discounts apply to both. Everything is in `pricing.json`
 (format at the top of `lib/catalog.js`). Files from before this list are brought over the first time the new version starts and kept as
 `pricing-before-catalog.json`; a part that had different prices on some burners keeps them as those burners' own. The Excel sheet has a row
-per configuration, per part (standard price) and per burner's own price; a new part row with no ID adds it, and a new category name creates it.
+per configuration, per part (standard cost) and per burner's own cost; a new part row with no ID adds it, and a new category name creates it.
 
 A *rule* (Cost Adder Rules → Put On): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
 *Controls / Panel text contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 208-240 VAC 1P, 208-240 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
 quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
 Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ boxes*): a dropdown's choice, a number, text,
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
-Prices are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
+Costs and margins are stored in `pricing.json` in the data folder (included in backups) and are never shown to reps or editors.
 
 *Updating prices.* The bar across the top of the Pricing tab has:
-- **Download Excel / Upload Excel.** Download every price as a sheet (one row per configuration or cost adder; leave its *ID* column as is), change prices, notes or settings in Excel, and upload it. You see every change (was → now, %) and any rows with problems
+- **Download Excel / Upload Excel.** Download every price as a sheet (one row per configuration or cost adder; leave its *ID* column as is), change costs, notes or settings in Excel, and upload it. You see every change (was → now, %) and any rows with problems
   before anything is saved. Rows left out of the sheet are left alone; rows with no ID are added as new.
-- **Change prices in bulk.** Raise or lower configuration prices, cost adders or both by a % or a $ amount, for the burners in the list
+- **Change costs in bulk.** Raise or lower configuration costs, cost adders or both by a % or a $ amount, for the burners in the list
   (search / brand filter), one burner, or every burner, optionally oil or gas only, rounded to the cent, $1, $5 … $100. Preview, then apply.
 - **Prepare a next price list.** Starts as a copy of today's prices with a start date and note. Switch between *Prices now* and
   *Next price list* to edit either (by hand, in bulk or from Excel). On the start date it replaces today's prices by itself; *Start using it now*
   and *Discard* are there too. Quotes already given keep their price.
 - **History and undo.** Every price change is in Admin → Settings → History; *Undo* puts every price back to just before that change.
-- **Data check** (admins) lists burners with no prices, configurations with no price, cost adder rules that check an RFQ box the burner no
+- **Data check** (admins) lists burners with no costs, costed burners with no margin, tiers with no discount, configurations with no cost, cost adder rules that check an RFQ box the burner no
   longer has, prices for burners no longer in the matrix, prices not changed in over a year, and when the next price list starts.
 
-*Quotes.* In Admin → Settings → Quotes set how many days a quote is good for, the terms printed on quote PDFs, and **customer price
-levels** (e.g. Contractor 10 % off, Distributor 22 % off). Give a customer a level when editing it on the Customers page (admins only); the
+*Quotes.* In Admin → Settings → Quotes set how many days a quote is good for, and the terms printed on quote PDFs. Give a customer a price tier when editing it on the Customers page (admins only); the
 Price panel on that customer's RFQs takes the discount off automatically (it can be changed on a single quote). When adding a quote:
 - **Make the quote PDF for me** (ticked unless you upload your own) builds a PDF with the quote and RFQ numbers, the customer, the burner,
-  the line items from the Price panel (configuration, cost adders, price level discount), the total, the good-until date, the note and the terms.
+  the line items from the Price panel (configuration, cost adders, tier discount), the total, the good-until date, the note and the terms.
   It's attached to the RFQ and emailed to the rep like an uploaded one.
 - The line items are saved with the quote and show on the quote card.
 - **Good until** defaults from Settings. The RFQ list flags quotes that run out within 7 days and expired ones, Data check lists them,

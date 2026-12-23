@@ -227,6 +227,8 @@
   // what a new RFQ starts with: { box id: choice }
   function pickDefaults(b, rp) { const k = (b.brand + '|' + b.name).toLowerCase(), out = {}; for (const c of (rp && rp.cats) || []) { const own = ((rp.defs || {})[k] || {})[c.id], none = c.kind === 'ctln' ? 'No control' : 'None';
       const it = own && own !== 'none' ? c.items.find(i => i.id === own) : null, d = own === 'none' ? none : it ? it.name : (c.items.find(i => i.def && usedOn(i, b)) || {}).name || (c.none ? none : ''); if (d) out[c.box] = d; } return out; }
-  const S = { pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
+  const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
+  const S = { trade, pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

@@ -931,7 +931,7 @@ h1,h2,h3,h4,h5,legend,th,.ott th,.kv .k,.kv label,.psub,.rail label,dialog label
   <div><div class="cu-lab"><span>Contacts <span class="sm">optional</span></span></div>
     <div id="cu-cts"></div>
     <button type="button" class="lnk" id="cu-more">+ Add another contact</button></div>
-  <label id="cu-lvl" hidden><span>Price level <span class="sm">admins only · used to price this customer’s quotes</span></span><select id="cu-level"></select></label>
+  <label id="cu-lvl" hidden><span>Price tier <span class="sm">admins only · used to price this customer’s quotes</span></span><select id="cu-level"></select></label>
   <label><span>Notes <span class="sm">optional</span></span><textarea id="cu-notes" maxlength="1000" rows="3" placeholder="e.g. Prefers email, gate code, who signs off on quotes"></textarea></label>
   <div id="cuerr" class="msg err" hidden></div>
   <div class="row"><button type="button" class="btn danger" id="cudel" hidden>Remove</button><span style="flex:1"></span><button type="button" class="btn" id="cux">Cancel</button><button class="btn pri" type="submit" id="cugo">Save</button></div>
@@ -1980,7 +1980,7 @@ function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>Stri
 let PST={key:'',pick:'',man:new Map(),total:null,level:null,lines:null},PAUTO=null,PSEQ=0;
 const r2=n=>Math.round(n*100)/100;
 async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!ME||ME.role!=='admin'){box.hidden=true;return}
-  const key=RFQ.id||RFQ.no||'new';if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null,level:null,lines:null};PAUTO=null}
+  const key=RFQ;if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null,level:null,lines:null};PAUTO=null}
   const seq=++PSEQ;let r;
   try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields(),co:rfqFields()['q-co']||''})}catch{return}
   if(seq!==PSEQ)return; // a newer update is on its way
@@ -1994,13 +1994,14 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   if(PST.pick&&!byId(PST.pick))PST.pick='';
   const base=PST.pick?byId(PST.pick):r.match&&!(r.alts&&r.alts.length)?r.match:null;
   const addSum=ads.filter(on).reduce((t,a)=>t+a.price,0),sub=base&&base.price!=null?r2(base.price+addSum):null;
-  // customer price level: the customer's own (Admin → Settings / the customer), or one picked here
+  // customer price tier: % off the trade price, the customer's own, or one picked here
   const lvs=r.levels||[],lvId=PST.level!==null?PST.level:r.level||'',lv=lvs.find(l=>l.id===lvId)||null,disc=lv&&sub!=null?Math.round(sub*lv.pct)/100:0;
   const total=sub!=null?r2(sub-disc):null;PST.total=total;
   PST.lines=base&&base.price!=null?{items:[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:base.price},...ads.filter(on).map(a=>({kind:'adder',name:nm(a),price:a.price}))],...(lv&&lv.pct?{level:lv.name,pct:lv.pct}:{})}:null;
   const opt=c=>`<button type="button" class="pcfg${base&&c.id===base.id?' on':''}" data-pick="${esc(c.id)}" title="Price this RFQ with this configuration"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><b>${c.price!=null?money(c.price):'no price'}</b></button>`;
+  if(r.noMargin){box.innerHTML='<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div><p class="pwarn">This burner has no margin yet, so it has no price. Set it in Admin → Pricing → Margins & Tiers.</p>';box.hidden=false;return}
   let cfg,listed=0;
-  if(!r.total)cfg='<p class="u">No price list for this burner yet. Add one in Admin → Pricing.</p>';
+  if(!r.total)cfg='<p class="u">This burner has no configurations yet. Add them in Admin → Pricing.</p>';
   else{const seen=new Set(),list=[r.match,...(r.alts||[]),...(r.match?[]:r.candidates||[])].filter(c=>c&&!seen.has(c.id)&&seen.add(c.id));
     listed=list.length;cfg=list.length?`<div class="psub">${r.match&&!(r.alts&&r.alts.length)?'Matching configuration':r.match?'Matches, but could also be':r.tie?'More than one configuration fits, pick one':'No exact match, closest configurations'}</div>${list.map(opt).join('')}`
       :'<p class="u">None of this burner’s priced configurations fits what’s on this RFQ.</p>'}
@@ -2012,8 +2013,9 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${grp(offA).map(([c,l])=>anyCat?`<optgroup label="${esc(c||'Other')}">${l.map(opA).join('')}</optgroup>`:l.map(opA).join('')).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
   box.innerHTML=`<div class="qhead"><h3>Price</h3><span class="qpill" title="Only admins see this">Admins only</span></div>${cfg}${adH}
-    ${lvs.length&&(r.total||ads.length)?`<div class="plvl"><label><span>Price level${r.customer&&r.level?` <span class="u">(${esc(r.customer)}’s)</span>`:''}</span><select data-plvl aria-label="Price level"><option value="">List price</option>${lvs.map(l=>`<option value="${esc(l.id)}"${l.id===lvId?' selected':''}>${esc(l.name)} (${l.pct}% off)</option>`).join('')}</select></label>${disc?`<b>−${money(disc)}</b>`:''}</div>`:''}
-    ${r.total||ads.length?`<div class="ptot"><span>Total</span><b>${total!=null?money(total):'–'}</b></div>`:''}
+    ${disc?`<div class="plvl" style="align-items:baseline"><span>Trade price</span><b>${money(sub)}</b></div>`:''}
+    ${lvs.length&&(r.total||ads.length)?`<div class="plvl"><label><span>Price tier${r.customer&&r.level?` <span class="u">(${esc(r.customer)}’s)</span>`:''}</span><select data-plvl aria-label="Price tier"><option value="">Trade price</option>${lvs.map(l=>`<option value="${esc(l.id)}"${l.id===lvId?' selected':''}>${esc(l.name)} (${l.pct?l.pct+'% off':'no discount set'})</option>`).join('')}</select></label>${disc?`<b>−${money(disc)}</b>`:''}</div>`:''}
+    ${r.total||ads.length?`<div class="ptot"><span>${lv?esc(lv.name)+' price':'Trade price'}</span><b>${total!=null?money(total):'–'}</b></div>`:''}
     ${total==null&&listed?'<p class="u" style="margin:4px 0 0">Pick a configuration above to see the total.</p>':''}
     ${v&&total!=null&&String(total)!==v.value?`<button type="button" class="qlink" id="puse">Put ${money(total)} in the quote</button>`:''}`;
   box.hidden=false;
@@ -2280,7 +2282,7 @@ function openCustDlg(c){CUED=c||null;$('custh').textContent=c?`Edit ${c.company}
   $('cu-co').value=c?c.company:($('cq').value.trim()&&!CLIST.some(x=>x.company.toLowerCase().includes($('cq').value.trim().toLowerCase()))?$('cq').value.trim():'');
   const locked=!!(c&&c.rfqs);$('cu-co').readOnly=locked;$('cu-conote').hidden=!locked;
   $('cu-addr').value=c?c.address||'':'';$('cu-notes').value=c?c.notes||'':'';
-  $('cu-lvl').hidden=!ME||ME.role!=='admin';if(ME&&ME.role==='admin'){$('cu-level').innerHTML='<option value="">List price</option>';J('GET','api/settings').then(st=>{$('cu-level').innerHTML='<option value="">List price</option>'+(st.priceLevels||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${l.pct}% off)</option>`).join('');$('cu-level').value=c&&c.level||'';$('cu-lvl').hidden=!(st.priceLevels||[]).length}).catch(()=>{$('cu-lvl').hidden=true})}
+  $('cu-lvl').hidden=!ME||ME.role!=='admin';if(ME&&ME.role==='admin'){$('cu-level').innerHTML='<option value="">Trade price</option>';J('GET','api/settings').then(st=>{$('cu-level').innerHTML='<option value="">Trade price</option>'+(st.priceLevels||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${l.pct?l.pct+'% off':'no discount set'})</option>`).join('');$('cu-level').value=c&&c.level||'';$('cu-lvl').hidden=!(st.priceLevels||[]).length}).catch(()=>{$('cu-lvl').hidden=true})}
   $('cu-cts').innerHTML='';(c&&c.contacts.length?c.contacts:[{}]).forEach(x=>cuRow(x));
   // delete: anyone who can edit it when it has no RFQs; editors and admins when it has (they choose where the RFQs go)
   const staffE=ME&&(ME.role==='editor'||ME.role==='admin');
