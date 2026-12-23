@@ -1150,6 +1150,7 @@ async function api(req, res, url) {
       if (!Mail.configured()) return send(res, 503, { error: 'Email is not set up on the server yet (SMTP settings)' });
       const REQ = { 'q-co': 'Company', 'q-ct': 'Contact', 'q-ph': 'Phone', 'q-v': 'Voltage', 'q-m': 'Firing mode', 'q-mount': 'Mounting' };
       if (r.burner.fuel === 'gas' && /modulat/i.test(r.fields['q-m'] || '')) REQ['q-gtd'] = 'Gas Train Direction';
+      if (r.burner.fuel === 'gas' && !(r.sends || []).length && !((r.burner.rfqForm || {}).hide || []).includes('q-gt') && ((r.burner.gasTrains || []).length || !Schema.gasValve(r.burner))) REQ['q-gt'] = 'Gas Train'; // (RFQs emailed before this was asked can still be sent again)
       const miss = Object.keys(REQ).filter(k => !String(r.fields[k] || '').trim());
       if (miss.length) { const n = miss.map(k => REQ[k]); return send(res, 422, { error: `Fill in ${n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]} before emailing.` }); }
       const b = await readBody(req, 8192);

@@ -1375,8 +1375,10 @@ const picksOf=(x,kind)=>{const c=((ME&&ME.picks&&ME.picks.cats)||[]).find(c=>c.k
 const ctlOpts=x=>{const l=picksOf(x,'ctln');return l.length?[...l,'No control']:['With control','Without control']};
 // the gas train: this burner's part numbers (Burners → Gas Trains), starting on its standard one; a box to type in when none are listed
 const gtBox=meta=>{const b=RFQ.raw||{},l=b.gasTrains||[],std=l.includes(b.gasTrainStd)?b.gasTrainStd:'',f=meta.fields;if(RFQ.ro&&f&&!f['q-gt'])return '';
-  if(!l.length)return BurnerSchema.gasValve(b)?'':inp('q-gt','Gas Train','','Part number, if known');
-  const h=dd('q-gt','Gas Train',[...l,'No gas train',OTHER],!meta.id&&!meta.raw?std:''),sp=(ME&&ME.gts)||{};
+  if(!l.length&&BurnerSchema.gasValve(b))return ''; // has a Gas Valve box instead
+  if(!fcHidden('q-gt'))REQ['q-gt']=fcLabel('q-gt','Gas Train'); // required on gas burners
+  if(!l.length)return inp('q-gt','Gas Train','','Part number, or “not sure”','',1);
+  const h=dd('q-gt','Gas Train',[...l,'No gas train',OTHER],!meta.id&&!meta.raw?std:'',1),sp=(ME&&ME.gts)||{};
   return h.replace(/<option( selected)?>([^<]+)<\/option>/g,(m,s,c)=>l.includes(c)?`<option value="${c}"${s||''}>${c}${sp[c]?' – '+esc(sp[c]):''}${c===std?' (std)':''}</option>`:m)};
 const hasGV=x=>!!(window.BurnerSchema&&BurnerSchema.gasValve({brand:x.b,name:x.n,fuel:x.f==='oil'?'oil':'gas'}));
 const dd=(id,label,opts,val='',req,wide)=>{if(fcHidden(id))return '';label=fcLabel(id,label);if(FCUR&&FCUR.opts[id]&&!FCUR.fixed.has(id))opts=FCUR.opts[id];if(val&&!opts.includes(val))opts=[...opts,val];
