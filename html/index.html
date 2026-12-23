@@ -1566,7 +1566,9 @@ function openRFQ(x,meta){rfqB=x;const mineSheet=!meta.by||!ME||meta.by===ME.name
   <div class="sh-foot">Specifications from the Burner Selection Matrix (${fmtD(RFQ.date)}). Confirm against the current manufacturer spec sheet and the appliance maker's burner specification before quoting.</div>`;
   FCUR=null;
   // a new RFQ starts with the default control, pump and so on
-  if(!meta.id&&!meta.raw&&RFQ.raw&&ME&&ME.picks)for(const[k,v]of Object.entries(BurnerSchema.pickDefaults(RFQ.raw,ME.picks))){const el=$(k);if(el&&el.tagName==='SELECT'&&!el.value&&[...el.options].some(o=>o.value===v))el.value=v}
+  // (its standard options), marked (std) like the standard voltage and air tube. Kept with the RFQ, so a later change of standard doesn't relabel it
+  if(!meta.id&&!meta.raw&&RFQ.raw&&ME&&ME.picks){const st={};for(const[k,v]of Object.entries(BurnerSchema.pickDefaults(RFQ.raw,ME.picks))){const el=$(k);if(el&&el.tagName==='SELECT'&&[...el.options].some(o=>o.value===v)){st[k]=v;if(!el.value)el.value=v}}RFQ.sel={...RFQ.sel,std:st}}
+  for(const[k,v]of Object.entries(RFQ.sel&&RFQ.sel.std||{})){const el=$(k),o=el&&el.tagName==='SELECT'&&[...el.options].find(o=>o.value===v);if(o){o.setAttribute('value',v);o.textContent=v+' (std)'}}
   if(meta.fields)for(const[k,v]of Object.entries(meta.fields)){const el=$(k);if(!el||!/^q-/.test(k))continue;
     if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   // fields filled from the matrix filters are fixed; change the filter in the matrix to change them

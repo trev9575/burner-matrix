@@ -271,6 +271,9 @@ in. A burner with no margin has no price on RFQs.
   search. Control and Pump Type are the RFQ's choices in those boxes. A category of your own can *Ask on the RFQ*: new RFQs get a dropdown
   with its name, and the part picked goes on the quote by itself. The star sets a category's default on new RFQs (the first starred part the
   burner offers). Built-in options (valve, air tube, firing mode on oil burners, UL class) and gas trains (Gas Trains tab) are listed for pricing only.
+  Built-in options and parts alike can be a burner's **standard**: Admin → Burners → *Standard Options* is one table of every burner's standard
+  control, pump type, external (or gas) valve and any category asked on the RFQ. New RFQs start on them, marked (std); the rep can change
+  them. A burner's own standard wins over the starred default. Editors can set these; no costs are shown there.
 - *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A cost, part number or note typed here is for that burner
   only (blank = the standard one, shown in gray). A rule can be for that burner or every burner with the part. A burner can also have its
   own default, leave a part off, or have one put on.

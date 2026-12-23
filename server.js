@@ -935,6 +935,7 @@ async function api(req, res, url) {
     // what was ticked on the matrix that the RFQ form doesn't ask again (used to match a price): UL class and 50 Hz supplies
     const sl = b.sel && typeof b.sel === 'object' ? b.sel : {};
     r.sel = { ul: Schema.UL_CLASSES.includes(sl.ul) ? sl.ul : '', hz50: Array.isArray(sl.hz50) ? sl.hz50.filter(v => ['120', '240'].includes(v)).slice(0, 2) : [] };
+    if (sl.std && typeof sl.std === 'object') { const st = Object.entries(sl.std).filter(([q, v]) => /^q-[a-z0-9-]{1,20}$/.test(q) && typeof v === 'string' && v).slice(0, 40).map(([q, v]) => [q, v.slice(0, 200)]); if (st.length) r.sel.std = Object.fromEntries(st); } // which choices were this burner's standard then
     writeJSON(rfqFile(r.id), r);
     return send(res, 200, r);
   }
@@ -1240,6 +1241,17 @@ async function api(req, res, url) {
       rows: list.slice(0, 300).map(a => ({ at: a.at, by: a.by, t: a.t, h: a.h, kind: kindOf(a), undo: a.h ? (hid.get(a.h) || {}).action : undefined, byFull: names.get(a.by) || (a.by === 'system' ? 'Automatic' : a.by) })) });
   }
   if (p === '/api/data-check' && m === 'GET') { const d = dataCheck(); if (me.role !== 'admin') d.issues = d.issues.filter(x => x.area !== 'Pricing'); return send(res, 200, d); } // prices stay with admins
+  if (p === '/api/standards' && m === 'GET') return send(res, 200, { picks: rfqPicks() }); // names only, no costs
+  if (p === '/api/standards' && m === 'PUT') { // { set: { 'brand|name': { <category id or xv>: [was, now] } } }: what each burner's new RFQs start with (lib: Schema.stdBoxes)
+    const b = (await readBody(req, 512 * 1024)) || {}, pf = readPF(), rp = rfqPicks(), burners = getBurners(), todo = [], done = new Set();
+    for (const [k, m2] of Object.entries(b.set && typeof b.set === 'object' ? b.set : {})) { const bu = burners.find(x => keyOf(x) === k); if (!bu) return send(res, 409, { error: 'One of those burners was renamed or deleted. Reload the page.' });
+      const bx = Schema.stdBoxes(bu, rp); for (const [c, w] of Object.entries(m2 && typeof m2 === 'object' ? m2 : {})) { const x = bx.find(y => y.id === c), [was, now] = Array.isArray(w) ? w.map(v => String(v ?? '')) : [];
+        if (!x || (now && !x.opts.some(o => o[0] === now))) return send(res, 409, { error: `${bu.brand} ${bu.name}: that choice isn’t offered any more. Reload the page.` }); if (x.cur !== was) return send(res, 409, { error: `Someone else changed the standard options of ${bu.brand} ${bu.name}. Reload to see their changes.` });
+        if (now !== was) { todo.push([k, c, now]); done.add(`${bu.brand} ${bu.name}`); } } }
+    if (todo.length) { for (const [k, c, now] of todo) { const d = Object.prototype.hasOwnProperty.call(pf.defs, k) ? pf.defs[k] : (pf.defs[k] = {}); if (now) d[c] = now; else delete d[c]; }
+      const t = `Changed the standard options of ${done.size === 1 ? [...done][0] + ' (burner)' : done.size + ' burners'}`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
+    return send(res, 200, { picks: rfqPicks() });
+  }
   if (p === '/api/gastrains' && m === 'PUT') { // { trains: [{code, note, from?, specs}], map?: { 'brand|name': [codes] }, std?: { 'brand|name': code } } -> the list, and which gas burners take which train
     const b = (await readBody(req, 512 * 1024)) || {}, out = cleanGasTrains(b.trains); if (out.error) return send(res, 422, { error: out.error });
     const codes = out.list.map(t => t.code), has = new Set(codes), map = b.map && typeof b.map === 'object' ? b.map : null;

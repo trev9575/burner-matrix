@@ -237,11 +237,26 @@
     for (const o of all || []) { const t = panelTable(o); if (!t) continue; const g = n.get(t.id) || { t, n: 0 }; g.n += o.fuel === b.fuel ? 1000 : 1; if (o.fuel === b.fuel) g.t = t; n.set(t.id, g); }
     const best = [...n.values()].sort((x, y) => y.n - x.n)[0], f = b.rfqForm || {}; return best && !(f.extra || []).some(e => e.id === best.t.id) ? { ...b, rfqForm: { ...f, extra: [...(f.extra || []), best.t] } } : b;
   }
+  // a burner's standard options (Admin → Burners → Standard Options): what a new RFQ starts with. One entry per RFQ box it can be set for:
+  // { id (category, or 'xv' = external / gas valve), box, name, opts: [[value, choice]], cur: its own standard, base: the choice used without one }.
+  // value: a part's id, 'none', or '=text' for a choice that isn't a part (one only this burner's RFQ form has)
+  const OTHER_CHOICE = 'Other (see notes)';
+  function stdBoxes(b, rp) {
+    const f = b.rfqForm || {}, hide = new Set(f.hide || []), own = ((rp && rp.defs) || {})[(b.brand + '|' + b.name).toLowerCase()] || {}, out = [];
+    const add = (id, box, name, opts, base) => { if (!hide.has(box) && opts.length) out.push({ id, box, name, opts, base: base || '', cur: opts.some(o => o[0] === own[id]) ? own[id] : '' }); };
+    for (const c of (rp && rp.cats) || []) { if (c.kind === 'pump' && b.fuel !== 'oil') continue;
+      const list = c.kind !== 'pick' && f.boxes && f.boxes[c.box] && f.boxes[c.box].options, none = c.kind === 'ctln' ? 'No control' : c.kind === 'pick' ? 'None' : '', on = c.items.filter(i => usedOn(i, b)); let opts;
+      if (list) opts = list.filter(o => o !== OTHER_CHOICE).map(o => { const it = c.items.find(i => i.name === o); return [it ? it.id : o === none ? 'none' : '=' + o, o]; });
+      else opts = on.length ? [...on.map(i => [i.id, i.name]), ...(none ? [['none', none]] : [])] : c.kind === 'ctln' ? ['With control', 'Without control'].map(o => ['=' + o, o]) : [];
+      const d = (c.items.find(i => i.def && usedOn(i, b)) || {}).name || (c.none ? none : ''); add(c.id, c.box, c.name, opts, opts.some(o => o[1] === d) ? d : ''); }
+    if (b.fuel === 'oil' || gasValve(b)) { const list = f.boxes && f.boxes['q-oval'] && f.boxes['q-oval'].options;
+      add('xv', 'q-oval', gasValve(b) ? 'Gas Valve' : 'External Valve', list ? list.filter(o => o !== OTHER_CHOICE).map(o => ['=' + o, o]) : [['with', 'With ' + xvWord(b)], ['without', 'Without ' + xvWord(b)]]); }
+    return out;
+  }
   // what a new RFQ starts with: { box id: choice }
-  function pickDefaults(b, rp) { const k = (b.brand + '|' + b.name).toLowerCase(), out = {}; for (const c of (rp && rp.cats) || []) { const own = ((rp.defs || {})[k] || {})[c.id], none = c.kind === 'ctln' ? 'No control' : 'None';
-      const it = own && own !== 'none' ? c.items.find(i => i.id === own) : null, d = own === 'none' ? none : it ? it.name : (c.items.find(i => i.def && usedOn(i, b)) || {}).name || (c.none ? none : ''); if (d) out[c.box] = d; } return out; }
+  const pickDefaults = (b, rp) => Object.fromEntries(stdBoxes(b, rp).map(x => [x.box, x.cur ? x.opts.find(o => o[0] === x.cur)[1] : x.base]).filter(x => x[1]));
   // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
   const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
-  const S = { trade, panelTable, panelBox, panelDef, withPanel, pickBoxes, withPicks, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { trade, panelTable, panelBox, panelDef, withPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);
