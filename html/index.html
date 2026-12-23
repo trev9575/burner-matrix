@@ -1377,16 +1377,18 @@ const ctlOpts=x=>{const l=picksOf(x,'ctln');return l.length?[...l,'No control']:
 // (each train works at some firing rates only: min / max MBH, from the Gas Trains page)
 const gtMM=c=>{const t=(ME&&ME.gts&&ME.gts[c])||{},a=t.min,z=t.max,f=n=>n.toLocaleString();return a==null&&z==null?'':a==null?`up to ${f(z)} MBH`:z==null?`${f(a)} MBH and up`:`${f(a)}–${f(z)} MBH`};
 const rfqMBH=()=>{const v=(($('q-rate')||{}).value||'').trim();return rateMBH(v)||(/^[\d.,]+$/.test(v)&&parseFloat(v.replace(/,/g,''))||null)}; // a bare number on a gas RFQ is MBH
-const gtFits=c=>{const t=(ME&&ME.gts&&ME.gts[c])||{},r=rfqMBH();return !r||!((t.min!=null&&r<t.min-.5)||(t.max!=null&&r>t.max+.5))};
-// only the trains that suit the required input are offered. mode 'new' (a new RFQ) or 'rate' (the rate was changed): one that doesn't suit is
+const gtRateOK=c=>{const t=(ME&&ME.gts&&ME.gts[c])||{},r=rfqMBH();return !r||!((t.min!=null&&r<t.min-.5)||(t.max!=null&&r>t.max+.5))};
+const gtModes=c=>((ME&&ME.gts&&ME.gts[c]&&ME.gts[c].m)||[]).map(m=>MODEW[MW[m]]||m),gtModeOK=c=>{const m=($('q-m')||{}).value||'',l=gtModes(c);return !m||!l.length||l.includes(m)}; // no firing modes ticked = suits any
+const gtFits=c=>gtRateOK(c)&&gtModeOK(c);
+// only the trains that suit the required input and the firing mode are offered. mode 'new' (a new RFQ) or 'job' (the rate or firing mode was changed): one that doesn't suit is
 // cleared, and the standard one comes back if it suits again. Otherwise (a saved RFQ just opened) what was picked stays
 function gtSync(mode){const s=$('q-gt');if(!s||s.tagName!=='SELECT'||!RFQ)return;const l=(RFQ.raw&&RFQ.raw.gasTrains)||[],std=RFQ.raw&&l.includes(RFQ.raw.gasTrainStd)?RFQ.raw.gasTrainStd:'',r=rfqMBH(),rt=r?Math.round(r).toLocaleString()+' MBH':'';
   if(!RFQ.ro){const all=s._all||(s._all=[...s.options]);let v=s.value;if(mode&&l.includes(v)&&!gtFits(v)){v='';RFQ.gtOff=1}else if(mode&&!v&&RFQ.gtOff&&std&&gtFits(std))v=std;if(v)RFQ.gtOff=0;
     s.replaceChildren(...all.filter(o=>o.value===v||!l.includes(o.value)||gtFits(o.value)));s.value=v}
-  const v=s.value,c=l.includes(v)?v:v?'':std,ok=l.filter(gtFits),msg=c&&!gtFits(c)?`${c===std?'The standard gas train, '+c+',':c} works at ${gtMM(c)}, but this job needs ${rt}.${RFQ.ro?'':ok.length?' Pick one from the list: only the ones that fit are shown.':' None of this burner’s gas trains fit, so pick Other and say what’s needed in the notes.'}`:'';
+  const v=s.value,c=l.includes(v)?v:v?'':std,ok=l.filter(gtFits),msg=c&&!gtFits(c)?`${c===std?'The standard gas train, '+c+',':c} ${[gtRateOK(c)?'':`works at ${gtMM(c)}, but this job needs ${rt}`,gtModeOK(c)?'':`is for ${andList(gtModes(c))}, not ${$('q-m').value}`].filter(Boolean).join(', and it ')}.${RFQ.ro?'':ok.length?' Pick one from the list: only the ones that fit are shown.':' None of this burner’s gas trains fit, so pick Other and say what’s needed in the notes.'}`:'';
   let n=$('gtwarn');if(!msg){if(n)n.remove();return}if(!n){n=document.createElement('button');n.type='button';n.id='gtwarn';n.className='gtwarn noprint';n.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2 1 21h22z" fill="#f0ad00"/><path d="M11 9h2v6h-2zm0 7.5h2v2h-2z" fill="#1f2328"/></svg><span class="gtip" role="tooltip"></span>';s.parentElement.querySelector('label').append(n)}
   n.querySelector('.gtip').textContent=msg;n.setAttribute('aria-label',msg)}
-$('sheet').addEventListener('change',e=>{if(e.target.id==='q-rate')gtSync('rate');else if(e.target.id==='q-gt')gtSync()});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='q-rate'||e.target.id==='q-m')gtSync('job');else if(e.target.id==='q-gt')gtSync()});
 $('sheet').addEventListener('click',e=>{if(e.target.closest('.gtwarn'))e.preventDefault()});
 const gtBox=meta=>{const b=RFQ.raw||{},l=b.gasTrains||[],std=l.includes(b.gasTrainStd)?b.gasTrainStd:'',f=meta.fields;if(RFQ.ro&&f&&!f['q-gt'])return '';
   if(!l.length&&BurnerSchema.gasValve(b))return ''; // has a Gas Valve box instead
@@ -1501,7 +1503,7 @@ const GLOSS={
   chamber:['Combustion chamber','The inside of the appliance where the flame burns: length × width × height in inches. The flame has to fit in it, so the appliance maker’s figures (or a measurement) help the factory confirm the burner and head.'],
   tube:['Air tube length','The tube that carries air and the flame from the burner into the appliance. It must be long enough to reach the insertion depth the appliance maker asks for. Pick from this burner’s available lengths, or choose “Other” and explain in Notes.'],
   pump:['Pump type','The oil pump (fuel unit) on the burner. <b>1</b>: single-stage, no solenoid valve. <b>C</b>: CleanCut, with a solenoid valve that cuts the oil off sharply at start and stop. <b>2</b>: two-stage, no solenoid valve. <b>3</b>: two-stage with a solenoid valve. Two-stage pumps pull harder, for two-pipe systems, long runs or a tank below the burner. <b>4</b>: two-step, for low-high firing.'],
-  gtrain:['Gas train','The set of valves, regulator and safety switches that feeds gas to the burner. <b>(std)</b> is this burner’s standard one. Pipe size, voltage and the firing rates it works at are shown where we have them; only trains that suit the required input are listed. If you’re not sure, leave it on the standard one and give the gas supply pressure.'],
+  gtrain:['Gas train','The set of valves, regulator and safety switches that feeds gas to the burner. <b>(std)</b> is this burner’s standard one. Pipe size, voltage and the firing rates it works at are shown where we have them; only trains that suit the required input and firing mode are listed. If you’re not sure, leave it on the standard one and give the gas supply pressure.'],
   gvalve:['Gas valve','Whether the gas valve is included with the burner. This burner can come with or without one.'],
   xvalve:['External valve','Whether a separate oil solenoid valve is fitted in the nozzle line, outside the pump, to open and shut the oil cleanly.'],
   ctl:['Control','Whether the burner ships <b>with</b> its primary control (or burner management control) fitted, or <b>without</b> one because the appliance supplies its own. '],
