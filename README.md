@@ -276,7 +276,8 @@ in. A burner with no margin has no price on RFQs.
   them. A burner's own standard wins over the starred default. Editors can set these; no costs are shown there.
 - *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A cost, part number or note typed here is for that burner
   only (blank = the standard one, shown in gray). A rule can be for that burner or every burner with the part. A burner can also have its
-  own default, leave a part off, or have one put on.
+  own default, leave a part off, or have one put on. When a burner's RFQ form has its own typed control or pump list, those are listed
+  instead of the parts in Cost Adders; *Use the Cost Adders list* switches it back.
 - *Margins & Tiers*: every burner's margin in one table (paste a column from Excel, or set one % on all the burners shown) beside its trade
   and tier prices, and the tiers themselves (OEM1, OEM2, OEM3 and DISTY to start with; rename, add or delete any).
 
