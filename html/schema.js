@@ -1,14 +1,34 @@
 /* Burner data rules, shared by the page's "Add a burner" form and the build check
    (scripts/validate.js). Edit the vocab lists here if a new option is ever needed. */
 (function (root) {
-  const POWER = ['12 VDC', '24 VDC', '120 VAC', '208-240 VAC 1P', '208-240 VAC 3P', '480 VAC 3P', 'no power'];
+  const POWER = ['12 VDC', '24 VDC', '120 VAC', '240 VAC', '220 VAC 50 Hz', '208 VAC 3P', '480 VAC 3P', 'no power'];
   const MODES = ['on/off', 'on/off-lfs', 'low-high-low', 'modulating']; // on/off-lfs = On/Off with low fire start
   const APPS = ['residential', 'light commercial', 'commercial/industrial', 'pressure washers/road equipment', 'oil-to-gas conversion', 'ovens/process'];
   const APPROVALS = ['UL Listed', 'UL Recognized', 'CSA', 'Mass Code Approved'];
   const UL_CLASSES = ['UL Listed', 'UL Recognized', 'Non-UL'];
   const DIMS_TEXT = ['spec sheet', 'not published'];
   const REQUIRED = ['name', 'brand', 'fuel', 'min', 'max', 'power', 'modes', 'dims', 'applications', 'notes', 'link'];
-  const HZ50 = ['120 VAC', '208-240 VAC 1P']; // supplies that can also be 50 Hz
+  const HZ50 = ['120 VAC']; // supplies that can also be 50 Hz (240 / 220 VAC single phase are two voltages of their own)
+  // "208-240 VAC 1P" was one voltage until it was split into these two.
+  const VOLD3 = '208-240 VAC 3P', V208 = '208 VAC 3P'; // renamed at the same time
+  const VOLD = '208-240 VAC 1P', V240 = '240 VAC', V220 = '220 VAC 50 Hz';
+  // brings a burner over: always 240 / 60, and 220 / 50 when it was marked as coming in 50 Hz. true when something changed
+  function splitVolt(b) {
+    if (!b || !Array.isArray(b.power)) return false; const h = b.hz50, on = h === true || (Array.isArray(h) && h.includes(VOLD)), had = b.power.includes(VOLD) || b.power.includes(VOLD3);
+    const vs = Array.isArray(b.variants) ? b.variants.filter(v => v && Array.isArray(v.power) && (v.power.includes(VOLD) || v.power.includes(VOLD3))) : []; if (!had && !vs.length && b.powerStd !== VOLD && b.powerStd !== VOLD3 && !(Array.isArray(h) && h.includes(VOLD))) return false;
+    const sp = l => { const s = new Set(l.flatMap(p => p === VOLD3 ? [V208] : p !== VOLD ? [p] : on ? [V240, V220] : [V240])); return [...POWER.filter(p => s.has(p)), ...[...s].filter(p => !POWER.includes(p))]; };
+    b.power = sp(b.power); for (const v of vs) v.power = sp(v.power); if (b.powerStd === VOLD) b.powerStd = V240; if (b.powerStd === VOLD3) b.powerStd = V208;
+    if (h !== undefined) { const k = h === true ? b.power.filter(p => HZ50.includes(p)) : Array.isArray(h) ? h.filter(p => p !== VOLD) : h; if (Array.isArray(k) && !k.length) delete b.hz50; else b.hz50 = k; }
+    return true;
+  }
+  // and an RFQ that hasn't gone out yet, or a copy of an older one: its burner, voltage, site power, note and 50 Hz tick. Returns a new object, or r itself
+  function splitRFQ(r) {
+    const old = r && r.burner && Array.isArray(r.burner.power) && [r.burner, ...(r.burner.variants || [])].some(v => v && [VOLD, VOLD3].some(o => (v.power || []).includes(o))); if (!old) return r;
+    const o = JSON.parse(JSON.stringify(r)), five = !!(o.sel && Array.isArray(o.sel.hz50) && o.sel.hz50.includes('240')); splitVolt(o.burner);
+    const to = five && o.burner.power.includes(V220) ? V220 : V240, tx = t => typeof t === 'string' ? t.replace(/208[–-]240 VAC 1(?:Φ|P)( \(std\))?/g, (m, s) => to + (s && to === V240 ? s : '')).replace(/208[–-]240 VAC 3/g, '208 VAC 3') : t;
+    if (o.fields) for (const k of ['q-v', 'q-pwr']) if (k in o.fields) o.fields[k] = tx(o.fields[k]);
+    if (o.xfmr) o.xfmr = tx(o.xfmr); if (o.sel && Array.isArray(o.sel.hz50)) o.sel.hz50 = o.sel.hz50.filter(v => v !== '240'); return o;
+  }
   const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'motorHp', 'stepDown', 'gasTrain', 'gasTrains', 'gasTrainStd', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
   // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
   // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
@@ -142,11 +162,12 @@
     if ('phaseOutBy' in b && !(b.phaseOut === true && str(b.phaseOutBy) && b.phaseOutBy.length <= 120 && b.phaseOutBy.includes('|'))) e.push('phaseOutBy: the replacement burner (only with phaseOut)');
     if ('phaseOutBy' in b && str(b.phaseOutBy) && b.phaseOutBy.toLowerCase() === `${b.brand}|${b.name}`.toLowerCase()) e.push('phaseOutBy: pick a different burner as the replacement');
     if ('phaseOutNote' in b && !(b.phaseOut === true && str(b.phaseOutNote) && b.phaseOutNote.length <= 300)) e.push('phaseOutNote: up to 300 characters (only with phaseOut)');
-    // hz50: which of its 120 VAC / 208-240 VAC 1P supplies also come in 50 Hz (true = all of them, from older saves)
+    if (Array.isArray(b.power) && b.power.includes(V220) && !b.power.includes(V240)) e.push('power: 220 VAC 50 Hz goes with 240 VAC; tick that voltage first');
+    // hz50: whether its 120 VAC supply also comes in 50 Hz (true = yes, from older saves)
     if ('hz50' in b) {
       const pw = Array.isArray(b.power) ? b.power : [], ok = b.hz50 === true ? pw.some(x => HZ50.includes(x))
         : Array.isArray(b.hz50) && b.hz50.length > 0 && new Set(b.hz50).size === b.hz50.length && b.hz50.every(x => HZ50.includes(x) && pw.includes(x));
-      if (!ok) e.push('hz50: 50 Hz goes with the 120 VAC or 208-240 VAC 1P supply; tick that voltage first');
+      if (!ok) e.push('hz50: 50 Hz goes with the 120 VAC supply; tick that voltage first');
     }
     // approvals left out = not entered yet; an empty list = has none of them
     if ('approvals' in b && !(Array.isArray(b.approvals) && b.approvals.every(x => APPROVALS.includes(x)) && new Set(b.approvals).size === b.approvals.length))
@@ -185,7 +206,7 @@
   // A price configuration is MODEL-VOLTAGE (AFG-120S), and on gas burners MODEL-VOLTAGE-FIRING MODE (CG15-120S-MOD): the voltage code
   // covers voltage, phase and 50/60 Hz. Everything else is a cost adder. "*" stands for a voltage or firing mode left on Any; "?" for one the legend has no code for.
   const PN_MODELS = { oil: ['AFG', 'AF', 'SF', 'SM', 'ADC', 'SDC', 'CF375', 'CF500', 'CF800', 'CF1400', 'CF2300', 'CF2500', 'CF3500'], gas: ['CG4', 'RG4', 'CG10', 'CG1024', 'CG15', 'CG25', 'CG50'] };
-  const PN_VOLT = { '12 VDC': ['12DC', '12DC'], '24 VDC': ['24DC', '24DC'], '120 VAC': ['120S', '110E'], '208-240 VAC 1P': ['208S', '220E'], '208-240 VAC 3P': ['208T', '?'], '480 VAC 3P': ['460T', '380X'] }; // [60 Hz, 50 Hz]
+  const PN_VOLT = { '12 VDC': ['12DC', '12DC'], '24 VDC': ['24DC', '24DC'], '120 VAC': ['120S', '110E'], '240 VAC': ['208S', '208S'], '220 VAC 50 Hz': ['220E', '220E'], '208 VAC 3P': ['208T', '?'], '480 VAC 3P': ['460T', '380X'] }; // [60 Hz, 50 Hz]
   const PN_MODE = { 'on/off': 'ON', 'on/off-lfs': 'LFS', 'low-high-low': 'LHL', 'modulating': 'MOD' };
   const cfgModes = b => b && b.fuel === 'gas' && Array.isArray(b.modes) ? b.modes : []; // the firing modes a burner's configurations are made for: gas only (on oil burners it's a cost adder)
   // the legend's code for one of our burners; '' = not in the legend (its configurations keep a plain description)
@@ -198,7 +219,7 @@
   function partNo(b, pn, c) {
     const p = pnSet(b, pn); if (!p.model) return '';
     const pw = (b.power || []).filter(x => x !== 'no power'), v = c.power || (pw.length === 1 ? pw[0] : ''), can50 = b.hz50 === true ? HZ50.includes(v) : Array.isArray(b.hz50) && b.hz50.includes(v);
-    let volt = '*'; if (v) { const t = PN_VOLT[v]; volt = !t ? '?' : /DC$/.test(v) ? t[0] : c.hz === '50' ? t[1] : c.hz === '60' || !can50 ? (v === '208-240 VAC 1P' ? p.v1 : t[0]) : '*'; }
+    let volt = '*'; if (v) { const t = PN_VOLT[v]; volt = !t ? '?' : v === V240 ? p.v1 : /DC$/.test(v) || v === V220 ? t[0] : c.hz === '50' ? t[1] : c.hz === '60' || !can50 ? t[0] : '*'; }
     const ms = cfgModes(b), md = c.mode || (ms.length === 1 ? ms[0] : '');
     return p.model + '-' + volt + (ms.length ? '-' + (PN_MODE[md] || '*') : '');
   }
@@ -267,6 +288,14 @@
   const pickDefaults = (b, rp) => Object.fromEntries(stdBoxes(b, rp).map(x => [x.box, x.cur ? x.opts.find(o => o[0] === x.cur)[1] : x.base]).filter(x => x[1]));
   // cost -> trade price. margin = the share of the price that is profit: $100 at 35 % = 100 / 0.65 = $153.85. No margin set = no price
   const trade = (cost, margin) => typeof cost !== 'number' || typeof margin !== 'number' || !(margin >= 0 && margin < 100) ? null : Math.round(cost / (1 - margin / 100) * 100) / 100;
-  const S = { CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  // the voltage a control or a pump's solenoid works at (Pricing -> Cost Adders); '' = not set. Does it suit the RFQ's voltage?
+  // xf = there's a step-down transformer, so the burner's parts get 120 VAC
+  const PART_VOLTS = ['12 VDC', '24 VDC', '24 VAC', '120 VAC', '240 VAC', '120/240 VAC'], NOVOLT = 'N/A';
+  function partVoltOK(volt, v, xf) {
+    v = String(v || ''); if (!volt || volt === NOVOLT || !/^\d.* V(AC|DC)/.test(v)) return true;
+    const dc = /^\d+ VDC/.exec(v); if (dc) return volt === dc[0]; if (/VDC/.test(volt)) return false; if (volt === '24 VAC') return true;
+    if (xf || /^120/.test(v)) return /120/.test(volt); return /3(P|Φ)/.test(v) || /240/.test(volt); // three phase: parts run off one phase or a transformer, so either
+  }
+  const S = { PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

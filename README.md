@@ -234,7 +234,7 @@ TRUE / FALSE), Fuel, Std supply, Parts and Service are dropdowns, numbers are nu
 variants* under Approvals in Admin → Burners and, for each UL class it comes in, tick that class and its voltages (picked
 from the burner's Power available). The burner's UL Listed / UL Recognized boxes then follow the variants (so it can be
 both). The matrix still shows one burner; with a UL box ticked, a voltage only counts if that UL class's variant comes on
-it (e.g. UL Listed + 208-240 VAC shows the burner only if its UL Listed variant is 208-240 VAC). Stored as `variants`:
+it (e.g. UL Listed + 240 VAC shows the burner only if its UL Listed variant is 240 VAC). Stored as `variants`:
 `[{"ul": "UL Listed", "power": ["120 VAC"]}, ...]`.
 
 **RFQ form per burner.** In Admin → Burners, each burner has an *RFQ form* section. Untick a built-in box to leave it off that
@@ -287,7 +287,7 @@ Parts, categories, rules and defaults are the same in today's and the next price
 per configuration, per part (standard cost) and per burner's own cost; a new part row with no ID adds it, and a new category name creates it.
 
 A *rule* (Cost Adder Rules → Put On): conditions on the RFQ such as *Altitude > 2000*, *Control is With control*,
-*Notes contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 208-240 VAC 1P, 208-240 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
+*Notes contains “CSD-1”* or *Quantity ≥ 5*, combined with all / any. A dropdown condition can hold several values: *Power is 240 VAC, 208 VAC 3P or 480 VAC 3P*, or *is not* any of them. When the rule holds, the adder is ticked on the
 quote automatically (marked AUTO) and updates as the RFQ changes; it can still be ticked or unticked by hand.
 Rules can also check the burner's own RFQ boxes (listed under *This burner's RFQ boxes*): a dropdown's choice, a number, text,
 or for an option table which part was picked (*is* / *is not*) or whether it *includes* a feature.
@@ -329,11 +329,21 @@ first, then *Not in a range*; the rating shows as a tag before the burner's name
 table with the range's name (with a required rate entered, only ranges that contain it). A burner can be in several
 ranges. Stored in `ranges.json` in the data folder; renaming a burner keeps it in its ranges.
 
-**50 Hz and approvals.** In Admin → Burners, tick *also 50 Hz* under 120 VAC and/or 208-240 VAC 1P, and the burner's approvals
+**240 VAC and 220 VAC 50 Hz.** Single-phase 208-240 VAC used to be one voltage with a 50 Hz box; it is now two voltages, and 208-240 VAC 3P is called 208 VAC 3P. On the first
+start after the update every burner that had it gets 240 VAC, and the ones marked *also 50 Hz* on it get 220 VAC 50 Hz as well. Configurations,
+cost adder rules, the next price list and unsent RFQs are brought over the same way; a configuration that covered both becomes one of each at the same
+cost. RFQs that were already emailed keep the voltage they were sent with. Older price sheets and undone changes are converted as they come in.
+
+**Control and pump voltages.** In Pricing → Cost Adders, each control and pump has a *Voltage* (12 / 24 VDC, 24 / 120 / 240 VAC, 120/240 VAC; pumps also
+*N/A*, for ones without an electrical solenoid). An RFQ only offers the ones that work at the voltage picked: changing the voltage clears one that doesn't fit,
+with a small triangle saying why, and it comes back if the voltage does. *Not set* and *N/A* fit everything, 240 VAC parts also fit 220 VAC 50 Hz,
+three-phase burners take 120 or 240 VAC parts, and with a step-down transformer the parts have to be 120 VAC.
+
+**50 Hz and approvals.** In Admin → Burners, tick *also 50 Hz* under 120 VAC, and the burner's approvals
 (*UL Listed*, *UL Recognized*, *CSA*, *Mass Code Approved*, or *None of these*; ticking UL Listed unticks UL Recognized and the
-other way round, here and in the matrix filter). 50 Hz is set per supply: each *also 50 Hz* box sits
-under its voltage and works only while that voltage is ticked. On the matrix, *120 V 50 Hz* and *240 V 50 Hz* appear under
-the voltages once 120 VAC or 208-240 VAC 1P is ticked; ticking one means that supply on site is 50 Hz, so a burner only
+other way round, here and in the matrix filter). The *also 50 Hz* box sits
+under 120 VAC and works only while that voltage is ticked. For 240 VAC it is *also 220 VAC 50 Hz*. On the matrix, *120 V 50 Hz* and *220 V 50 Hz* appear under
+the voltages once 120 VAC or 240 VAC is ticked; ticking it means that supply on site is 50 Hz, so a burner only
 counts on it if it's 50 Hz there too (unpowered burners always show). *Approvals* has UL Listed, UL Recognized, CSA and
 Mass Code Approved, none ticked to start; a burner must have every ticked approval. A burner whose approvals haven't been entered is hidden
 whenever an approval is ticked (Data check warns about them). *Show in the matrix* from a spec or cross-reference clears the approval boxes.
@@ -352,7 +362,7 @@ back or continue. Admin → Settings has a master switch to turn these popups of
 
 **Admin tabs.** *Burners* has four pages: *Burners*, *Firing Ranges*, *Cross-Reference* and *Gas Trains*. *Settings* has *Settings*, *History*, *Data Check* and *Users* (editors see only History and Data Check).
 
-**Part numbers.** Configuration names build themselves as MODEL-VOLTAGE from the Part Number Legend (AFG-120S, CG25-208T). `*` = any voltage (filled in from the RFQ), `?` = no code in the legend. The model code, and whether 208–240 VAC 1Φ is coded 208S or 240S, can be changed per burner above its price table; burners without a code are named by their voltage. A name typed by hand is kept. The codes are in `html/schema.js` (`PN_MODELS`, `PN_VOLT`).
+**Part numbers.** Configuration names build themselves as MODEL-VOLTAGE from the Part Number Legend (AFG-120S, CG25-208T). `*` = any voltage (filled in from the RFQ), `?` = no code in the legend. The model code, and whether 240 VAC is coded 208S or 240S (220 VAC 50 Hz is always 220E), can be changed per burner above its price table; burners without a code are named by their voltage. A name typed by hand is kept. The codes are in `html/schema.js` (`PN_MODELS`, `PN_VOLT`).
 
 **Suggested cross-references.** Admin → Burners → Cross-Reference lists Carlin, Riello and Power Flame burners that aren't in the list yet, each with our closest match by fuel, firing rate and firing mode, what differs, and a link to the published rating. Approve adds it (with their rate and mode as the note), Edit first opens it in the form, Dismiss hides it (filter: Dismissed, to bring one back). Matches are worked out live from the burner list, skipping discontinued and DC burners. The ratings are in `lib/competitors.js`; premix, combination gas/oil and DC models are left out on purpose. Air tube, head, mounting and chamber size are not checked.
 
@@ -419,7 +429,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `name`, `brand` | Model and brand. New brands appear in the brand filter automatically. |
 | `fuel` | `"oil"` or `"gas"` |
 | `min`, `max` | Firing range: **GPH** for oil, **MBH** for gas |
-| `power` | Any of `"12 VDC"`, `"24 VDC"`, `"120 VAC"`, `"208-240 VAC 1P"`, `"208-240 VAC 3P"`, `"480 VAC 3P"`, `"no power"` |
+| `power` | Any of `"12 VDC"`, `"24 VDC"`, `"120 VAC"`, `"240 VAC"`, `"220 VAC 50 Hz"`, `"208 VAC 3P"`, `"480 VAC 3P"`, `"no power"` |
 | `powerStd` | Optional. Which `power` value is standard; shown as a **Std** tag |
 | `modes` | Any of `"on/off"`, `"on/off-lfs"` (On/Off with low fire start), `"low-high-low"`, `"modulating"` |
 | `dims` | `[height, width, length]` in inches (stored in that order; shown everywhere as L × W × H), or `"spec sheet"`, or `"not published"` |
@@ -433,7 +443,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `airTubes` | Optional. Air tube lengths you can order, in inches (decimals OK), e.g. `["6", "7.5", "9"]`. Picked in admin from a dropdown of every length used on any burner, or added there. The RFQ's Air Tube Length becomes a dropdown of these plus “Other (see notes)” |
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |
-| `hz50` | Optional. Which of its supplies also come in 50 Hz: any of `"120 VAC"`, `"208-240 VAC 1P"` (each must be in `power`). Older saves with `true` are converted at start-up |
+| `hz50` | Optional. `["120 VAC"]` when its 120 VAC supply also comes in 50 Hz (it must be in `power`). Older saves with `true` are converted at start-up |
 | `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"CSA"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |
 | `biofuel` | Optional. Fuel ratings, comma-separated, picked in admin from `#2`, `B20`, `B100`, `R100` (e.g. `"B20, B100, R100"`; every oil burner has B20) |
 

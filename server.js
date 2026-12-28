@@ -260,7 +260,7 @@ const gasOnly = b => { if (!b || typeof b !== 'object') return b; if (b.fuel !==
   if (b.gasTrainStd && !(Array.isArray(b.gasTrains) && b.gasTrains.includes(b.gasTrainStd))) delete b.gasTrainStd; return b; };
 const saveBurners = (list, who, action) => {
   for (const b of list) if (b && typeof b === 'object') { delete b.parts; delete b.service; } // dropped fields: older files, undos and imports may still carry them
-  for (const b of list) { gasOnly(b); Schema.dropLists(b); }
+  for (const b of list) { gasOnly(b); Schema.dropLists(b); Schema.splitVolt(b); }
   const errs = Schema.checkAll(list);
   if (errs.length) return errs;
   const stamp = new Date().toISOString();
@@ -673,7 +673,7 @@ function dataCheck() {
   { const keys = new Set(list.map(b => `${b.brand}|${b.name}`.toLowerCase()));
     add('Burners', 'error', 'Discontinuation Notice: the recommended replacement is no longer in the matrix', list.filter(b => b.phaseOut && b.phaseOutBy && !keys.has(b.phaseOutBy.toLowerCase())).map(b => `${nm(b)} → ${b.phaseOutBy}`), 'Open the burner and pick another replacement (Power section).');
     add('Burners', 'info', 'Discontinuation Notice with no replacement picked', list.filter(b => b.phaseOut && !b.phaseOutBy).map(nm), 'Reps see the warning without a burner to switch to. Pick one in the burner’s Power section if there is one.'); }
-  add('Burners', 'error', 'Step-down transformer warning on, but no power option above 120 V', list.filter(b => b.stepDown && !(b.power || []).some(p => /208|240|480/.test(p))).map(nm), 'Turn the warning off for these burners, or add the higher voltage they take.');
+  add('Burners', 'error', 'Step-down transformer warning on, but no power option above 120 V', list.filter(b => b.stepDown && !(b.power || []).some(p => /208|220|240|480/.test(p))).map(nm), 'Turn the warning off for these burners, or add the higher voltage they take.');
   add('Burners', 'warn', 'Standard power isn’t one of its power options', list.filter(b => b.powerStd && !(b.power || []).includes(b.powerStd)).map(b => `${nm(b)} (${b.powerStd})`), 'Pick the standard from its power options in the Burners tab.');
   add('Burners', 'info', 'Oil burner with no fuel rating (B20 etc.)', list.filter(b => b.fuel === 'oil' && !b.biofuel).map(nm), 'Add its biofuel / renewable rating, so the “Biofuel rated” filter can find it.');
   add('Burners', 'warn', 'Approvals not entered (UL Listed, UL Recognized, CSA, Mass Code)', list.filter(b => !Array.isArray(b.approvals)).map(nm), 'Tick its approvals in the Burners tab, or “None of these”. Until then it’s hidden whenever a rep ticks an approval.');
@@ -925,7 +925,7 @@ async function api(req, res, url) {
       .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5).map(r => ({ ...limitedRfq(r), mine: r.by === me.name })));
   }
   if (p === '/api/rfqs' && m === 'POST') { // create
-    const b = await readBody(req, 512 * 1024);
+    const b = Schema.splitRFQ(await readBody(req, 512 * 1024) || {}); // (copies of older RFQs, or a page left open)
     const burner = b.burner && typeof b.burner === 'object' ? b.burner : null;
     if (!burner || Schema.check(burner).length) return send(res, 422, { error: 'Missing or invalid burner' });
     const no = String(b.no || '').slice(0, 40);
@@ -939,7 +939,7 @@ async function api(req, res, url) {
     if (xf) r.xfmr = xf;
     // what was ticked on the matrix that the RFQ form doesn't ask again (used to match a price): UL class and 50 Hz supplies
     const sl = b.sel && typeof b.sel === 'object' ? b.sel : {};
-    r.sel = { ul: Schema.UL_CLASSES.includes(sl.ul) ? sl.ul : '', hz50: Array.isArray(sl.hz50) ? sl.hz50.filter(v => ['120', '240'].includes(v)).slice(0, 2) : [] };
+    r.sel = { ul: Schema.UL_CLASSES.includes(sl.ul) ? sl.ul : '', hz50: Array.isArray(sl.hz50) ? sl.hz50.filter(v => v === '120').slice(0, 1) : [] };
     if (sl.std && typeof sl.std === 'object') { const st = Object.entries(sl.std).filter(([q, v]) => /^q-[a-z0-9-]{1,20}$/.test(q) && typeof v === 'string' && v).slice(0, 40).map(([q, v]) => [q, v.slice(0, 200)]); if (st.length) r.sel.std = Object.fromEntries(st); } // which choices were this burner's standard then
     writeJSON(rfqFile(r.id), r);
     return send(res, 200, r);
@@ -1850,7 +1850,7 @@ function migrate() {
     if (n) console.log(`Added B20 to ${n} oil burner(s)`);
     const s2 = getSettings(); s2.migrations = [...done, 'oil-b20']; writeJSON(F.settings, s2);
   }
-  // Power notes and Air tube / insertion were taken out of the burner editor; 50 Hz went from yes/no to per supply (120 V, 240 V 1P)
+  // Power notes and Air tube / insertion were taken out of the burner editor; 50 Hz went from yes/no to per supply (120 V)
   const d2 = Array.isArray(getSettings().migrations) ? getSettings().migrations : [];
   if (!d2.includes('drop-powertext-airtube')) {
     const list = getBurners(); let n = 0;
@@ -1881,6 +1881,13 @@ function migrate() {
     const s5 = getSettings(); s5.migrations = [...d4, 'drop-propane']; writeJSON(F.settings, s5);
   }
 }
+// 208-240 VAC 1P became two voltages, 240 VAC and 220 VAC 50 Hz: burners, then RFQs that haven't been emailed (ones that have stay as sent)
+function migrateVolts() {
+  const list = JSON.parse(JSON.stringify(getBurners())); let n = 0; for (const b of list) if (Schema.splitVolt(b)) n++;
+  if (n) { const t = '208-240 VAC 1P is now 240 VAC and 220 VAC 50 Hz, and 208-240 VAC 3P is 208 VAC 3P (burners)', e = saveBurners(list, 'system', t); if (e) throw new Error(e.slice(0, 3).join('; ')); logAct('system', t, LAST_HIST); }
+  for (const r of allRfqs()) if (isDraft(r)) { const o = Schema.splitRFQ(r); if (o !== r) writeJSON(rfqFile(r.id), o); }
+}
+try { migrateVolts(); } catch (e) { console.error('Splitting 208-240 VAC 1P failed:', e.message); }
 try { migrate(); } catch (e) { console.error('Data update failed:', e.message); }
 // parts availability and ease of service were dropped: clear them from saved burners once (undoable from History)
 { const l = getBurners(); if (l.some(b => 'parts' in b || 'service' in b)) { for (const b of l) { delete b.parts; delete b.service; }
@@ -1905,6 +1912,7 @@ try { migrateTiers(); } catch (e) { console.error('Adding the price tiers failed
 try { migrateCatalog(); } catch (e) { console.error('Bringing the prices over failed:', e); }
 // control, pump and valve lists typed into a burner's own RFQ form: those choices come from Cost Adders now. A burner's standard moves to the
 // same choice there ("7565" -> "7565 (GeniSys 2.0 Oil Control)"); what was typed is noted in the activity log
+function migrateVoltPrices() { if (!JSON.stringify(readJSON(F.pricing, null) || '').match(/208-240 VAC [13]P/)) return; savePF(readPF(), 'system', '208-240 VAC 1P is now 240 VAC and 220 VAC 50 Hz, and 208-240 VAC 3P is 208 VAC 3P'); }
 function migrateLists() {
   const old = getBurners(), list = JSON.parse(JSON.stringify(old)), rp = rfqPicks(), log = [], std = [], all = b => Schema.stdBoxes(b, rp);
   for (const [i, b] of list.entries()) { const had = Schema.CAT_BOXES.map(id => [id, (((b.rfqForm || {}).boxes || {})[id] || {}).options]).filter(x => Array.isArray(x[1])); if (!Schema.dropLists(b)) continue;
@@ -1914,6 +1922,7 @@ function migrateLists() {
   if (std.length) { const pf = readPF(); for (const [k, c, v] of std) { if (v) (pf.defs[k] = pf.defs[k] || {})[c] = v; else if (pf.defs[k]) delete pf.defs[k][c]; } savePF(pf, 'system', 'Standard options follow the choices in Cost Adders'); }
   for (const t of log) logAct('system', t);
 }
+try { migrateVoltPrices(); } catch (e) { console.error('Splitting 208-240 VAC 1P in the prices failed:', e.message); }
 try { migrateLists(); } catch (e) { console.error('Moving the burners’ own choices to Cost Adders failed:', e); }
 
 server.listen(PORT, () => {
