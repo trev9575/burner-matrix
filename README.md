@@ -181,6 +181,17 @@ Appliance lookups that find nothing are listed in Settings → Appliance specs (
 **Dark mode.** *Dark mode* in the account menu (and at the top of Admin) switches the screen to a dark theme on that device;
 until it's used, the device's own light/dark setting decides. Printouts and PDFs are always light.
 
+**Lab Request tab.** Beckett's Oil Burner Application Request Form (REV6), filled in online: same sections, wording and layout, defined once in
+`html/labform.js` for the page, the server's checks and the PDF. Anyone can start one; picking a known customer fills in its contact details, files can be attached
+(PDF, pictures, Office files, drawings, .zip, up to 15 MB each, 20 per request), and leaving the form saves it as a draft. *Submit to lab* needs the customer, contact, phone or
+email, appliance type and model, firing rate and fuel; the rest can stay blank. The lab gets a phone notification and an email with the form and attachments (to every
+Lab Personnel user, or the address in Admin → Settings → *Send lab requests to*). The lab sets the status (Submitted, In progress, Needs info, Completed, Cancelled) and the project
+number, and both sides can send messages. Once the lab starts, the form is locked, except while it's on Needs info. Reps see their own requests; quoters, editors and admins see
+everyone's. Requests are in `lab/` in the data folder (included in backups).
+
+**Lab Personnel** is an account type that sees the burner matrix, Customers (contact details and that customer's lab requests only) and Lab Request: no RFQs, jobs, quotes or prices. The server
+enforces it.
+
 **Quotes from the office.** Under every saved RFQ there's a **Quote** panel. Quoters and admins click *Add quote*
 and enter the quote number, price and the quote PDF (up to 10 MB), plus an optional note; the RFQ moves to **Quoted**
 with that value, and (if email is set up) the rep gets an email with the PDF attached. The rep sees the price, note and
@@ -278,6 +289,15 @@ the Pricing pages themselves (costs, margins, tiers) stay with admins.
 - *Cost Adder Rules*: per burner, the parts on it and when each goes on a quote. A cost, part number or note typed here is for that burner
   only (blank = the standard one, shown in gray). A rule can be for that burner or every burner with the part. A burner can also have its
   own default, leave a part off, or have one put on.
+- *Margins & Tiers → Quantity breaks*: a % off when an RFQ's Quantity reaches 10, 25, 100… (your own quantities), for all burners or different for one. It comes
+  off after the tier. A blank box uses the quantity before it; a burner's blank box uses the all-burners %; 0 = none. With a quantity above 1, the quote's price is
+  the price each: the quote and its PDF show price each, quantity and total, and the RFQ's value is the total.
+- *Customer Pricing*: a customer's own fixed price (one burner, or one configuration) or % off (one burner or every burner), with an end date and a note. It is used on
+  that customer's RFQs instead of its tier and any quantity break; with a fixed price, cost adders still go on at the customer's tier. *Margin left* is the
+  lowest margin it leaves (red = below cost). Data Check lists the ones below cost, ending within 30 days and ended. Stored in `customer-prices.json`.
+- *Price Tester*: pick a burner, options, quantity and customer to see cost, margin, discounts, price and profit, and the same setup at every tier and quantity. Nothing is saved.
+- *Price Sheets*: final prices only, for the trade price, a tier or a customer with special pricing, as PDF or Excel; with quantity prices and options if ticked. Burners
+  with no cost or margin are left out.
 - *Margins & Tiers*: every burner's margin in one table (paste a column from Excel, or set one % on all the burners shown) beside its trade
   and tier prices, and the tiers themselves (OEM1, OEM2, OEM3 and DISTY to start with; rename, add or delete any).
 

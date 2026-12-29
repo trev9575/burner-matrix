@@ -115,6 +115,7 @@ th .infob{border-color:#cfcfc9;background:transparent;color:#fff;width:16px;heig
 .qlines{width:100%;border-collapse:collapse;margin:8px 0 2px;font-size:13px}.qlines td{padding:3px 0;border-bottom:1px solid var(--rule,#e6e9ec)}.qlines td+td{text-align:right;white-space:nowrap;padding-left:12px}.qlines tr.ad td:first-child{padding-left:12px;color:var(--mute)}.qlines tr.ds td{color:var(--mute)}
 .qrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:420px){.qrow2{grid-template-columns:1fr}}
 .plvl{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:8px}.plvl label{display:grid;gap:3px;font-size:12px;font-weight:600;flex:1;min-width:0}.plvl select{min-height:36px;font:inherit;font-weight:400;font-size:14px}.plvl b{white-space:nowrap;padding-bottom:8px}
+.pcut{align-items:baseline;margin-top:4px;font-size:13px}.pcut b{padding:0}.qv small{font-size:13px;font-weight:500;color:var(--mute)}
 .ptot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule,#ddd);padding-top:8px;margin-top:6px;font-weight:700}.ptot b{font-size:20px}
 .qpl{border:1px solid #b9cde8;background:#f2f7fd;border-radius:5px;padding:8px 10px;font-size:12.5px;display:grid;gap:6px}.qpl b{font-weight:700}.qpl .qplr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qpl .qplp{font-weight:800;font-size:14px;white-space:nowrap}.qpl .u{color:var(--mute)}.qpla{display:grid;gap:4px;border-top:1px solid #b9cde8;padding-top:6px}.qpla label{font-weight:500;cursor:pointer}.qpla input{margin:0 4px 0 0;vertical-align:-2px}.qauto{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;color:#1f5fbf;border:1px solid #9bb8e0;border-radius:3px;padding:0 4px;margin-left:2px;cursor:help}.qf{display:grid;gap:5px;font-size:13px;font-weight:700}.qf small{font-weight:500;color:var(--mute)}
 .qform input[type=text],.qform textarea{font:500 14px IBM Plex Sans,-apple-system,Segoe UI,Helvetica,Arial,sans-serif;padding:9px 11px;border:1px solid #b9b9b2;border-radius:4px;width:100%;box-sizing:border-box;background:#fff;color:var(--ink)}
@@ -476,6 +477,10 @@ tr.fu td{background:#fffaf2 !important}
 }
 @media(max-width:700px){.sh-top{flex-wrap:wrap;gap:10px 14px}.sh-top .meta{margin-left:0;text-align:left;flex-basis:100%}.sh-top .lg{gap:8px}.sh-top img{height:26px}.sh-top h1{font-size:18px}}
 @media(max-width:700px){.kv{grid-template-columns:minmax(0,1fr)}.kv>div{grid-template-columns:120px minmax(0,1fr)}.sh-burner{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px}}
+#labe{padding:14px max(3vw,16px) 40px}.labbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:1180px;margin:0 auto 12px;position:sticky;top:0;z-index:5;background:var(--bg,#eef0f2);padding:8px 0}.labgrid{display:flex;gap:18px;justify-content:center;align-items:flex-start}#labform{flex:1 1 860px;max-width:860px;min-width:0}#labside{flex:0 0 290px;display:grid;gap:14px;position:sticky;top:62px}#labside[hidden]{display:none}#labside h3{margin:0 0 8px;font-size:16px}#labside .rxp{display:grid;gap:10px;justify-items:start}#labside select,#labside textarea{width:100%;font:inherit}.llog{list-style:none;margin:0;padding:0;font-size:13px;display:grid;gap:4px}.lnotes{display:grid;gap:8px;width:100%;max-height:360px;overflow:auto}
+.labmsg{max-width:1180px;margin:0 auto 12px;background:#fbe3e6;color:#8f0c20;border-radius:4px;padding:10px 14px;font-weight:500}#labform .need:not([type=checkbox]){background:#fde7ea;outline:1px solid #c8102e}#labform .need[type=checkbox]{outline:2px solid #c8102e}.lfs{display:grid;gap:4px;justify-items:start;margin-top:8px;font-size:13px}.lfs a{color:#1f5fbf;overflow-wrap:anywhere}.lfs button[data-fdel]{border:0;background:none;color:#666;cursor:pointer;padding:0 4px;min-height:0}
+.lst{display:inline-block;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;background:#e4e6e9;color:#444b53}.lst-submitted{background:#e6eef8;color:#1d4f86}.lst-info{background:#fdf0d5;color:#8a5a00}.lst-progress{background:#e8e4f6;color:#4b3a92}.lst-done{background:#dff0e3;color:#1c6b36}.labt tbody tr[data-id]{cursor:pointer}#labv{padding:20px max(3vw,16px) 40px}#labv .panel{background:#fff;max-width:1200px;margin:0 auto;padding:20px;border-radius:4px}#labv .lbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}#labv .lbar select,#labv .lbar input{width:auto;min-height:0;font:inherit;padding:7px 10px;border:1px solid #b9b9b2;border-radius:3px;background:#fff}
+.role-lab .rfqb:not(.shb){display:none!important}#custv.labcu th:nth-child(n+3),#custv.labcu td:nth-child(n+3){display:none}@media(max-width:1000px){.labgrid{display:grid;grid-template-columns:minmax(0,1fr)}#labside{position:static;order:-1}.labbar{position:static}}
 @media print{@page{size:letter;margin:.4in}body{background:#fff}#matrixv,#listv,#wonv,#custv,#histv,.noprint,.toast,#pic,.util,.brand{display:none !important}.sheet ::placeholder{color:transparent}.sheet{font-size:10.5px !important;line-height:1.3}.sheet h3{margin:9px 0 3px;padding:3px 7px;font-size:11px}.kv>div{min-height:0;padding:2px 0;grid-template-columns:108px minmax(0,1fr)}.kv label,.kv .k{font-size:10px}.kv input,.kv select{font-size:11px;padding:1px 2px}.sh-burner{grid-template-columns:minmax(0,1fr) 115px}.sh-burner img{width:115px;height:115px}.sheet textarea{min-height:38px;font-size:11px;resize:none}.sh-top{padding-bottom:6px}.sh-top img{height:28px}.sh-top h1{font-size:17px}.sh-foot{margin-top:8px}#rfqv:not([hidden]){display:block !important;padding:0}.sheet{box-shadow:none;max-width:none;padding:0;font-size:11.5px}.kv input,.kv select,.sheet textarea{background:transparent;border-bottom:1px solid #ccc;-webkit-appearance:none;appearance:none}.sheet textarea{border:1px solid #ccc}.sheet h3,.sh-top .lg,.sh-fit{-webkit-print-color-adjust:exact;print-color-adjust:exact}.kv>div{break-inside:avoid}}
 @media(max-width:1000px){.rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.rail{grid-template-columns:minmax(0,1fr)}.rail .f-power,.rail .f-fr{grid-column:auto}.rail .f-fr{flex-wrap:wrap}.rail .f-fr>.f-rate{max-width:none;flex-basis:100%}}
@@ -673,7 +678,7 @@ h1,h2,h3,h4,h5,legend,th,.ott th,.kv .k,.kv label,.psub,.rail label,dialog label
 </head>
 <body>
 <nav class="util" aria-label="Main">
-  <div class="nav" id="acct" hidden><button type="button" id="navm" aria-current="page"><span class="lg">Burner </span>Matrix</button><button type="button" id="rfqsb">My RFQs</button><button type="button" id="wonb">Jobs</button><button type="button" id="custb">Customers</button><button type="button" id="navadm" hidden>Admin</button></div>
+  <div class="nav" id="acct" hidden><button type="button" id="navm" aria-current="page"><span class="lg">Burner </span>Matrix</button><button type="button" id="rfqsb">My RFQs</button><button type="button" id="wonb">Jobs</button><button type="button" id="labb">Lab Request</button><button type="button" id="custb">Customers</button><button type="button" id="navadm" hidden>Admin</button></div>
   <span class="sp"></span>
   <div class="ext"><a href="https://www.beckettcorp.com" target="_blank" rel="noopener">beckettcorp.com</a><a href="https://waynecombustion.com/products" target="_blank" rel="noopener">waynecombustion.com</a></div>
   <details class="um" id="um" hidden><summary aria-label="Account menu"><span class="av" id="av"></span><span class="nm" id="whoami"></span><span class="car" aria-hidden="true"></span></summary>
@@ -847,6 +852,22 @@ h1,h2,h3,h4,h5,legend,th,.ott th,.kv .k,.kv label,.psub,.rail label,dialog label
   </div>
   <div class="sheet rpt" id="rpt"></div>
 </section>
+<section id="labv" hidden class="wv">
+  <div class="panel">
+    <div class="lbar"><h2 style="margin:0">Lab Requests</h2><span class="sm" id="labcnt" style="margin-left:6px"></span><span style="flex:1"></span>
+      <select id="labst" aria-label="Status"><option value="">Every status</option><option value="open">Open</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="info">Needs info</option><option value="progress">In progress</option><option value="done">Completed</option><option value="cancelled">Cancelled</option></select>
+      <input id="labq" type="search" placeholder="Search customer, model, burner, project…" aria-label="Search lab requests" style="min-width:240px">
+      <button type="button" class="btn pri" id="labnew">+ New lab request</button></div>
+    <div style="overflow-x:auto"><table class="ctable labt"><thead><tr><th>Request</th><th>Customer</th><th>Appliance model</th><th>Requested burner</th><th>Requested by</th><th>Submitted</th><th>Needed by</th><th>Project no.</th><th>Status</th></tr></thead><tbody id="labbody"></tbody></table></div>
+  </div>
+</section>
+<section id="labe" hidden>
+  <div class="labbar"><button type="button" class="btn" id="labback">← All lab requests</button><b id="labno"></b><span id="labpill"></span><span class="sm" id="labsaved"></span><span style="flex:1"></span>
+    <button type="button" class="btn" id="labdel" hidden>Delete</button><button type="button" class="btn" id="labpdf">Download PDF</button><button type="button" class="btn" id="labsave">Save</button><button type="button" class="btn pri" id="labsend">Submit to lab</button></div>
+  <div class="labmsg" id="laberr" hidden role="alert"></div>
+  <div class="labgrid"><div id="labform"></div><aside id="labside"></aside></div>
+  <datalist id="labcos"></datalist><datalist id="labbs"></datalist><input type="file" id="labfile" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx,.dwg,.dxf,.step,.stp,.zip">
+</section>
 <section id="custv" hidden class="wv">
   <div class="panel">
     <div class="lbar"><h2 style="margin:0">Customers</h2><span class="sm" id="ccount" style="margin-left:6px"></span><span style="flex:1"></span>
@@ -988,6 +1009,7 @@ h1,h2,h3,h4,h5,legend,th,.ott th,.kv .k,.kv label,.psub,.rail label,dialog label
   <div class="row"><button type="button" class="btn" id="pf-x">Cancel</button><button class="btn pri" type="submit">Save</button></div>
 </form></dialog>
 <script src="schema.js"></script>
+<script src="labform.js"></script>
 <script>
 {
 const REPO='https://github.com/trev9575/burner-matrix';
@@ -1889,7 +1911,7 @@ function quoteBadge(){const b=$('rfqsb'),n=LIST.filter(r=>r.newQuote).length;let
   q.textContent=n;q.title=`${n} RFQ${n>1?'s have':' has'} a new quote`;q.setAttribute('aria-label',q.title)}
 const waiting=r=>!!r.sent&&!r.status&&!r.quote&&!r.archived; // emailed to the office, no quote yet (archived ones are set aside)
 let NQSEEN=null; // new-quote ids already announced this session
-async function refreshFollow(){if(!ME)return;try{LIST=await J('GET','api/rfqs');followBadge();
+async function refreshFollow(){if(!ME)return;labBadge();if(ME.role==='lab')return;try{LIST=await J('GET','api/rfqs');followBadge();
   const nq=LIST.filter(r=>r.newQuote);if(NQSEEN){const fresh=nq.filter(r=>!NQSEEN.has(r.id));
     if(fresh.length)toast(fresh.length>1?`${fresh.length} of your RFQs were just quoted`:`RFQ ${fresh[0].no}${fresh[0].company?' ('+fresh[0].company+')':''} was quoted${fresh[0].quote&&fresh[0].quote.value!=null?': '+money(fresh[0].quote.value):''}`)}
   NQSEEN=new Set(nq.map(r=>r.id))}catch(e){}}
@@ -1993,9 +2015,9 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
     up:'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
   const pill=q?'<span class="qpill ok">Quoted</span>':!RFQ.id?'<span class="qpill">Not saved</span>':sent?`<span class="qpill wait">Waiting · ${daysSince(sent.at)?daysSince(sent.at)+' day'+(daysSince(sent.at)===1?'':'s'):'today'}</span>`:'<span class="qpill">Not emailed</span>';
   let h=`<div class="qhead"><h3>Quote</h3>${pill}</div>`;
-  if(q&&!QEDIT){h+=`<div class="qcard"><div class="qtop">${q.value!=null?`<div class="qv">${money(q.value)}</div>`:'<div class="qv qv0">No price given</div>'}${q.no?`<div class="qn">Quote #${esc(q.no)}</div>`:''}</div>
+  if(q&&!QEDIT){h+=`<div class="qcard"><div class="qtop">${q.value!=null?`<div class="qv">${money(q.value)}${q.qty>1?` <small>each × ${q.qty.toLocaleString()} = ${money(r2(q.value*q.qty))}</small>`:''}</div>`:'<div class="qv qv0">No price given</div>'}${q.no?`<div class="qn">Quote #${esc(q.no)}</div>`:''}</div>
     <div class="qby">Quoted by <b>${esc(q.byFull||q.by)}</b> · ${fmtD(q.at)}${q.validUntil?` · ${qLeft(q)<0?`<span class="qexpt">expired ${fmtDay(q.validUntil)}</span>`:`good until ${fmtDay(q.validUntil)}`}`:''}</div>
-    ${q.lines?`<table class="qlines">${q.lines.items.map(x=>`<tr${x.kind==='adder'?' class="ad"':''}><td>${esc(x.name)}</td><td>${x.price<0?'−'+money(-x.price):money(x.price)}</td></tr>`).join('')}${q.lines.pct?`<tr class="ds"><td>${esc(q.lines.level)} (${q.lines.pct}% off)</td><td>−${money(q.lines.discount)}</td></tr>`:''}</table>`:''}
+    ${q.lines?`<table class="qlines">${q.lines.items.map(x=>`<tr${x.kind==='adder'?' class="ad"':''}><td>${esc(x.name)}</td><td>${x.price<0?'−'+money(-x.price):money(x.price)}</td></tr>`).join('')}${BurnerSchema.quoteCuts(q.lines).map(([t,v])=>`<tr class="ds"><td>${esc(t)}</td><td>${v<0?'+':'−'}${money(Math.abs(v))}</td></tr>`).join('')}</table>`:''}
     ${q.note?`<div class="qnote">${esc(q.note)}</div>`:''}
     ${q.file?`<a class="qfile" href="api/rfqs/${esc(RFQ.id)}/quote" download>${ICO.doc}<span class="qfn">${esc(q.fname||'Quote.pdf')}</span><span class="qdl">${ICO.dl} Download</span></a>`:''}
     ${cq&&qLeft(q)!==null&&qLeft(q)<0&&RFQ.status!=='won'&&RFQ.status!=='lost'?'<button type="button" class="btn qbig" id="qreq">Re-quote at today’s prices</button>':''}
@@ -2011,7 +2033,7 @@ function rxRender(){const box=$('rfqx');if(!RFQ||PDFMODE||!ME||RFQ.offline){box.
   if(cq&&QEDIT&&TPL===null){TPL=[];J('GET','api/quote-templates').then(l=>{TPL=Array.isArray(l)?l:[];if(QEDIT&&$('qform')&&!$('qtpl')&&TPL.length)rxRender()}).catch(()=>{})}
   if(cq&&QEDIT){const repName=esc(RFQ.byFull||RFQ.by||'the rep'),bk=RFQ.raw?(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase():'',tl=[...(TPL||[])].sort((a,b)=>(b.burner===bk)-(a.burner===bk)||a.name.localeCompare(b.name));
     h+=`<form class="qform" id="qform" novalidate>${tl.length?`<label class="qf qtplf"><span>Start from a template</span><span class="qtplrow"><select id="qtpl"><option value="">Choose a template…</option>${tl.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.burner===bk?' (this burner)':''}${t.value!=null?' – '+money(t.value):''}</option>`).join('')}</select><button type="button" class="qlink danger" id="qtdel" hidden>Delete</button></span></label>`:''}
-    <label class="qf"><span>Price</span><span class="qmoney"><i>$</i><input type="text" name="value" inputmode="decimal" value="${q&&q.value!=null&&!REQUOTE?q.value:''}" autocomplete="off" placeholder="12,500"></span></label>
+    <label class="qf"><span data-qeach>Price</span><span class="qmoney"><i>$</i><input type="text" name="value" inputmode="decimal" value="${q&&q.value!=null&&!REQUOTE?q.value:''}" autocomplete="off" placeholder="12,500"></span></label>
     <div class="qrow2"><label class="qf"><span>Quote number</span><input type="text" name="no" maxlength="40" value="${esc(q&&q.no||'')}" autocomplete="off" placeholder="e.g. Q-2041"></label>
     <label class="qf"><span>Good until</span><input type="date" name="valid" title="Leave blank for no end date" min="${today()}" value="${q&&q.validUntil&&!REQUOTE&&qLeft(q)>=0?q.validUntil:ME.quoteDays?plusDays(ME.quoteDays):''}"></label></div>
     <label class="chk qchk"><input type="checkbox" name="make"${q&&q.file&&!q.made&&!REQUOTE?'':' checked'}> <span>Make the quote PDF for me <small class="u">(line items, total, good-until date and terms)</small></span></label>
@@ -2041,7 +2063,12 @@ function rfqSel(){const f=rfqFields(),raw=RFQ.raw||{},sel=RFQ.sel||{},st=v=>Stri
 // different price has been typed there.
 let PST={key:'',pick:'',man:new Map(),total:null,level:null,lines:null},PAUTO=null,PSEQ=0;
 const r2=n=>Math.round(n*100)/100;
-async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!canPriceMe()){box.hidden=true;return}
+const rfqQty=()=>BurnerSchema.qtyOf(($('q-qty')||{}).value);
+// the next quantity break, so nobody misses it by one
+const nextBreak=(r,qty,sp)=>{const n=!sp&&(r.qty||[]).find(q=>q.min>qty&&q.pct);return n?`<p class="u pinc">${n.pct}% off at ${n.min} or more</p>`:''};
+// the quote form's price is for each burner when the RFQ is for more than one
+function qEach(){const f=$('qform');if(!f)return;const n=rfqQty(),v=Number(String(f.elements.value.value).replace(/[$,\s]/g,'')),l=f.querySelector('[data-qeach]');l.innerHTML=n>1?`Price each <small>${v>0?`× ${n.toLocaleString()} = ${money(r2(v*n))}`:`quantity ${n.toLocaleString()}`}</small>`:'Price'}
+async function pricePanel(){qEach();const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw||RFQ.offline||!canPriceMe()){box.hidden=true;return}
   const key=RFQ;if(PST.key!==key){PST={key,pick:'',man:new Map(),total:null,level:null,lines:null};PAUTO=null}
   const seq=++PSEQ,fix=(w,it='it')=>ME.role==='admin'?`Set ${it} in Admin → Pricing → ${w}.`:`Ask an admin to set ${it}.`;let r;
   try{r=await J('POST','api/pricing/match',{k:(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sel:rfqSel(),fields:rfqFields(),co:rfqFields()['q-co']||''})}catch{return}
@@ -2055,11 +2082,12 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
   const all=[...(r.match?[r.match]:[]),...(r.alts||[]),...(r.candidates||[])],byId=id=>all.find(c=>c.id===id);
   if(PST.pick&&!byId(PST.pick))PST.pick='';
   const base=PST.pick?byId(PST.pick):r.match&&!(r.alts&&r.alts.length)?r.match:null;
-  const addSum=ads.filter(on).reduce((t,a)=>t+a.price,0),sub=base&&base.price!=null?r2(base.price+addSum):null;
-  // customer price tier: % off the trade price, the customer's own, or one picked here
-  const lvs=r.levels||[],lvId=PST.level!==null?PST.level:r.level||'',lv=lvs.find(l=>l.id===lvId)||null,disc=lv&&sub!=null?Math.round(sub*lv.pct)/100:0;
-  const total=sub!=null?r2(sub-disc):null;PST.total=total;
-  PST.lines=base&&base.price!=null?{items:[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:base.price},...ads.filter(on).map(a=>({kind:'adder',name:nm(a),price:a.price}))],...(lv&&lv.pct?{level:lv.name,pct:lv.pct}:{})}:null;
+  // customer price tier: % off the trade price, the customer's own, or one picked here. A special price for this customer comes first; it isn't
+  // discounted again (a fixed one replaces the configuration's price, and the tier still comes off the cost adders)
+  const lvs=r.levels||[],SPL='*sp',bk=(RFQ.raw.brand+'|'+RFQ.raw.name).toLowerCase(),sp0=base?BurnerSchema.pickSpecial(r.specials,bk,base.id):null,lvId=PST.level!==null&&(PST.level!==SPL||sp0)?PST.level:sp0?SPL:r.level||'',sp=lvId===SPL?sp0:null;
+  const lv=lvs.find(l=>l.id===(sp?r.level:lvId))||null,qty=rfqQty(),qb=sp?null:(r.qty||[]).filter(q=>qty>=q.min).pop(),its=base&&base.price!=null?[{kind:'config',name:`${RFQ.raw.brand} ${RFQ.raw.name} – ${base.name}`,price:sp&&sp.type==='price'?sp.value:base.price},...ads.filter(on).map(a=>({kind:'adder',name:nm(a),price:a.price}))]:null;
+  const L=its&&{items:its,...(sp&&sp.type==='pct'?{level:'Special',pct:sp.value}:lv&&lv.pct?{level:lv.name,pct:lv.pct}:{}),...(sp&&sp.type==='price'?{on:'adders'}:{}),...(qb&&qb.pct?{qpct:qb.pct,qmin:qb.min}:{})},M=L&&BurnerSchema.quoteMath(L);
+  const sub=M?M.subtotal:null,total=M?M.total:null,cuts=M?BurnerSchema.quoteCuts({...L,...M}):[];PST.total=total;PST.lines=L;
   const opt=c=>`<button type="button" class="pcfg${base&&c.id===base.id?' on':''}" data-pick="${esc(c.id)}" title="Price this RFQ with this configuration"><span>${esc(c.name)}${c.unknown&&c.unknown.length?` <span class="u">(if ${esc(c.unknown.join(', ').toLowerCase())} match)</span>`:''}</span><b>${c.price!=null?money(c.price):'no price'}</b></button>`;
   if(r.noMargin){box.innerHTML='<div class="qhead"><h3>Price</h3></div><p class="pwarn">This burner has no margin yet, so it has no price. '+fix('Margins & Tiers')+'</p>';box.hidden=false;return}
   let cfg,listed=0;
@@ -2076,28 +2104,30 @@ async function pricePanel(){const box=$('pbox');if(!box)return;if(!RFQ||!RFQ.raw
     ${offA.length?`<select class="padd" data-padd data-auto='${esc(JSON.stringify(Object.fromEntries(offA.filter(a=>a.auto).map(a=>[a.id,1]))))}' aria-label="Add a cost adder"><option value="">+ Add a cost adder…</option>${grp(offA).map(([c,l])=>anyCat?`<optgroup label="${esc(c||'Other')}">${l.map(opA).join('')}</optgroup>`:l.map(opA).join('')).join('')}</select>`:''}`:'';
   const qf=$('qform'),v=qf&&qf.elements.value;
   box.innerHTML=`<div class="qhead"><h3>Price</h3></div>${cfg}${adH}
-    ${disc?`<div class="plvl" style="align-items:baseline"><span>Trade price</span><b>${money(sub)}</b></div>`:''}
-    ${lvs.length&&(r.total||ads.length)?`<div class="plvl"><label><span>Price tier${r.customer&&r.level?` <span class="u">(${esc(r.customer)}’s)</span>`:''}</span><select data-plvl aria-label="Price tier"><option value="">Trade price</option>${lvs.map(l=>`<option value="${esc(l.id)}"${l.id===lvId?' selected':''}>${esc(l.name)} (${l.pct?l.pct+'% off':'no discount set'})</option>`).join('')}</select></label>${disc?`<b>−${money(disc)}</b>`:''}</div>`:''}
-    ${r.total||ads.length?`<div class="ptot"><span>${lv?esc(lv.name)+' price':'Trade price'}</span><b>${total!=null?money(total):'–'}</b></div>`:''}
+    ${lvs.length&&(r.total||ads.length)||sp0?`<div class="plvl"><label><span>Price tier${r.customer&&r.level&&!sp?` <span class="u">(${esc(r.customer)}’s)</span>`:''}</span><select data-plvl aria-label="Price tier">${sp0?`<option value="${SPL}"${sp?' selected':''}>${esc(r.customer||rfqFields()['q-co']||'Customer')} special price (${sp0.type==='price'?money(sp0.value):sp0.value+'% off'})</option>`:''}<option value="">Trade price</option>${lvs.map(l=>`<option value="${esc(l.id)}"${l.id===lvId?' selected':''}>${esc(l.name)} (${l.pct?l.pct+'% off':'no discount set'})</option>`).join('')}</select></label></div>`:''}
+    ${sp?`<p class="u pinc">Special price${sp.until?`, good until ${fmtDay(sp.until)}`:''}</p>`:''}
+    ${cuts.length||sp&&sp.type==='price'?`<div class="plvl pcut"><span>${sp&&sp.type==='price'?`${its.length>1?'Special price + cost adders':'Special price'}`:'Trade price'}</span><b>${money(sub)}</b></div>${cuts.map(([t,v])=>`<div class="plvl pcut"><span>${esc(t)}</span><b>${v<0?'+':'−'}${money(Math.abs(v))}</b></div>`).join('')}`:''}
+    ${r.total||ads.length?`<div class="ptot"><span>${qty>1?'Price each':sp?'Special price':lv?esc(lv.name)+' price':'Trade price'}</span><b>${total!=null?money(total):'–'}</b></div>${qty>1&&total!=null?`<div class="plvl pcut"><span>Total for ${qty.toLocaleString()}</span><b>${money(r2(total*qty))}</b></div>`:''}${nextBreak(r,qty,sp)}`:''}
     ${total==null&&listed?`<p class="u" style="margin:4px 0 0">${base?'This configuration has no price yet, so there’s no total. '+fix('Configurations'):'Pick a configuration above to see the total.'}</p>`:''}
     ${v&&total!=null&&String(total)!==v.value?`<button type="button" class="qlink" id="puse">Put ${money(total)} in the quote</button>`:''}`;
   box.hidden=false;
   // keep the quote form's price in step, unless someone typed a different one
-  if(v&&total!=null&&(!v.value.trim()||v.value===PAUTO)){v.value=PAUTO=String(total);const b=$('puse');if(b)b.remove()}}
+  if(v&&total!=null&&(!v.value.trim()||v.value===PAUTO)){v.value=PAUTO=String(total);const b=$('puse');if(b)b.remove()}qEach()}
 $('sheet').addEventListener('change',e=>{if(e.target.id==='q-gt')for(const g of PST.gt||[])PST.man.delete(g.id);if(/^q-/.test(e.target.id||''))pricePanel()}); // a train picked on the RFQ replaces one picked in the panel
 let PTM=0;$('sheet').addEventListener('input',e=>{if(/^q-/.test(e.target.id||'')&&e.target.tagName!=='SELECT'){clearTimeout(PTM);PTM=setTimeout(pricePanel,500)}});
 $('pbox').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){PST.pick=p.dataset.pick;pricePanel();return}
-  if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);e.target.remove();toast('Price put in the quote')}}});
+  if(e.target.id==='puse'){const v=$('qform')&&$('qform').elements.value;if(v&&PST.total!=null){v.value=PAUTO=String(PST.total);qEach();e.target.remove();toast('Price put in the quote')}}});
 $('pbox').addEventListener('change',e=>{if(e.target.dataset.plvl!==undefined){PST.level=e.target.value;pricePanel();return}
   if(e.target.dataset.padd!==undefined){const id=e.target.value;if(!id)return;const a=JSON.parse(e.target.dataset.auto||'{}');PST.man.set(id,true);if(a[id])PST.man.delete(id);
     const g=PST.gt||[],me=g.find(x=>x.id===id);if(me)for(const x of g)if(x.id!==id){if(x.rule)PST.man.set(x.id,false);else PST.man.delete(x.id)} /* one gas train: the one just picked */
     pricePanel();return}
   const c=e.target.closest('[data-pad]');if(!c)return;const auto=!!c.closest('label').querySelector('.qauto');
   if(c.checked===auto)PST.man.delete(c.dataset.pad);else PST.man.set(c.dataset.pad,c.checked);pricePanel()});
+$('qbox').addEventListener('input',e=>{if(e.target.name==='value')qEach()});
 // opening the quote form picks up the current total
 $('qbox').addEventListener('click',e=>{if(e.target.id==='qedit'&&canPriceMe())setTimeout(pricePanel,0)});
 $('qbox').addEventListener('change',e=>{if(e.target.id!=='qtpl')return;const t=(TPL||[]).find(x=>x.id===e.target.value),f=$('qform');$('qtdel').hidden=!t;if(!t||!f)return;
-  if(t.value!=null)f.elements.value.value=String(t.value);if(t.note)f.elements.note.value=t.note;toast(`Filled in from “${t.name}”`)});
+  if(t.value!=null)f.elements.value.value=String(t.value);qEach();if(t.note)f.elements.note.value=t.note;toast(`Filled in from “${t.name}”`)});
 $('qbox').addEventListener('click',async e=>{const t=e.target;
   if(t.id==='qclaim'){t.disabled=true;try{const r=await J('POST','api/rfqs/'+RFQ.id+'/claim',{on:t.dataset.on!=='0',force:t.dataset.on==='force'});RFQ.claim=r.claim;const l=LIST.find(x=>x.id===RFQ.id);if(l)l.claim=r.claim;rxRender();toast(r.claim?'You’re on it':'Let go')}catch(x){toast(x.message);t.disabled=false}return}
   if(t.id==='qtsave'){const f=$('qform');if(!f)return;const def=RFQ.raw?`${RFQ.raw.brand} ${RFQ.raw.name} standard`:'';const name=(window.prompt('Name this template (e.g. “AFG standard”):',def)||'').trim();if(!name)return;
@@ -2119,7 +2149,7 @@ $('qbox').addEventListener('change',e=>{if(e.target.name==='file')qShowFile(e.ta
 $('qbox').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,err=$('qerr');err.hidden=true;const file=f.elements.file.files[0];
   if(file&&file.size>10*1024*1024){err.textContent='The quote PDF must be 10 MB or smaller.';err.hidden=false;return}
   const make=f.elements.make.checked;if(make&&!f.elements.value.value.trim()){err.textContent='Enter the price to make the quote PDF.';err.hidden=false;f.elements.value.focus();return}
-  const body={no:f.elements.no.value,value:f.elements.value.value,note:f.elements.note.value,emailRep:!!(f.elements.email&&f.elements.email.checked),keepFile:!file&&!make,validUntil:f.elements.valid.value,makePdf:make,lines:PST.key===RFQ&&PST.lines||undefined};
+  const body={no:f.elements.no.value,value:f.elements.value.value,note:f.elements.note.value,emailRep:!!(f.elements.email&&f.elements.email.checked),keepFile:!file&&!make,validUntil:f.elements.valid.value,makePdf:make,lines:PST.key===RFQ&&PST.lines||undefined,qty:rfqQty()};
   $('qsave').disabled=true;$('qsave').textContent='Saving…';
   try{if(file)body.file={name:file.name,data:await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=bad;r.readAsDataURL(file)})};
     if(make)$('qsave').textContent='Making the PDF…';
@@ -2301,11 +2331,13 @@ $('rprint').onclick=()=>{try{window.print()}catch(e){toast('Printing is blocked 
 
 /* ---------- Customers & customer history ---------- */
 let CLIST=[],HIST=null;
-const hideMain=()=>['matrixv','rfqv','listv','wonv','repv','custv','histv'].forEach(v=>$(v).hidden=true);
+const hideMain=()=>{labLeave();hideAll()};
+const hideAll=()=>['matrixv','rfqv','listv','wonv','repv','custv','histv','labv','labe'].forEach(v=>$(v).hidden=true);
 async function openCustomers(){hideMain();$('custv').hidden=false;scrollTo(0,0);const staff=ME&&ME.role!=='rep';$('cvalth').hidden=!staff;
   $('cbody').innerHTML='<tr><td colspan="7" class="sm">Loading…</td></tr>';
   try{CLIST=await J('GET','api/customers');renderCustomers()}catch(e){$('cbody').innerHTML=`<tr><td colspan="7">${esc(e.message)}</td></tr>`}}
 function renderCustomers(){const q=$('cq').value.trim().toLowerCase(),staff=ME&&ME.role!=='rep',sort=$('csort').value;
+  const isL=ME&&ME.role==='lab';$('custv').classList.toggle('labcu',isL);$('csort').hidden=isL;
   const rows=CLIST.filter(c=>!q||[c.company,c.address,...c.contacts.map(x=>x.name+' '+x.phone+' '+x.email)].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>sort==='recent'?String(b.last).localeCompare(String(a.last)):sort==='rfqs'?b.rfqs-a.rfqs||a.company.localeCompare(b.company):a.company.localeCompare(b.company));
   $('ccount').textContent=`${rows.length} of ${CLIST.length} customers`;
@@ -2316,9 +2348,10 @@ function renderCustomers(){const q=$('cq').value.trim().toLowerCase(),staff=ME&&
     `<tr><td colspan="7" class="sm" style="padding:24px 8px">${CLIST.length?'No customers match.':'No customers yet. Add one with <b>+ Add customer</b>, or they appear here once an RFQ with a company name is saved.'}</td></tr>`;
   {const th=[...document.querySelectorAll('.ctable thead th')].map(t=>t.textContent);$('cbody').querySelectorAll('tr').forEach(tr=>[...tr.cells].forEach((c,i)=>{c.dataset.l=tcase(th[i]||'');c.classList.toggle('dash',c.textContent.trim()==='—')}))}}
 async function openHistory(company){hideMain();$('histv').hidden=false;scrollTo(0,0);$('hhead').innerHTML=`<h2 style="margin:0">${esc(company)}</h2>`;$('hbody').innerHTML='<tr><td colspan="7" class="sm">Loading…</td></tr>';
+  if(ME&&ME.role==='lab'){try{if(!CLIST.length)CLIST=await J('GET','api/customers');LABS=await J('GET','api/lab');HIST={company};labCust()}catch(e){$('hbody').innerHTML=`<tr><td colspan="7">${esc(e.message)}</td></tr>`}return}
   try{const [h,c]=await Promise.all([J('GET','api/customers/history?company='+encodeURIComponent(company)),CLIST.length?CLIST:J('GET','api/customers')]);if(!CLIST.length)CLIST=c;HIST=h;renderHistory()}
   catch(e){$('hbody').innerHTML=`<tr><td colspan="7">${esc(e.message)}</td></tr>`}}
-function renderHistory(){const h=HIST,c=CLIST.find(x=>x.company.toLowerCase()===h.company.toLowerCase())||{contacts:[],address:''},staff=ME&&ME.role!=='rep';
+function renderHistory(){if(ME&&ME.role==='lab')return labCust();$('histv').classList.remove('labcu');const h=HIST,c=CLIST.find(x=>x.company.toLowerCase()===h.company.toLowerCase())||{contacts:[],address:''},staff=ME&&ME.role!=='rep';
   const rs=h.rfqs,won=rs.filter(r=>stOf(r)==='won').length,lost=rs.filter(r=>stOf(r)==='lost').length,open=rs.length-won-lost,
     val=rs.filter(r=>stOf(r)==='won'&&!r.limited).reduce((a,r)=>a+(r.value||0),0),others=rs.filter(r=>r.limited).length;
   const bc={};rs.forEach(r=>bc[r.burner]=(bc[r.burner]||0)+1);
@@ -2464,13 +2497,70 @@ $('wbody').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openSaved(
 $('wonb').onclick=()=>{if(!$('rfqv').hidden&&RFQ&&RFQ.dirty){saveRFQ(true).then(openWon,err=>toast('Could not save: '+err.message))}else openWon()};
 $('rfqsb').onclick=()=>{if(!$('rfqv').hidden&&RFQ&&RFQ.dirty){saveRFQ(true).then(openList,err=>toast('Could not save: '+err.message))}else openList()};
 
+/* ---------- Lab Request: the application lab's request form (labform.js) ---------- */
+let LAB=null,LABS=[],LABSV=null;
+const LST_L={draft:'Draft',submitted:'Submitted',info:'Needs info',progress:'In progress',done:'Completed',cancelled:'Cancelled'},labPill=s=>`<span class="lst lst-${s}">${LST_L[s]||s}</span>`;
+const labIn=async(u)=>{if(!$('rfqv').hidden&&RFQ&&RFQ.dirty)await saveRFQ(true);return u()};
+$('labb').onclick=()=>labIn(openLabs).catch(e=>toast('Could not save: '+e.message));
+async function openLabs(){hideMain();$('labv').hidden=false;scrollTo(0,0);if(LABSV)await LABSV.catch(()=>{});$('labbody').innerHTML='<tr><td colspan="9" class="sm">Loading…</td></tr>';try{LABS=await J('GET','api/lab');labList();labBadge(1)}catch(e){$('labbody').innerHTML=`<tr><td colspan="9">${esc(e.message)}</td></tr>`}}
+function labList(){const q=$('labq').value.trim().toLowerCase(),s=$('labst').value,l=LABS.filter(r=>(!s||(s==='open'?['submitted','info','progress'].includes(r.status):r.status===s))&&(!q||[r.no,r.co,r.models,r.burners,r.byFull,r.prj].join(' ').toLowerCase().includes(q)));
+  $('labcnt').textContent=LABS.length?`${l.length} of ${LABS.length}`:'';
+  $('labbody').innerHTML=l.map(r=>`<tr data-id="${esc(r.id)}" tabindex="0"><td data-l="Request"><b>${esc(r.no)}</b></td><td data-l="Customer">${esc(r.co)||'—'}</td><td data-l="Appliance model">${esc(r.models)||'—'}</td><td data-l="Requested burner">${esc(r.burners)||'—'}</td><td data-l="Requested by">${esc(r.byFull)}</td><td data-l="Submitted">${r.sentAt?fmtD(r.sentAt):'—'}</td><td data-l="Needed by">${r.need?fmtDay(r.need):'—'}</td><td data-l="Project no.">${esc(r.prj)||'—'}</td><td data-l="Status">${labPill(r.status)}</td></tr>`).join('')||`<tr><td colspan="9" class="sm" style="padding:24px 8px">${LABS.length?'No requests match.':ME&&ME.role==='lab'?'No lab requests yet. They show up here when someone submits one.':'No lab requests yet. Start one with <b>+ New lab request</b>.'}</td></tr>`}
+$('labq').oninput=$('labst').onchange=()=>labList();
+$('labbody').onclick=e=>{const t=e.target.closest('tr[data-id]');if(t)openLab(t.dataset.id)};$('labbody').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.id)openLab(e.target.dataset.id)};
+// the count on the tab: requests nobody has started, for the lab; ones that need more information, for whoever made them
+async function labBadge(have){try{if(!have)LABS=await J('GET','api/lab')}catch(e){return}const n=LABS.filter(r=>ME.role==='lab'?r.status==='submitted':r.mine&&r.status==='info').length,b=$('labb');let i=b.querySelector('.nb');if(!n){if(i)i.remove();return}if(!i){i=document.createElement('span');i.className='nb';b.append(i)}i.textContent=n;i.title=ME.role==='lab'?`${n} waiting to be started`:`The lab needs more information on ${n}`}
+async function openLab(id){try{const r=await J('GET','api/lab/'+id);labOpen(r)}catch(e){toast(e.message)}}
+$('labnew').onclick=()=>labOpen({id:'',no:'New lab request',status:'draft',f:{am:ME.full||'',...(ME.role==='lab'?{am:''}:{})},files:[],notes:[],log:[],edit:true,office:ME.role==='lab'||ME.role==='admin',mine:true});
+function labOpen(r){hideMain();$('labe').hidden=false;scrollTo(0,0);LAB={...r,dirty:false};labDraw();
+  if(!$('labbs').children.length)$('labbs').innerHTML=D.filter(x=>x.f==='oil').map(x=>`<option value="${esc(x.b+' '+x.n)}">`).join('');loadCust().then(c=>{$('labcos').innerHTML=(c||[]).map(x=>`<option value="${esc(x.company)}">`).join('')})}
+const fsz=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
+const labFiles=()=>{const can=LAB.edit||LAB.office;return`<div class="lfs">${LAB.files.map(x=>`<div><a href="api/lab/${LAB.id}/files/${x.id}" download title="Added by ${esc(x.byFull)}, ${fmtD(x.at)}">${esc(x.name)}</a> <span class="sm">${fsz(x.size)}</span>${x.del&&can?`<button type="button" data-fdel="${x.id}" title="Remove" aria-label="Remove ${esc(x.name)}">✕</button>`:''}</div>`).join('')}${can?'<button type="button" class="btn" id="labadd">+ Attach files</button>':LAB.files.length?'':'<span class="sm">No files attached.</span>'}</div>`};
+function labDraw(){if(!$('labcss')){const s=document.createElement('style');s.id='labcss';s.textContent=LabForm.CSS;document.head.append(s);const l=document.createElement('link');l.rel='stylesheet';l.href=LabForm.FONTS;document.head.append(l)}
+  $('labform').innerHTML=LabForm.html(LAB,{edit:LAB.edit,office:LAB.office,files:labFiles()});labBar();labSide()}
+function labBar(){const r=LAB,send=r.edit&&(r.status==='draft'||r.status==='info')&&(r.mine||ME.role==='admin');$('labno').textContent=r.no;$('labpill').innerHTML=r.id?labPill(r.status):'';$('labsaved').textContent=r.dirty?'Not saved yet':r.id&&(r.edit||r.office)?'Saved':'';
+  $('labsave').hidden=!(r.edit||r.office);$('labsend').hidden=!send;$('labsend').textContent=r.status==='info'?'Send back to lab':'Submit to lab';$('labpdf').hidden=!r.id&&!r.dirty;$('labdel').hidden=!(r.id&&(ME.role==='admin'||r.mine&&r.status==='draft'));$('labdel').textContent='Delete';delete $('labdel').dataset.sure;$('laberr').hidden=true}
+function labSide(){const r=LAB,s=$('labside');s.hidden=!r.id||r.status==='draft';if(s.hidden)return;const keep=$('labnote')?$('labnote').value:'';
+  s.innerHTML=`<div class="rxp"><h3>Status</h3>${r.office?`<select id="labstat" aria-label="Status">${['submitted','progress','info','done','cancelled'].map(k=>`<option value="${k}"${k===r.status?' selected':''}>${LST_L[k]}</option>`).join('')}</select>`:labPill(r.status)}<ul class="llog">${r.log.slice().reverse().map(x=>`<li><b>${LST_L[x.status]}</b> <span class="sm">${esc(x.byFull)}, ${fmtD(x.at)}</span></li>`).join('')}</ul></div>
+  <div class="rxp"><h3>Messages</h3><div class="lnotes">${r.notes.map(c=>`<div class="cm${c.by===ME.name?' me':''}"><div class="ch"><b>${esc(c.byFull)}</b><span>${fmtD(c.at)} ${new Date(c.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></div><div class="ct">${esc(c.text)}</div></div>`).join('')||'<div class="sm">No messages yet.</div>'}</div><textarea id="labnote" rows="3" maxlength="2000" placeholder="${r.mine?'Write to the lab…':'Write to '+esc(r.byFull)+'…'}" aria-label="Message">${esc(keep)}</textarea><button type="button" class="btn" id="labpost">Send message</button></div>`}
+const labRead=()=>{const f={...LAB.f};for(const e of $('labform').querySelectorAll('[data-l]')){const k=e.dataset.l,v=e.type==='checkbox'?e.checked:e.value.trim();if(v)f[k]=v;else delete f[k]}return f};
+async function saveLab(){if(!LAB)return;const cur=LAB;cur.f=labRead();if(LABSV)await LABSV.catch(()=>{});const go=async()=>{const r=cur.id?await J('PUT','api/lab/'+cur.id,{f:cur.f,updated:cur.updated}):await J('POST','api/lab',{f:cur.f});Object.assign(cur,{id:r.id,no:r.no,updated:r.updated,status:r.status,log:r.log,notes:r.notes,files:r.files,mine:r.mine,edit:r.edit,office:r.office,dirty:false});return cur};LABSV=go();try{return await LABSV}finally{LABSV=null}}
+// leaving the form saves it, like an RFQ
+function labLeave(){if(!LAB)return;const l=LAB;if(l.dirty&&!$('labe').hidden)saveLab().then(()=>toast(`${l.no} saved`),e=>toast('Could not save the lab request: '+e.message));LAB=null}
+const labErr=(m,miss)=>{const e=$('laberr');e.textContent=m;e.hidden=!m;$('labform').querySelectorAll('.need').forEach(x=>x.classList.remove('need'));if(miss)for(const n of LabForm.NEED)if(miss.includes(n[0]))for(const id of n[1]){const x=$('labform').querySelector(`[data-l="${id}"]`);if(x)x.classList.add('need')}if(m)e.scrollIntoView({block:'nearest'})};
+$('labform').addEventListener('input',e=>{const t=e.target,k=t.dataset.l;if(!k)return;LAB.dirty=true;t.classList.remove('need');$('labsaved').textContent='Not saved yet';
+  const g=t.checked&&LabForm.ONE[k];if(g)for(const id in LabForm.ONE)if(id!==k&&LabForm.ONE[id]===g){const o=$('labform').querySelector(`[data-l="${id}"]`);if(o)o.checked=false}
+  if(k==='cv')t.dataset.auto='';if(k==='cl'||k==='cw'||k==='ch'){const v=id=>$('labform').querySelector(`[data-l="${id}"]`),n=['cl','cw','ch'].map(i=>parseFloat(v(i).value)),c=v('cv');if((!c.value||c.dataset.auto)&&n.every(x=>x>0)){c.value=String(Math.round(n[0]*n[1]*n[2]/1728*100)/100);c.dataset.auto='1'}}
+  const oth={'app-other':'app-oth','fuel-other':'fuel-oth',mob:'eq-mo','use-mob':'use-m','use-tr':'use-t'}[k];if(oth&&t.value){const c=$('labform').querySelector(`[data-l="${oth}"]`);if(c&&!c.checked){c.checked=true;if(oth==='eq-mo')$('labform').querySelector('[data-l="eq-st"]').checked=false}}});
+// a known customer fills in the contact, address, phone and email that are still blank
+$('labform').addEventListener('change',e=>{if(e.target.dataset.l!=='co')return;const c=(CUST||[]).find(x=>x.company.toLowerCase()===e.target.value.trim().toLowerCase());if(!c)return;const p=c.contacts[0]||{};for(const[k,v]of[['ct',p.name],['addr',c.address],['ph',p.phone],['em',p.email]]){const i=$('labform').querySelector(`[data-l="${k}"]`);if(i&&!i.value.trim()&&v)i.value=v}});
+$('labback').onclick=()=>openLabs();
+$('labsave').onclick=async()=>{try{await saveLab();labBar();labSide();toast('Lab request saved')}catch(e){labErr(e.message)}};
+$('labpdf').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Making the PDF…';try{if(LAB.dirty&&(LAB.edit||LAB.office)){await saveLab();labBar()}const r=await fetch('api/lab/'+LAB.id+'/pdf');if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'The PDF couldn’t be made');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition')||'')||[,LAB.no+'.pdf'])[1];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}catch(x){labErr(x.message)}finally{b.disabled=false;b.textContent='Download PDF'}};
+$('labsend').onclick=async()=>{const f=labRead(),miss=LabForm.missing(f);if(miss.length)return labErr(`Fill in ${andList(miss)} first.`,miss);labErr('');const b=$('labsend');b.disabled=true;b.textContent='Sending…';try{await saveLab();const r=await J('POST','api/lab/'+LAB.id+'/submit',{});LAB={...r,dirty:false};labDraw();scrollTo(0,0);toast(r.mailError?'Submitted, but the email failed: '+r.mailError:r.mailed?'Submitted and emailed to '+r.mailed.join(', '):'Submitted to the lab')}catch(e){labErr(e.message)}finally{b.disabled=false;if(LAB)labBar2()}};
+const labBar2=()=>{const m=$('laberr').hidden?'':$('laberr').textContent;labBar();if(m)labErr(m)};
+$('labdel').onclick=async()=>{const b=$('labdel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},3500);return}try{await J('DELETE','api/lab/'+LAB.id,{});LAB=null;toast('Lab request deleted');openLabs()}catch(e){labErr(e.message)}};
+const b64=f=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>bad(new Error('That file couldn’t be read'));r.readAsDataURL(f)});
+$('labform').addEventListener('click',async e=>{if(e.target.id==='labadd')return $('labfile').click();const d=e.target.dataset.fdel;if(!d)return;try{const r=await J('DELETE',`api/lab/${LAB.id}/files/${d}`,{});labGot(r)}catch(x){toast(x.message)}});
+const labGot=r=>{Object.assign(LAB,{files:r.files,updated:r.updated});const l=$('labform').querySelector('.lfs');if(l)l.outerHTML=labFiles()};
+$('labfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const b=$('labadd');try{if(!LAB.id)await saveLab().then(labBar);for(const f of fs){if(f.size>15*1048576){toast(`${f.name} is over 15 MB`);continue}if(b.isConnected){b.disabled=true;b.textContent=`Attaching ${f.name}…`}labGot(await J('POST',`api/lab/${LAB.id}/files`,{name:f.name,data:await b64(f)}))}}catch(x){toast(x.message)}finally{const l=$('labform').querySelector('.lfs');if(l&&LAB)l.outerHTML=labFiles()}};
+$('labside').addEventListener('change',async e=>{if(e.target.id!=='labstat')return;try{if(LAB.dirty)await saveLab();const r=await J('POST',`api/lab/${LAB.id}/status`,{status:e.target.value});LAB={...r,dirty:false};labDraw();toast(`${r.no}: ${LST_L[r.status]}`+(r.mailError?', but the email failed':r.mailed?`. ${r.byFull} was emailed`:''))}catch(x){toast(x.message);labSide()}});
+$('labside').addEventListener('click',async e=>{if(e.target.id!=='labpost')return;const t=$('labnote').value.trim();if(!t)return;e.target.disabled=true;try{const r=await J('POST',`api/lab/${LAB.id}/notes`,{text:t});LAB.notes=r.notes;LAB.updated=r.updated;$('labnote').value='';labSide()}catch(x){toast(x.message);e.target.disabled=false}});
+addEventListener('beforeunload',e=>{if(LAB&&LAB.dirty){e.preventDefault();e.returnValue=''}});
+// Lab Personnel see a customer's contact details and its lab requests, not its RFQs
+function labCust(){const c=CLIST.find(x=>x.company.toLowerCase()===HIST.company.toLowerCase())||{contacts:[]},l=LABS.filter(r=>r.co.trim().toLowerCase()===HIST.company.trim().toLowerCase());$('histv').classList.add('labcu');$('hhead').innerHTML=`<h2 style="margin:0">${esc(HIST.company)}</h2>${c.address?`<div class="sm" style="margin-top:2px">${esc(c.address)}</div>`:''}`;
+  $('hcontacts').innerHTML=c.contacts.map(x=>`<div class="hc"><b>${esc(x.name)}</b>${x.phone?`<span>${esc(x.phone)}</span>`:''}${x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:''}</div>`).join('')||'<div class="sm">No contacts recorded.</div>';$('htiles').innerHTML='';$('hburners').textContent=$('hnotes').textContent='';$('hnotes').hidden=$('hedit').hidden=$('hdel').hidden=$('hnote').hidden=true;
+  const h=$('histv').querySelector('thead tr');h.innerHTML='<th>Request</th><th>Submitted</th><th>Requested by</th><th>Appliance model</th><th>Requested burner</th><th>Project no.</th><th>Status</th>';$('hbody').innerHTML=l.map(r=>`<tr data-lab="${esc(r.id)}" class="hopen"><td><b>${esc(r.no)}</b></td><td>${r.sentAt?fmtD(r.sentAt):'—'}</td><td>${esc(r.byFull)}</td><td>${esc(r.models)}</td><td>${esc(r.burners)}</td><td>${esc(r.prj)||'—'}</td><td>${labPill(r.status)}</td></tr>`).join('')||'<tr><td colspan="7" class="sm" style="padding:20px 8px">No lab requests for this customer yet.</td></tr>'}
+$('hbody').addEventListener('click',e=>{const t=e.target.closest('tr[data-lab]');if(t)openLab(t.dataset.lab)});
+
 /* ---------- Load data ---------- */
-function showMe(){if(!ME)return;$('rfqsb').innerHTML=ME.role==='rep'?'<span class="lg">My </span>RFQs':'RFQs';$('acct').hidden=false;$('um').hidden=false;
+function showMe(){if(!ME)return;{const lab=ME.role==='lab';document.documentElement.classList.toggle('role-lab',lab);$('rfqsb').hidden=$('wonb').hidden=lab;$('cadd').hidden=lab}$('rfqsb').innerHTML=ME.role==='rep'?'<span class="lg">My </span>RFQs':'RFQs';$('acct').hidden=false;$('um').hidden=false;
   const nm=ME.full||ME.name,ini=(ME.full?ME.full.split(/\s+/).map(w=>w[0]).join(''):ME.name.replace(/@.*/,'').slice(0,2)).slice(0,2).toUpperCase();
-  $('navadm').hidden=ME.role!=='editor'&&ME.role!=='admin';$('av').textContent=ini;$('whoami').textContent=nm;$('whomenu').innerHTML=`<b>${esc(nm)}</b><small>${esc(ME.email||ME.name)} · ${{rep:'Rep',quoter:'Quoter',editor:'Editor',admin:'Admin'}[ME.role]||ME.role}</small>`;const a=$('adminl');if(a)a.hidden=ME.role==='rep';pushLabel()}
+  $('navadm').hidden=ME.role!=='editor'&&ME.role!=='admin';$('av').textContent=ini;$('whoami').textContent=nm;$('whomenu').innerHTML=`<b>${esc(nm)}</b><small>${esc(ME.email||ME.name)} · ${{rep:'Rep',lab:'Lab Personnel',quoter:'Quoter',editor:'Editor',admin:'Admin'}[ME.role]||ME.role}</small>`;const a=$('adminl');if(a)a.hidden=ME.role==='rep'||ME.role==='lab';pushLabel()}
 const ME_P=fetch('api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j){ME=j;showMe();if(RFQ)rfqStatus();if(!PDFMODE){refreshFollow();netState()}}}).catch(()=>{});
 // ?rfq=<id> opens a saved RFQ; &pdf=1 is the server's PDF renderer
-const RFQ_Q=new URLSearchParams(location.search).get('rfq');
+const RFQ_Q=new URLSearchParams(location.search).get('rfq'),LAB_Q=new URLSearchParams(location.search).get('lab'); // ?lab=<id> opens a lab request
+if(LAB_Q&&/^[a-f0-9]{12}$/.test(LAB_Q))ME_P.then(()=>{if(ME)openLab(LAB_Q);history.replaceState(null,'',location.pathname)});
 if(!RFQ_Q&&!PDFMODE)ME_P.then(restoreRescued);
 if(RFQ_Q)ME_P.then(()=>openSaved(RFQ_Q,'list')).then(async()=>{if(!PDFMODE)return;
     await document.fonts.ready;fitAll();printVals();await Promise.all([...document.querySelectorAll('#sheet img')].map(i=>i.complete?(i.naturalWidth||i.remove()):new Promise(r=>{i.addEventListener('load',r);i.addEventListener('error',()=>{i.remove();r()});setTimeout(()=>{if(!i.naturalWidth)i.remove();r()},8000)})));
@@ -2502,9 +2592,9 @@ $('pushb').onclick=async()=>{$('um').open=false;
     await pushLabel();
     try{await J('POST','api/push/test',{});toast('Notifications are on – a test one is on its way.')}catch(err){toast('Turned on, but the test didn’t go through: '+err.message)}}
   catch(err){toast('Couldn’t turn on notifications: '+err.message)}};
-const setNav=()=>{const from=!$('rfqv').hidden&&RFQ?RFQ.from:'';const v=!$('listv').hidden||from==='list'?'list':!$('wonv').hidden||!$('repv').hidden||from==='won'?'won':!$('custv').hidden||!$('histv').hidden||from==='hist'?'cust':'matrix';
+const setNav=()=>{const from=!$('rfqv').hidden&&RFQ?RFQ.from:'';const v=!$('listv').hidden||from==='list'?'list':!$('wonv').hidden||!$('repv').hidden||from==='won'?'won':!$('custv').hidden||!$('histv').hidden||from==='hist'?'cust':!$('labv').hidden||!$('labe').hidden?'lab':'matrix';$('labb').setAttribute('aria-current',v==='lab'?'page':'false');
   $('navm').setAttribute('aria-current',v==='matrix'?'page':'false');$('rfqsb').setAttribute('aria-current',v==='list'?'page':'false');$('wonb').setAttribute('aria-current',v==='won'?'page':'false');$('custb').setAttribute('aria-current',v==='cust'?'page':'false')};
-new MutationObserver(setNav).observe($('wonv'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(setNav).observe($('repv'),{attributes:true,attributeFilter:['hidden']});['custv','histv'].forEach(v=>new MutationObserver(setNav).observe($(v),{attributes:true,attributeFilter:['hidden']}));
+new MutationObserver(setNav).observe($('wonv'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(setNav).observe($('repv'),{attributes:true,attributeFilter:['hidden']});['custv','histv','labv','labe'].forEach(v=>new MutationObserver(setNav).observe($(v),{attributes:true,attributeFilter:['hidden']}));
 new MutationObserver(setNav).observe($('listv'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(setNav).observe($('rfqv'),{attributes:true,attributeFilter:['hidden']});
 $('navm').onclick=()=>goHome();
 $('navadm').onclick=async()=>{if(!$('rfqv').hidden&&RFQ&&RFQ.dirty&&ME){try{await saveRFQ(true)}catch(e){toast('Could not save: '+e.message);return}}location.href='admin'};

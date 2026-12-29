@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const Schema = require('./html/schema.js');
+const LabForm = require('./html/labform.js');
 const Mail = require('./lib/mail.js');
 const { renderPDF, chromeFindPdf } = require('./lib/pdf.js');
 const XLSX = require('./lib/xlsx.js');
@@ -16,6 +17,7 @@ const Manuals = require('./lib/manuals.js');
 const Pricing = require('./lib/pricing.js');
 const Catalog = require('./lib/catalog.js');
 const Costs = require('./lib/costs');
+const Sell = require('./lib/sell.js');
 const XRead = require('./lib/xlsxread.js');
 const Competitors = require('./lib/competitors.js');
 
@@ -35,6 +37,15 @@ const rfqTo = () => { const s = getSettings(); return typeof s.rfqTo === 'string
 const quoteDays = () => { const d = getSettings().quoteDays; return Number.isInteger(d) && d >= 0 && d <= 365 ? d : 30; }; // 0 = quotes don't expire
 const quoteTerms = () => String(getSettings().quoteTerms || '');
 const priceLevels = () => { const l = getSettings().priceLevels; return Array.isArray(l) ? l.filter(x => x && x.id && x.name && typeof x.pct === 'number') : []; };
+// quantity breaks and customer special pricing (lib/sell.js)
+const qtyBreaks = () => { const q = getSettings().qtyBreaks; return q && Array.isArray(q.at) && Array.isArray(q.all) && q.by ? q : { at: [], all: [], by: {} }; };
+const getSpecials = () => { const l = readJSON(F.specials, []); return Array.isArray(l) ? l.filter(x => x && x.id && typeof x.co === 'string') : []; };
+const saveSpecials = l => writeJSON(F.specials, l);
+const specialsFor = co => { const k = custKey(co), t = dayStr(new Date()); return k ? getSpecials().filter(x => custKey(x.co) === k && (!x.until || x.until >= t)) : []; };
+function moveSpecials(from, to) { // a customer was renamed or merged into another ('' = deleted): the other one's own special prices win
+  const l = getSpecials(), k = custKey(from), tk = custKey(to); if (!l.some(x => custKey(x.co) === k)) return; const sig = x => x.k + '|' + x.cfg, have = new Set(tk && tk !== k ? l.filter(x => custKey(x.co) === tk).map(sig) : []);
+  saveSpecials(l.flatMap(x => custKey(x.co) !== k ? [x] : tk && !have.has(sig(x)) ? [{ ...x, co: to }] : []));
+}
 const addDays = (n, d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 const followUpDays = () => { const d = getSettings().followUpDays; return Number.isInteger(d) && d >= 0 && d <= 90 ? d : 7; }; // 0 = off
 // pump types offered on oil burners' RFQs and price tables (Settings)
@@ -69,6 +80,8 @@ const F = {
   smiss: path.join(DATA, 'specs-misses.json'),
   qtpl: path.join(DATA, 'quote-templates.json'),
   custHidden: path.join(DATA, 'customers-hidden.json'),
+  lab: path.join(DATA, 'lab'), // application lab requests, one file each; what's attached to them is in lab/files
+  specials: path.join(DATA, 'customer-prices.json'), // customer special pricing, see lib/sell.js
   activity: path.join(DATA, 'activity.jsonl'),
 };
 
@@ -76,6 +89,7 @@ const F = {
 fs.mkdirSync(F.history, { recursive: true });
 const PHIST = path.join(DATA, 'pricing-history'); fs.mkdirSync(PHIST, { recursive: true }); // price-list snapshots for History / Undo
 fs.mkdirSync(F.quotes, { recursive: true });
+fs.mkdirSync(path.join(F.lab, 'files'), { recursive: true });
 fs.mkdirSync(F.photos, { recursive: true });
 fs.mkdirSync(F.rfqs, { recursive: true });
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
@@ -197,11 +211,11 @@ const send = (res, code, body, type = 'application/json; charset=utf-8', extra =
   res.end(buf);
 };
 // HTML pages get versioned script/style links so browsers never use a stale copy after an update.
-const VERSIONED = ['schema.js', 'favicon.svg'];
+const VERSIONED = ['schema.js', 'labform.js', 'favicon.svg'];
 const ver = f => { try { return crypto.createHash('sha1').update(fs.readFileSync(path.join(HTML, f))).digest('hex').slice(0, 10); } catch { return '0'; } };
 const VER = Object.fromEntries(VERSIONED.map(f => [f, ver(f)]));
 // app version = hash of the page files; a new version makes installed apps refresh their offline copy
-const APP_VER = crypto.createHash('sha1').update(['index.html', 'login.html', 'schema.js', 'sw.js', 'manifest.webmanifest']
+const APP_VER = crypto.createHash('sha1').update(['index.html', 'login.html', 'schema.js', 'labform.js', 'sw.js', 'manifest.webmanifest']
   .map(f => { try { return fs.readFileSync(path.join(HTML, f)); } catch { return ''; } }).join('|')).digest('hex').slice(0, 12);
 const SW_JS = (() => { try { return fs.readFileSync(path.join(HTML, 'sw.js'), 'utf8').replace('__VERSION__', APP_VER); } catch { return ''; } })();
 // pages are built once (versioned links, gzipped copy, ETag) and rebuilt only when the file changes
@@ -241,7 +255,7 @@ const readBody = (req, limit = 8 * 1024 * 1024) => new Promise((ok, bad) => {
   req.on('end', () => { try { const v = n ? JSON.parse(Buffer.concat(chunks).toString()) : {}; ok(v && typeof v === 'object' && !Array.isArray(v) ? v : {}); } catch { bad(Object.assign(new Error('Bad JSON'), { code: 400 })); } });
   req.on('error', bad);
 });
-const ROLES = ['rep', 'quoter', 'editor', 'admin'];
+const ROLES = ['rep', 'lab', 'quoter', 'editor', 'admin'];
 const canEditData = u => u.role === 'editor' || u.role === 'admin'; // burners, cross-reference, history
 const canPrice = u => ['editor', 'quoter', 'admin'].includes(u.role); // see the Price panel on an RFQ (trade prices only, worked out on the server). Never reps
 const canQuote = u => u.role === 'quoter' || u.role === 'admin';     // attach quotes to RFQs
@@ -521,9 +535,9 @@ const limitedRfq = r => ({ id: '', no: r.no, date: r.date, by: r.by, byFull: r.b
   status: effSt(r), sentAt: ((r.sends || []).slice(-1)[0] || {}).at || '', limited: true });
 // quoters only see RFQs once they're emailed (or already have a status or quote), never someone's draft
 const isDraft = r => !(r.sends || []).length && !r.status && !r.quote;
-const canSee = (me, r) => !!r && (r.by === me.name || (me.role !== 'rep' && !(me.role === 'quoter' && isDraft(r))));
+const canSee = (me, r) => !!r && (r.by === me.name || (me.role !== 'rep' && me.role !== 'lab' && !(me.role === 'quoter' && isDraft(r))));
 const hiddenDraft = (me, r) => me.role === 'quoter' && r.by !== me.name && isDraft(r);
-const quoteInfo = q => q ? { no: q.no || '', value: typeof q.value === 'number' ? q.value : null, note: q.note || '', at: q.at, by: q.by, byFull: q.byFull || q.by, file: !!q.file, fname: q.fname || '', made: !!q.made, validUntil: q.validUntil || '', lines: q.lines || null } : null;
+const quoteInfo = q => q ? { no: q.no || '', value: typeof q.value === 'number' ? q.value : null, qty: q.qty || 1, note: q.note || '', at: q.at, by: q.by, byFull: q.byFull || q.by, file: !!q.file, fname: q.fname || '', made: !!q.made, validUntil: q.validUntil || '', lines: q.lines || null } : null;
 // quote turnaround: first time the RFQ was emailed -> first quote the office attached (later replacements don't count)
 const turnaround = r => { const s = ((r.sends || [])[0] || {}).at || ''; if (!s) return { firstSent: '', firstQuoted: '', quotedBy: '' };
   const q = (r.quoteLog || []).find(x => !x.removed && x.at >= s) || (r.quote && r.quote.at >= s ? { at: r.quote.at, by: r.quote.by } : null);
@@ -575,8 +589,8 @@ function cleanQuoteLines(l) {
   const mon = v => { const n = Number(v); return isFinite(n) && Math.abs(n) < 1e9 ? Math.round(n * 100) / 100 : null; }, txt = (x, n) => String(x ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
   const items = (Array.isArray(l.items) ? l.items : []).slice(0, 40).map(x => ({ kind: x && x.kind === 'adder' ? 'adder' : 'config', name: txt(x && x.name, 160), price: mon(x && x.price) })).filter(x => x.name && x.price !== null);
   if (!items.length) return null;
-  const subtotal = Math.round(items.reduce((t, x) => t + x.price, 0) * 100) / 100, pct = Math.min(90, Math.max(0, mon(l.pct) || 0)), discount = Math.round(subtotal * pct) / 100;
-  return { items, subtotal, ...(pct ? { level: txt(l.level, 40) || 'Discount', pct, discount } : {}), total: Math.round((subtotal - (pct ? discount : 0)) * 100) / 100 };
+  const pc = v => Math.min(90, Math.max(0, mon(v) || 0)), pct = pc(l.pct), qpct = pc(l.qpct), o = { items, ...(pct ? { level: txt(l.level, 40) || 'Discount', pct, ...(l.on === 'adders' ? { on: 'adders' } : {}) } : {}), ...(qpct ? { qpct, qmin: Schema.qtyOf(l.qmin) } : {}) }, t = Schema.quoteMath(o);
+  return { ...o, subtotal: t.subtotal, ...(pct ? { discount: t.discount } : {}), ...(qpct ? { qdiscount: t.qdiscount } : {}), total: t.total };
 }
 // the printable quote: header, customer, line items, total, good-until date, terms
 function quoteSheet(r, q) {
@@ -587,7 +601,7 @@ function quoteSheet(r, q) {
   const L = q.lines, items = L ? L.items : [{ kind: 'config', name: `${brand} ${r.burner.name} burner, as specified on RFQ ${r.no}`, price: q.value }];
   const total = q.value != null ? q.value : L ? L.total : null, diff = L && q.value != null && Math.abs(L.total - q.value) >= 0.01;
   const spec = [f['q-v'], f['q-m'], f['q-gtd'] && 'Gas train ' + String(f['q-gtd']).replace(/\s*\(std\)\s*$/, '').toLowerCase(), f['q-gt'] && (/^(no gas|other)/i.test(f['q-gt']) ? f['q-gt'] : 'Gas train ' + f['q-gt']), f['q-tube'] && 'Air tube ' + f['q-tube'], f['q-ctlw'] || f['q-ctl'], f['q-pump'] && 'Pump: ' + f['q-pump'], f['q-oval']].filter(Boolean).map(x => String(x).replace(/\s*\(std\)\s*$/, ''));
-  const terms = quoteTerms();
+  const terms = quoteTerms(), qty = q.qty || 1, cuts = L ? Schema.quoteCuts(L) : [];
   return `<!doctype html><html><head><meta charset="utf-8"><title>Quote ${e(q.no || r.no)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>@page{size:letter;margin:16mm 15mm}*{box-sizing:border-box}body{font:10.5pt/1.45 'IBM Plex Sans',Arial,sans-serif;color:#1f2328;margin:0}
@@ -604,9 +618,10 @@ tr.tot td{border-bottom:0;border-top:2px solid #1f2328;font-size:13pt;font-weigh
 <div><div class="lab">Burner</div><b>${e(brand)} ${e(r.burner.name)}</b>${spec.length ? '<br>' + e(spec.join(' · ')) : ''}${f['q-app'] ? '<br>Application: ' + e(f['q-app']) : ''}${f['q-po'] ? '<br>Customer ref: ' + e(f['q-po']) : ''}</div></div>
 <table><thead><tr><th>Description</th><th class="n">Amount</th></tr></thead><tbody>
 ${items.map(x => `<tr><td${x.kind === 'adder' ? ' class="ad"' : ''}>${e(x.name)}</td><td class="n">${x.price != null ? (x.price < 0 ? '−' + $m(-x.price) : $m(x.price)) : ''}</td></tr>`).join('')}
-${L && L.pct ? `<tr class="sub"><td>Subtotal</td><td class="n">${$m(L.subtotal)}</td></tr><tr class="sub"><td>${e(L.level)} pricing (${L.pct}% off)</td><td class="n">−${$m(L.discount)}</td></tr>` : ''}
+${cuts.length ? `<tr class="sub"><td>Subtotal</td><td class="n">${$m(L.subtotal)}</td></tr>${cuts.map(([t, v]) => `<tr class="sub"><td>${e(t)}</td><td class="n">${v < 0 ? '' : '−'}${$m(Math.abs(v))}</td></tr>`).join('')}` : ''}
 ${diff ? `<tr class="sub"><td>Adjustment</td><td class="n">${q.value - L.total < 0 ? '−' : ''}${$m(Math.abs(q.value - L.total))}</td></tr>` : ''}
-${total != null ? `<tr class="tot"><td>Total</td><td class="n">${$m(total)}</td></tr>` : ''}</tbody></table>
+${total != null && qty > 1 ? `<tr class="sub"><td>Price each</td><td class="n">${$m(total)}</td></tr><tr class="sub"><td>Quantity</td><td class="n">${qty.toLocaleString('en-US')}</td></tr>` : ''}
+${total != null ? `<tr class="tot"><td>Total</td><td class="n">${$m(total * qty)}</td></tr>` : ''}</tbody></table>
 ${q.validUntil ? `<div class="valid">This quote is good until ${e(d(q.validUntil))}.</div>` : ''}
 ${q.note ? `<div class="note">${e(q.note)}</div>` : ''}
 ${terms ? `<div class="terms">${e(terms)}</div>` : ''}
@@ -648,6 +663,11 @@ function dataCheck() {
       add('Pricing', 'error', 'Configuration without a cost', no.configs, 'Pricing → Configurations: make its number match the item number and import the cost file, or type the cost.' + from); if (no.configs.length) out[out.length - 1].flash = true; }
     add('Pricing', 'warn', 'No costs', list.filter(b => !b.discontinued && !(pr[keyOf(b)] && pr[keyOf(b)].configs.length)).map(nm), 'Add configurations in the Pricing tab, or import them from Excel.');
     add('Pricing', 'error', 'Burner with costs but no margin (no price on RFQs)', Object.entries(pr).filter(([k, e]) => byK.has(k) && e.configs.some(c => c.price != null) && typeof e.margin !== 'number').map(([k]) => nm(byK.get(k))), 'Pricing → Margins & Tiers: type its margin.');
+    { const sp = getSpecials(), t = dayStr(new Date()), soon = addDays(30), nm2 = x => `${x.co}: ${x.k ? (byK.has(x.k) ? nm(byK.get(x.k)) : x.k) : 'every burner'}`, live = sp.filter(x => !x.until || x.until >= t);
+      add('Pricing', 'error', 'Customer special price below cost', live.map(x => [x, Sell.specialMargin(x, pr)]).filter(([, m]) => m && m.pct < 0).map(([x, m]) => `${nm2(x)} (${m.name})`), 'Pricing → Customer Pricing: raise it, or end it.');
+      add('Pricing', 'warn', 'Customer special price ends within 30 days', live.filter(x => x.until && x.until <= soon).map(x => `${nm2(x)} (${x.until})`), 'Pricing → Customer Pricing: move the end date if it’s being renewed. After it, the customer goes back to its tier.');
+      add('Pricing', 'info', 'Customer special price has ended', sp.filter(x => x.until && x.until < t).map(x => `${nm2(x)} (${x.until})`), 'Pricing → Customer Pricing: renew or delete it.');
+      add('Pricing', 'warn', 'Customer special price for a burner that’s no longer in the matrix', sp.filter(x => x.k && !byK.has(x.k)).map(nm2), 'Pricing → Customer Pricing: pick another burner or delete it.'); }
     add('Pricing', 'info', 'Price tier with no discount', priceLevels().filter(l => !l.pct).map(l => l.name), 'Pricing → Margins & Tiers: type its discount. Until then it’s the same as the trade price.');
     add('Pricing', 'info', 'Cost adder that no burner uses', Catalog.view(pf, 'now').items.filter(it => !it.key && !it.n).map(it => (it.part ? it.part + ' – ' : '') + it.name), 'Pricing → Cost Adders: pick its burners under Used On, or delete it.');
     add('Pricing', 'error', 'Cost adder rule checks an RFQ box the burner no longer has', Object.entries(pr).flatMap(([k, e]) => { const b = byK.get(k), ids = new Set((((b && b.stepDown ? Schema.withPanel(b, list) : b) || {}).rfqForm?.extra || []).map(x => x.id)), picks = new Set(Catalog.forRFQ(pf).cats.map(c => c.box));
@@ -716,8 +736,9 @@ function dataCheck() {
   add('Customers', 'warn', 'Same customer spelled more than one way', [...names.values()].filter(v => v.size > 1).map(v => [...v].join(' / ')), 'Pick one spelling (Customers tab) so the customer history and totals stay together.');
   add('Customers', 'info', 'Saved customers with no phone or email', getCustomers().filter(c => !c.contacts.some(k => k && (k.phone || k.email))).map(c => c.company), 'Add a contact phone or email in the Customers tab.');
   // ----- people and settings -----
-  add('Users', 'warn', 'No email address (can’t get RFQ, quote or comment emails)', users.filter(u => !u.email && u.role !== 'rep').map(u => `${u.full || u.name} (${u.role})`), 'Add an email in the Users tab.');
+  add('Users', 'warn', 'No email address (can’t get RFQ, quote or comment emails)', users.filter(u => !u.email && u.role !== 'rep').map(u => `${u.full || u.name} (${u.role === 'lab' ? 'lab personnel' : u.role})`), 'Add an email in the Users tab.');
   add('Users', 'info', 'Reps with no email or phone (blank “Prepared by” contact on RFQs)', users.filter(u => u.role === 'rep' && !u.email && !u.phone).map(u => u.full || u.name), 'Add it in the Users tab, or have them fill in My profile.');
+  { const w = allLab().filter(r => r.status === 'submitted'); if (w.length && !users.some(u => u.role === 'lab')) add('Users', 'warn', 'Lab requests are waiting, but nobody is Lab Personnel', w.map(r => `${r.no} ${r.f.co || ''}`), 'Give the lab manager the Lab Personnel role in the Users tab.'); }
   if (!users.some(u => u.role === 'quoter')) add('Users', 'info', 'No quoters', ['Only admins can add quotes, and the Waiting-for-quote view and quote emails go to nobody in particular'], 'Give the people who quote RFQs the Quoter role in the Users tab.');
   if (!Mail.configured()) add('Settings', 'error', 'Email isn’t set up', ['RFQs, quotes and comments can’t be emailed'], 'Set the SMTP_* variables on the container (see the README).');
   else if (!rfqTo()) add('Settings', 'warn', 'No “Send completed RFQs to” address', ['Reps have to type the office address on every RFQ'], 'Set it in Settings.');
@@ -726,6 +747,84 @@ function dataCheck() {
   else if (now - Date.parse(lb) > 2 * day) add('Settings', 'error', 'No backup for more than 2 days', [`Last backup ${new Date(lb).toLocaleString()}`], 'Click “Back up now” in Settings, and check the container is running overnight.');
   const order = { error: 0, warn: 1, info: 2 };
   return { at: new Date().toISOString(), issues: out.sort((a, b) => order[a.level] - order[b.level]) };
+}
+
+// the price of an RFQ's choices (b: { k, sel, fields, co }) from today's prices or the next price list. Everything but `priv` is safe to send: trade
+// prices only, never a cost, a margin or a note. priv has the costs, for the admin's Price Tester
+function priceFor(b, which) {
+  const k = String(b.k || '').toLowerCase();
+    const bu = getBurners().find(x => keyOf(x) === k), pf = readPF(), e = (listOf(pf, which) || {})[k] || { configs: [], adders: [] };
+    const bx = bu && Schema.withPicks(bu.stepDown ? Schema.withPanel(bu, getBurners()) : bu, rfqPicks()); // with the dropdowns the admin's own categories add
+    const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
+    const r = Pricing.match(e.configs, b.sel, bu, e.pn);
+    // each adder says whether its rule puts it on this RFQ automatically
+    const sp = specialsFor(b.co), levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
+    const gt = String(fields['q-gt'] || '').trim().toUpperCase(); // the gas train picked on the RFQ decides; blank = the standard one, or the trains' rules
+    const sx = bu ? Schema.stdBoxes(bu, rfqPicks()) : [], stdOf = box => { const x = sx.find(y => y.box === box); return x ? x.cur ? (x.opts.find(o => o[0] === x.cur) || [])[1] || '' : x.base : ''; }, wv = t => /^with(?!out)/i.test(t) ? 'with' : /^without/i.test(t) ? 'without' : '';
+    const byId = new Map(pf.items.map(i => [i.id, i])), kindOfA = a => { const it = byId.get(a.id); return !it ? '' : it.key ? /^(xv|gv):with$/.test(it.key) ? 'valve' : '' : it.cat === 'c-pump' ? 'pump' : ''; };
+    const S1 = Pricing.withStandards(e.adders, kindOfA, { pump: stdOf('q-pump'), valve: wv(stdOf('q-oval')) }, { pump: /^other/i.test(fields['q-pump'] || '') ? 'Other (see notes)' : r.sel.pump, valve: r.sel.xv });
+    const sell = c => Schema.trade(c, e.margin), cfg = c => c && { id: c.id, name: c.name, unknown: c.unknown, price: sell(c.price) }; // picked field by field, so nothing else about a price can slip out
+    return { priv: { e, bu, bx, r, base: r.match, adders: S1.adders }, match: cfg(r.match), alts: (r.alts || []).map(cfg), candidates: (r.candidates || []).map(cfg), tie: r.tie, total: r.total, noMargin: e.configs.length > 0 && typeof e.margin !== 'number',
+      whichControl: r.sel.ctl === 'with' && !r.sel.ctln && !!bu && Pricing.controlsOf(bu).length > 0,
+      included: S1.included, cantLess: S1.cantLess, otherPump: S1.other, // the standard pump and valve are in the burner's own cost
+      adders: S1.adders.slice().sort((x, y) => x.gt && y.gt && bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0)
+        .map(a => ({ id: a.id, name: a.name, ...(a.part ? { part: a.part } : {}), ...(a.cat ? { cat: a.cat } : {}), ...(a.gt ? { gt: a.gt } : {}), price: a.lessCost ? (x => x === null ? null : Math.round((x - sell(a.lessCost)) * 100) / 100)(sell(a.price)) : sell(a.price), ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), ...(a.picked ? { auto: true, why: 'Picked on the RFQ. Priced as the difference from the standard one, which is in the burner’s price' } : a.gt && gt ? { auto: a.gt.toUpperCase() === gt, why: 'Gas train picked on the RFQ' } : { auto: Pricing.ruleHolds(a.rule, r.sel, fields, bx), why: Pricing.describeRule(a.rule, bx) }) })),
+      gtBox: !!gt,
+      levels, level: lv ? lv.id : '', customer: cust ? cust.company : '',
+      qty: qtyBreaks().at.map(n => Schema.qtyBreak(qtyBreaks(), k, n) || { min: n, pct: 0 }), // off the tier's price, by quantity
+      specials: sp.filter(x => !x.k || x.k === k).map(x => ({ k: x.k, cfg: x.cfg, type: x.type, value: x.value, until: x.until })) }; // this customer's special prices
+}
+// a price sheet: final prices only, for a tier or for one customer. q: { list, tier, co, brand, fuel, qty, opts }
+function sheetOf(q) {
+  const which = q.get('list') === 'next' ? 'next' : 'now', pf = readPF(), prices = listOf(pf, which) || pf.now, burners = getBurners(), co = String(q.get('co') || '').trim().slice(0, 120), cust = co ? getCustomers().find(c => custKey(c.company) === custKey(co)) : null, tier = priceLevels().find(l => l.id === (co ? cust && cust.level : q.get('tier'))) || null;
+  const day = which === 'next' && pf.next ? pf.next.effective : dayStr(new Date()), byId = new Map(pf.items.map(i => [i.id, i])), nice = new Date(day + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const kindOf = a => { const it = byId.get(a.id); return !it ? '' : it.key ? /^(xv|gv):with$/.test(it.key) ? 'valve' : '' : it.cat === 'c-pump' ? 'pump' : ''; }, picks = Catalog.forRFQ(pf);
+  const stdOf = b => { const d = Schema.pickDefaults(b, picks); return { pump: d['q-pump'] || '', valve: /^with(?!out)/i.test(d['q-oval'] || '') ? 'with' : '' }; };
+  const s = Sell.sheet({ burners, prices, tier, specials: specialsFor(co).filter(x => !x.until || x.until >= day), breaks: qtyBreaks(), qty: q.get('qty') === '1', opts: q.get('opts') === '1', brand: String(q.get('brand') || ''), fuel: String(q.get('fuel') || ''), kindOf, stdOf });
+  const who = cust ? cust.company : co || (tier ? tier.name : 'Trade');
+  return { ...s, who, title: `${who} price list`, dated: which === 'next' && pf.next ? `Effective ${nice}` : `Prices as of ${nice}`, opts: q.get('opts') === '1', modes: s.burners.some(b => b.rows.some(r => r.mode)), heads: s.at.length ? [`1–${s.at[0] - 1}`, ...s.at.map((n, i) => s.at[i + 1] ? `${n}–${s.at[i + 1] - 1}` : `${n}+`)] : ['Price'],
+    foot: 'Prices are in US dollars for each burner with its standard pump and valve. Controls, gas trains and other options are extra.', file: `Price-list-${who.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}-${day}` };
+}
+function sheetHtml(s) {
+  const e = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), $m = n => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), n = 2 + (s.modes ? 1 : 0), brands = new Set(s.burners.map(b => b.brand));
+  const px = l => l.map(p => `<td class="n">${$m(p)}</td>`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${e(s.title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>@page{size:letter;margin:14mm 13mm}*{box-sizing:border-box}body{font:9.5pt/1.4 'IBM Plex Sans',Arial,sans-serif;color:#1f2328;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #c8102e;padding-bottom:10px;margin-bottom:10px}.top img{height:36px;margin-right:16px}h1{font-size:17pt;font-weight:600;margin:0;text-align:right}.meta{text-align:right;color:#5c6670}
+table{width:100%;border-collapse:collapse}thead{display:table-header-group}th{font-size:8.5pt;font-weight:500;color:#5c6670;text-align:left;border-bottom:1px solid #c4cad1;padding:4px 0}td{padding:3.5px 10px 3.5px 0;border-bottom:1px solid #e6e9ec;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap;padding:3.5px 0 3.5px 12px}
+tr{break-inside:avoid}tr.b td{font-weight:600;font-size:10.5pt;padding-top:11px;border-bottom:1px solid #1f2328;break-after:avoid}tr.b span{font-weight:400;font-size:9pt;color:#5c6670}tr.o td{color:#3a4148;font-size:9pt}tr.o td:first-child{padding-left:12px}.foot{margin-top:14px;font-size:8.5pt;color:#5c6670}</style></head><body>
+<div class="top"><div>${[...brands].map(b => `<img src="/logos/${/wayne/i.test(b) ? 'wayne' : 'beckett'}.png" alt="${e(b)}">`).join('')}</div><div><h1>${e(s.title)}</h1><div class="meta">${e(s.dated)}</div></div></div>
+<table><thead><tr><th>Configuration</th><th>Voltage</th>${s.modes ? '<th>Firing mode</th>' : ''}${s.heads.map(h => `<th class="n">${e(h)}</th>`).join('')}</tr></thead><tbody>
+${s.burners.map(b => `<tr class="b"><td colspan="${n + s.heads.length}">${e(b.brand)} ${e(b.burner)} <span>${b.fuel === 'gas' ? 'Gas' : 'Oil'}</span></td></tr>` + b.rows.map(r => `<tr><td>${e(r.name)}</td><td>${e(r.volts.join(', '))}</td>${s.modes ? `<td>${e(r.mode)}</td>` : ''}${px(r.prices)}</tr>`).join('') + b.opts.map(o => `<tr class="o"><td colspan="${n}">${e((o.part ? o.part + ' – ' : '') + o.name)}</td>${px(o.prices)}</tr>`).join('')).join('')}
+</tbody></table><p class="foot">${e(s.foot)}${s.at.length ? ' Quantity prices are for each burner when that many are ordered.' : ''}</p></body></html>`;
+}
+
+// ---------- application lab requests (Lab Request tab; the form itself is html/labform.js) ----------
+const LAB_ST = { draft: 'Draft', submitted: 'Submitted', info: 'Needs Info', progress: 'In Progress', done: 'Completed', cancelled: 'Cancelled' };
+const labFile = id => path.join(F.lab, id + '.json');
+const getLab = id => { const r = readJSON(labFile(id), null); return r && r.id ? r : null; };
+const allLab = () => fs.readdirSync(F.lab).filter(f => /^[a-f0-9]{12}\.json$/.test(f)).map(f => readJSON(path.join(F.lab, f), null)).filter(r => r && r.id);
+const saveLab = r => { r.updated = new Date().toISOString(); writeJSON(labFile(r.id), r); };
+const isLab = u => u.role === 'lab' || u.role === 'admin'; // works the requests: status, project number
+const canSeeLab = (u, r) => r.by === u.name || u.role === 'admin' || (u.role !== 'rep' && r.status !== 'draft');
+const canEditLab = (u, r) => u.role === 'admin' || (r.by === u.name && ['draft', 'submitted', 'info'].includes(r.status)); // locked once the lab has started on it
+const labTo = () => { const s = String(getSettings().labTo || '').trim(); return s ? Mail.splitList(s) : users.filter(u => u.role === 'lab' && Mail.isEmail(u.email)).map(u => u.email); };
+const labRows = r => [1, 2, 3, 4].map(n => ({ m: r.f[`a${n}m`] || '', r: r.f[`a${n}r`] || '', b: r.f[`a${n}b`] || '' })).filter(x => x.m || x.r || x.b);
+const labSum = (r, u) => ({ id: r.id, no: r.no, by: r.by, byFull: r.byFull || r.by, mine: r.by === u.name, at: r.at, sentAt: r.sentAt || '', status: r.status, co: r.f.co || '', models: labRows(r).map(x => x.m).filter(Boolean).join(', '), burners: [...new Set(labRows(r).map(x => x.b).filter(Boolean))].join(', '), need: r.f.need || '', prj: r.f.prj || '', files: (r.files || []).length, notes: (r.notes || []).length });
+const labView = (r, u) => ({ ...labSum(r, u), f: r.f, updated: r.updated, files: (r.files || []).map(({ id, name, size, by, byFull, at }) => ({ id, name, size, byFull: byFull || by, at, del: u.role === 'admin' || by === u.name })), notes: r.notes || [], log: r.log || [], edit: canEditLab(u, r), office: isLab(u) });
+const labNext = () => { const y = String(new Date().getFullYear()).slice(2), n = allLab().reduce((a, r) => { const m = /^LAB-(\d\d)-(\d+)$/.exec(r.no); return m && m[1] === y ? Math.max(a, +m[2]) : a; }, 0); return `LAB-${y}-${String(n + 1).padStart(3, '0')}`; };
+const labPdf = (r, me) => renderPDF({ url: `http://127.0.0.1:${PORT}/api/lab/${r.id}/print`, readyExpr: "document.readyState === 'complete' && document.fonts.status === 'loaded'", cookie: { name: 'bm_s', value: makeToken(me.name, me.ver || 0, 120e3) } });
+const labPdfName = r => `${r.no}${r.f.co ? '-' + r.f.co.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') : ''}.pdf`;
+const LAB_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', txt: 'text/plain', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', dwg: 'application/octet-stream', dxf: 'application/octet-stream', step: 'application/octet-stream', stp: 'application/octet-stream', zip: 'application/zip' };
+// tells the other side: the lab about a request, or the person who made it about the lab's answer. Push to their phones, and email when it's set up
+async function labTell(r, me, toLab, title, text, attach) {
+  const names = (toLab ? users.filter(u => u.role === 'lab').map(u => u.name) : [r.by]).filter(n => n !== me.name); notify(names, { title, tag: 'lab-' + r.id, url: '/?lab=' + r.id, body: `${r.no}${r.f.co ? ' – ' + r.f.co : ''}: ${text}`.slice(0, 200) });
+  if (!Mail.configured()) return { mailed: null, mailError: null }; const owner = users.find(u => u.name === r.by), to = (toLab ? labTo() : [owner && owner.email]).filter(x => Mail.isEmail(x) && x !== me.email).slice(0, 10); if (!to.length) return { mailed: null, mailError: null };
+  try { let att = []; if (attach) { att = [{ filename: labPdfName(r), type: 'application/pdf', content: await labPdf(r, me) }]; let n = 0; for (const x of r.files || []) { const f = path.join(F.lab, 'files', path.basename(x.file)); if (!fs.existsSync(f) || (n += x.size) > 15 * 1024 * 1024) continue; att.push({ filename: x.name, type: LAB_TYPES[x.name.split('.').pop().toLowerCase()] || 'application/octet-stream', content: fs.readFileSync(f) }); } }
+    const rows = labRows(r).map(x => `  ${[x.m, x.r && x.r + ' GPH', x.b].filter(Boolean).join(', ')}`), out = await Mail.sendMail({ to, replyTo: me.email, subject: `${title}: ${r.no}${r.f.co ? ' – ' + r.f.co : ''}`, attachments: att,
+      text: [`${title} (${r.no}).`, '', r.f.co ? `Customer: ${r.f.co}` : '', rows.length ? 'Appliances:\n' + rows.join('\n') : '', r.f.need ? `Requested completion: ${LabForm.day(r.f.need)}` : '', text ? '\n' + text : '', '', `From ${me.full || me.name}.`].filter((l, i, a) => l || (a[i - 1] && i < a.length - 1)).join('\n') }); return { mailed: out.to, mailError: null }; }
+  catch (e) { console.error('Lab request mail:', e.message); return { mailed: null, mailError: e.message }; }
 }
 
 // ---------- API ----------
@@ -752,6 +851,46 @@ async function api(req, res, url) {
   const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), picks: rfqPicks(), gts: Object.fromEntries(getGasTrains().map(t => [t.code, { t: [t.pipe && t.pipe + ' in', ...(t.volts || [])].filter(Boolean).join(', '), ...(t.min != null ? { min: t.min } : {}), ...(t.max != null ? { max: t.max } : {}), ...((t.modes || []).length ? { m: t.modes } : {}) }]).filter(x => Object.keys(x[1]).length > 1 || x[1].t)), lostReasons: LOST_REASONS, quoteDays: quoteDays() });
   if (p === '/api/me') return me ? send(res, 200, meInfo(me)) : send(res, 401, { error: 'Not signed in', setup: users.length > 0 });
   if (!me) return send(res, 401, { error: 'Not signed in' });
+
+  // Lab Personnel: the matrix, customers (contact details only) and lab requests; nothing about RFQs, quotes, jobs or prices
+  if (me.role === 'lab' && !p.startsWith('/api/lab') && !(m === 'GET' && ['/api/burners', '/api/xref', '/api/ranges', '/api/gastrains', '/api/gastrains/options', '/api/specs/search', '/api/burners/sheet.pdf', '/api/customers', '/api/push/key'].includes(p)) && !(m === 'POST' && (p.startsWith('/api/push/') || ['/api/profile', '/api/password', '/api/specs/miss', '/api/xref/miss'].includes(p)))) return send(res, 403, { error: 'Your account can see the burner matrix, customers and lab requests' });
+  // ----- application lab requests -----
+  if (p === '/api/lab' && m === 'GET') return send(res, 200, allLab().filter(r => canSeeLab(me, r)).map(r => labSum(r, me)).sort((a, b) => String(b.sentAt || b.at).localeCompare(String(a.sentAt || a.at))));
+  if (p === '/api/lab' && m === 'POST') { // a new draft
+    const b = (await readBody(req, 128 * 1024)) || {}, f = LabForm.clean(b.f), r = { id: crypto.randomBytes(6).toString('hex'), no: labNext(), by: me.name, byFull: me.full || me.name, at: new Date().toISOString(), status: 'draft', f, files: [], notes: [], log: [] };
+    if (!isLab(me)) delete f.prj; saveLab(r); act(`Started lab request ${r.no}${f.co ? ' for ' + f.co : ''}`); return send(res, 201, labView(r, me));
+  }
+  const lm = /^\/api\/lab\/([a-f0-9]{12})(?:\/(submit|status|notes|files|pdf|print)(?:\/([a-f0-9]{10}))?)?$/.exec(p);
+  if (lm) {
+    let r = getLab(lm[1]); if (!r || !canSeeLab(me, r)) return send(res, 404, { error: 'No such lab request' }); const what = lm[2] || '', now = new Date().toISOString();
+    if (!what && m === 'GET') return send(res, 200, labView(r, me));
+    if (what === 'print' && m === 'GET') return send(res, 200, `<!doctype html><html><head><meta charset="utf-8"><title>${r.no}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="${LabForm.FONTS}" rel="stylesheet"><style>@page{size:letter;margin:0}body{margin:0}${LabForm.CSS}</style></head><body>${LabForm.html(r, { print: true })}</body></html>`, 'text/html; charset=utf-8');
+    if (what === 'pdf' && m === 'GET') { let pdf; try { pdf = await labPdf(r, me); } catch (e) { console.error('Lab PDF:', e.message); return send(res, 502, { error: 'Could not build the PDF: ' + e.message }); } return send(res, 200, pdf, 'application/pdf', { 'Content-Disposition': `attachment; filename="${labPdfName(r)}"` }); }
+    if (!what && m === 'PUT') { // the boxes. The person who made it (until the lab starts), or an admin; the lab fills in the project number
+      const b = (await readBody(req, 128 * 1024)) || {}, f = LabForm.clean(b.f); r = getLab(r.id); if (!r) return send(res, 404, { error: 'No such lab request' });
+      if (!canEditLab(me, r)) { if (!isLab(me)) return send(res, 409, { error: 'The lab has started on this request, so it can’t be changed. Send them a message instead.' }); if (f.prj) r.f.prj = f.prj; else delete r.f.prj; }
+      else { if (b.updated && b.updated !== r.updated) return send(res, 409, { error: 'Someone else changed this request since you opened it. Reload to see their changes.' }); if (!isLab(me)) { if (r.f.prj) f.prj = r.f.prj; else delete f.prj; } r.f = f; }
+      saveLab(r); return send(res, 200, labView(r, me));
+    }
+    if (!what && m === 'DELETE') { if (me.role !== 'admin' && !(r.by === me.name && r.status === 'draft')) return send(res, 403, { error: 'Only an admin can delete a request that was sent to the lab' });
+      for (const x of r.files || []) fs.rmSync(path.join(F.lab, 'files', path.basename(x.file)), { force: true }); fs.unlinkSync(labFile(r.id)); act(`Deleted lab request ${r.no}`); return send(res, 200, { ok: true }); }
+    if (what === 'submit' && m === 'POST') { await readBody(req, 1024); if (!(r.by === me.name || me.role === 'admin')) return send(res, 403, { error: 'Only the person who made it can send it' }); if (!['draft', 'info'].includes(r.status)) return send(res, 409, { error: 'It’s already with the lab' });
+      const miss = LabForm.missing(r.f); if (miss.length) return send(res, 422, { error: `Fill in ${miss.length < 2 ? miss[0] : miss.slice(0, -1).join(', ') + ' and ' + miss[miss.length - 1]} first.`, miss });
+      const again = r.status === 'info'; r.status = 'submitted'; if (!r.sentAt) r.sentAt = now; (r.log = r.log || []).push({ at: now, by: me.name, byFull: me.full || me.name, status: 'submitted' }); saveLab(r); act(`${again ? 'Sent lab request ' + r.no + ' back to the lab' : 'Submitted lab request ' + r.no}${r.f.co ? ' for ' + r.f.co : ''}`);
+      const t = await labTell(r, me, true, again ? 'Lab request updated' : 'New lab request', '', true); return send(res, 200, { ...labView(getLab(r.id) || r, me), ...t }); }
+    if (what === 'status' && m === 'POST') { const b = (await readBody(req, 4096)) || {}, st = String(b.status || ''); if (!isLab(me)) return send(res, 403, { error: 'Only the lab can change the status' }); if (!LAB_ST[st] || st === 'draft') return send(res, 422, { error: 'Pick a status' }); if (r.status === 'draft') return send(res, 409, { error: 'It hasn’t been submitted yet' }); if (st === r.status) return send(res, 200, labView(r, me));
+      r.status = st; (r.log = r.log || []).push({ at: now, by: me.name, byFull: me.full || me.name, status: st }); saveLab(r); act(`Lab request ${r.no}: ${LAB_ST[st]}`); const last = (r.notes || []).slice(-1)[0];
+      const t = r.by !== me.name ? await labTell(r, me, false, { info: 'The lab needs more information', progress: 'The lab started your request', done: 'Lab request completed', cancelled: 'Lab request cancelled', submitted: 'Lab request set back to Submitted' }[st], last && last.by === me.name && (st === 'info' || st === 'done') ? last.text : '') : {}; return send(res, 200, { ...labView(r, me), ...t }); }
+    if (what === 'notes' && m === 'POST') { const b = (await readBody(req, 16 * 1024)) || {}, t = String(b.text || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 2000); if (!t) return send(res, 422, { error: 'Write a message first' }); r = getLab(r.id);
+      (r.notes = r.notes || []).push({ id: crypto.randomBytes(4).toString('hex'), by: me.name, byFull: me.full || me.name, at: now, text: t }); r.notes = r.notes.slice(-300); saveLab(r); if (r.status !== 'draft') labTell(r, me, r.by === me.name, 'Message about a lab request', t).catch(() => {}); return send(res, 200, labView(r, me)); }
+    if (what === 'files' && !lm[3] && m === 'POST') { const b = (await readBody(req, 21 * 1024 * 1024)) || {}, name = String(b.name || '').replace(/[^\w .()&+,-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(-100), ext = name.split('.').pop().toLowerCase(), buf = Buffer.from(String(b.data || ''), 'base64');
+      if (!canEditLab(me, r) && !isLab(me)) return send(res, 409, { error: 'The lab has started on this request. Send them a message instead.' }); if (!name.includes('.') || !LAB_TYPES[ext]) return send(res, 422, { error: 'That kind of file can’t be attached. Use a PDF, picture, Office file, drawing or .zip.' }); if (!buf.length) return send(res, 422, { error: 'That file is empty' }); if (buf.length > 15 * 1024 * 1024) return send(res, 413, { error: 'Each file must be 15 MB or smaller' });
+      r = getLab(r.id); if ((r.files || []).length >= 20) return send(res, 422, { error: '20 files is the most for one request' }); const id = crypto.randomBytes(5).toString('hex'), file = `${r.id}-${id}.${ext}`; fs.writeFileSync(path.join(F.lab, 'files', file), buf); (r.files = r.files || []).push({ id, file, name, size: buf.length, by: me.name, byFull: me.full || me.name, at: now }); saveLab(r); return send(res, 200, labView(r, me)); }
+    if (what === 'files' && lm[3]) { const x = (r.files || []).find(y => y.id === lm[3]); if (!x) return send(res, 404, { error: 'No such file' }); const f = path.join(F.lab, 'files', path.basename(x.file));
+      if (m === 'GET') return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), LAB_TYPES[x.name.split('.').pop().toLowerCase()] || 'application/octet-stream', { 'Content-Disposition': `attachment; filename="${x.name}"` }) : send(res, 404, { error: 'That file is missing from the server' });
+      if (m === 'DELETE') { if (me.role !== 'admin' && (x.by !== me.name || (!canEditLab(me, r) && !isLab(me)))) return send(res, 403, { error: 'Only the person who added it can remove it' }); r.files = r.files.filter(y => y !== x); fs.rmSync(f, { force: true }); saveLab(r); return send(res, 200, labView(r, me)); } }
+    return send(res, 405, { error: 'Not allowed' });
+  }
 
   if (p === '/api/push/key' && m === 'GET') return send(res, 200, { key: Push.b64u(Push.publicKey(VAPID)) });
   if (p === '/api/push/subscribe' && m === 'POST') {
@@ -841,7 +980,7 @@ async function api(req, res, url) {
       if (me.role === 'admin') c.level = sc.level || '';
       Object.assign(c, { saved: true, notes: sc.notes || '', addedBy: sc.byFull || sc.by, added: sc.added, canEdit: staff || sc.by === me.name || c.mine > 0 });
     }
-    const hid = getCustHidden();
+    const hid = getCustHidden(); if (me.role === 'lab') for (const c of out) { for (const k of ['rfqs', 'won', 'lost', 'valueWon', 'lastBurner', 'mine', 'notes', 'level']) delete c[k]; c.canEdit = false; c.saved = true; }
     for (const c of out) { if (!c.saved) c.canEdit = true; c.hiddenAt = hid[c.key] && !(String(c.last) > hid[c.key].at || String(c.added || '') > hid[c.key].at) ? hid[c.key].at : ''; delete c.key; c.contacts = c.contacts.map(({ at, ...x }) => x); }
     return send(res, 200, out.filter(c => !c.hiddenAt).sort((a, b) => a.company.localeCompare(b.company)));
   }
@@ -871,6 +1010,7 @@ async function api(req, res, url) {
     for (const n of (Array.isArray(b.removed) ? b.removed : []).slice(0, 50)) { const k2 = String(n || '').trim().toLowerCase().slice(0, 80); if (k2) hidden[k2] = now; }
     for (const x of v.contacts) delete hidden[x.name.toLowerCase()]; // typed back in = shown again
     v.hidden = hidden;
+    if (k !== ok_) moveSpecials(b.original, v.company);
     if (i >= 0) list[i] = { ...list[i], ...v, updated: now, updatedBy: me.name };
     else list.push({ ...v, by: me.name, byFull: me.full || me.name, added: now, updated: now });
     saveCustomers(list); return send(res, 200, { ok: true, company: v.company });
@@ -906,6 +1046,7 @@ async function api(req, res, url) {
       }
       const hd = getCustHidden(); if (hd[tk]) { delete hd[tk]; writeJSON(F.custHidden, hd); }
     } else if (rf.length) { const hd = getCustHidden(); hd[k] = { at: now, by: me.name, company: co }; writeJSON(F.custHidden, hd); }
+    moveSpecials(co, to); if (to) for (const r of allLab()) if (custKey(r.f.co) === k) { r.f.co = to; writeJSON(labFile(r.id), r); }
     const keep = list.filter(c => custKey(c.company) !== k); if (keep.length !== list.length || to) saveCustomers(keep);
     act(`Deleted customer ${co}${to ? ` (moved ${moved} RFQ${moved === 1 ? '' : 's'} to ${to})` : rf.length ? ` (hidden; its ${rf.length} RFQ${rf.length > 1 ? 's' : ''} kept the name)` : ''}`);
     return send(res, 200, { ok: true, moved, hidden: !to && rf.length > 0 });
@@ -1069,7 +1210,7 @@ async function api(req, res, url) {
       let validUntil = '';
       if (b.validUntil === undefined || b.validUntil === null) validUntil = quoteDays() ? addDays(quoteDays()) : '';
       else if (String(b.validUntil).trim()) { validUntil = String(b.validUntil).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || isNaN(Date.parse(validUntil))) return send(res, 422, { error: 'Valid until must be a date' }); }
-      const lines = cleanQuoteLines(b.lines);
+      const lines = cleanQuoteLines(b.lines), qty = Schema.qtyOf(b.qty); // more than one: the price is for each
       let file = null, fname = '';
       if (b.makePdf) { /* made below, once the quote is saved */ }
       else if (b.file && b.file.data) {
@@ -1083,9 +1224,9 @@ async function api(req, res, url) {
       if (!b.makePdf && !file && value === null && !qno) return send(res, 422, { error: 'Add the quote PDF, a quote number or the price.' });
       const prev = r.quote && r.quote.file ? path.join(F.quotes, path.basename(r.quote.file)) : null; // current file, after reload
       if (prev && (!file || path.basename(prev) !== file)) fs.rmSync(prev, { force: true });
-      r.quote = { no: qno, value, note, file, fname, by: me.name, byFull: me.full || me.name, at: now, ...(validUntil ? { validUntil } : {}), ...(lines ? { lines } : {}) };
-      (r.quoteLog = r.quoteLog || []).push({ at: now, by: me.name, no: qno, value });
-      if (value !== null) r.value = value;
+      r.quote = { no: qno, value, ...(qty > 1 ? { qty } : {}), note, file, fname, by: me.name, byFull: me.full || me.name, at: now, ...(validUntil ? { validUntil } : {}), ...(lines ? { lines } : {}) };
+      (r.quoteLog = r.quoteLog || []).push({ at: now, by: me.name, no: qno, value, ...(qty > 1 ? { qty } : {}) });
+      if (value !== null) r.value = Math.round(value * qty * 100) / 100; // the whole order
       if (r.status !== 'won' && r.status !== 'lost') { // quoting moves it to Quoted
         r.status = 'quoted'; r.statusAt = now; r.statusBy = me.name;
         (r.statusLog = r.statusLog || []).push({ at: now, by: me.name, status: 'quoted', value: r.value });
@@ -1099,13 +1240,13 @@ async function api(req, res, url) {
         catch (e) { console.error('Quote PDF:', e.message); pdfError = e.message; file = null; }
       }
       if (r.by !== me.name) notify([r.by], { title: 'Quote ready', tag: 'q-' + r.id, url: '/?rfq=' + r.id,
-        body: `RFQ ${r.no}${r.fields['q-co'] ? ' – ' + r.fields['q-co'] : ''}${value !== null ? ': $' + value.toLocaleString('en-US') : ''}${qno ? ' (' + qno + ')' : ''}` });
+        body: `RFQ ${r.no}${r.fields['q-co'] ? ' – ' + r.fields['q-co'] : ''}${value !== null ? ': $' + value.toLocaleString('en-US') + (qty > 1 ? ` each × ${qty}` : '') : ''}${qno ? ' (' + qno + ')' : ''}` });
       let mailed = null, mailError = null;
       if (b.emailRep && Mail.configured()) { // let the rep know, with the quote attached
         const owner = users.find(u => u.name === r.by), to = [owner && owner.email, r.fields['q-repe']].filter(Mail.isEmail).slice(0, 1);
         if (to.length) {
           const lines = [`The quote for RFQ ${r.no} (${r.burner.brand} ${r.burner.name}${r.fields['q-co'] ? ', ' + r.fields['q-co'] : ''}) is ready.`, '',
-            qno ? `Quote number: ${qno}` : '', validUntil ? `Good until: ${new Date(validUntil + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : '', value !== null ? `Price: $${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '', note ? `Note: ${note}` : '',
+            qno ? `Quote number: ${qno}` : '', validUntil ? `Good until: ${new Date(validUntil + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : '', value !== null ? `Price: $${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}${qty > 1 ? ` each, $${(value * qty).toLocaleString('en-US', { maximumFractionDigits: 2 })} for ${qty}` : ''}` : '', note ? `Note: ${note}` : '',
             '', `Quoted by ${me.full || me.name}.`].filter((l, i, a) => l || (a[i - 1] && i < a.length - 1));
           try { const out = await Mail.sendMail({ to, replyTo: me.email, subject: `Quote ready: RFQ ${r.no}` + (r.fields['q-co'] ? ` – ${r.fields['q-co']}` : ''), text: lines.join('\n'),
               attachments: file ? [{ filename: fname, type: 'application/pdf', content: fs.readFileSync(path.join(F.quotes, file)) }] : [] }); mailed = out.to; }
@@ -1396,6 +1537,7 @@ async function api(req, res, url) {
       const rs = getRanges(); let rc = false; // and firing ranges
       for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
       if (rc) writeJSON(F.ranges, rs, true);
+      { const sp = getSpecials(); if (sp.some(x => x.k === ok)) { for (const x of sp) if (x.k === ok) x.k = nk; saveSpecials(sp); } const st = getSettings(); if (st.qtyBreaks && st.qtyBreaks.by && st.qtyBreaks.by[ok]) { st.qtyBreaks.by[nk] = st.qtyBreaks.by[ok]; delete st.qtyBreaks.by[ok]; writeJSON(F.settings, st); } }
       const pf = Catalog.load(readJSON(F.pricing, {}), priceCtx()); if (Catalog.renameBurner(pf, ok, nk)) { mat(pf); writeJSON(F.pricing, Catalog.strip(pf)); } // and its prices
     }
     if (!e && /^https?:/i.test(burner.image || '')) setTimeout(() => localizePhotos(me.name).catch(() => {}), 100);
@@ -1405,7 +1547,7 @@ async function api(req, res, url) {
   // everything the Pricing tab needs: both price lists with each burner's cost adders worked out, and the catalog as edited in each
   const noCost = pf => { const n = Costs.without(pf, getBurners(), null); return n.parts.length + n.configs.length; };
   const priceView = pf => { const v = { now: Catalog.view(pf, 'now'), next: pf.next ? Catalog.view(pf, 'next') : null };
-    return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf), tiers: priceLevels(), tierUse: getCustomers().reduce((o, c) => { if (c.level) o[c.level] = (o[c.level] || 0) + 1; return o; }, {}), noCost: noCost(pf) }; };
+    return { now: pf.now, next: pf.next && { effective: pf.next.effective, note: pf.next.note, by: pf.next.by, prices: pf.next.prices }, today: dayStr(new Date()), catalog: v, rev: { now: Catalog.rev(v.now), next: v.next && Catalog.rev(v.next) }, picks: Catalog.forRFQ(pf), tiers: priceLevels(), qty: qtyBreaks(), specials: getSpecials(), tierUse: getCustomers().reduce((o, c) => { if (c.level) o[c.level] = (o[c.level] || 0) + 1; return o; }, {}), noCost: noCost(pf) }; };
   if (p === '/api/pricing/alert' && m === 'GET') return send(res, 200, { noCost: noCost(readPF()) }); // the red count on the Data Check tab
   if (p === '/api/pricing' && m === 'GET') return send(res, 200, priceView(readPF()));
   if (p === '/api/pricing/catalog' && m === 'PUT') { // { list, rev, cats, items }: the Cost Adders page (lib/catalog.js save)
@@ -1530,38 +1672,55 @@ async function api(req, res, url) {
   if (p === '/api/pricing/margins' && m === 'PUT') { // { list, was: { margins, tiers }, margins: { "<brand>|<name>": % }, tiers: [{ id, name, pct }] }: the Margins & Tiers page
     const b = (await readBody(req, 256 * 1024)) || {}, which = whichList(b.list), pf = readPF(), all = listOf(pf, which); if (!all) return send(res, 404, { error: 'There is no next price list any more. Reload the page.' });
     const burners = getBurners(), old = priceLevels(), cur = marginsOf(all), sorted = o => JSON.stringify(Object.entries(o || {}).sort());
-    if (!b.was || sorted(b.was.margins) !== sorted(cur) || JSON.stringify(b.was.tiers) !== JSON.stringify(old)) return send(res, 409, { error: 'Someone else changed the margins or tiers since you opened this page. Reload to see their changes.' });
+    if (!b.was || sorted(b.was.margins) !== sorted(cur) || JSON.stringify(b.was.tiers) !== JSON.stringify(old) || (b.qty && JSON.stringify(b.was.qty) !== JSON.stringify(qtyBreaks()))) return send(res, 409, { error: 'Someone else changed the margins, tiers or quantity breaks since you opened this page. Reload to see their changes.' });
     const tiers = [], seen = new Set(), set = [];
     for (const x of (Array.isArray(b.tiers) ? b.tiers : []).slice(0, 30)) { const name = String((x && x.name) || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40), raw = String((x && x.pct) ?? '').replace(/[%\s]/g, ''), pct = Number(raw || 0);
       if (!name && !raw) continue; if (!name) return send(res, 422, { error: 'Every tier needs a name' }); if (/^trade( price)?$/i.test(name)) return send(res, 422, { error: '“Trade” is the price before any discount, so it can’t be a tier' });
       if (!isFinite(pct) || pct < 0 || pct > 90) return send(res, 422, { error: `${name}: the discount must be 0 to 90 %` }); if (seen.has(name.toLowerCase())) return send(res, 422, { error: `${name} is listed twice` }); seen.add(name.toLowerCase());
       tiers.push({ id: old.some(o => o.id === x.id) ? x.id : crypto.randomBytes(4).toString('hex'), name, pct: Math.round(pct * 100) / 100 }); }
+    const Q = b.qty ? Sell.cleanBreaks(b.qty, new Set(burners.map(keyOf))) : null; if (Q && Q.error) return send(res, 422, { error: Q.error });
     for (const [k, v] of Object.entries(b.margins && typeof b.margins === 'object' ? b.margins : {})) { const bu = burners.find(x => keyOf(x) === k); if (!bu) continue; const n = Catalog.margin(v); if (Number.isNaN(n)) return send(res, 422, { error: `${bu.brand} ${bu.name}: the margin must be a number from 0 to 95` }); if (n !== (cur[k] ?? null)) set.push([k, n]); }
     for (const [k, n] of set) { const e = all[k] || (all[k] = { configs: [], own: {} }); if (n === null) delete e.margin; else e.margin = n; e.at = new Date().toISOString(); }
     if (set.length) { const t = `Changed the margin of ${set.length} burner${set.length === 1 ? '' : 's'} in ${listName(pf, which)}`; savePF(pf, me.name, t); act(t, LAST_PHIST); }
     if (JSON.stringify(tiers) !== JSON.stringify(old)) { const s = getSettings(); s.priceLevels = tiers; writeJSON(F.settings, s); act('Changed the price tiers'); }
+    if (Q && JSON.stringify(Q.qty) !== JSON.stringify(qtyBreaks())) { const s = getSettings(); s.qtyBreaks = Q.qty; writeJSON(F.settings, s); act('Changed the quantity breaks'); }
     return send(res, 200, priceView(readPF()));
   }
-  if (p === '/api/pricing/match' && m === 'POST') { // the price for an RFQ's choices. Only trade prices leave here: never a cost, a margin or a note
-    const b = (await readBody(req, 16 * 1024)) || {}, k = String(b.k || '').toLowerCase();
-    const bu = getBurners().find(x => keyOf(x) === k), e = getPricing()[k] || { configs: [], adders: [] };
-    const bx = bu && Schema.withPicks(bu.stepDown ? Schema.withPanel(bu, getBurners()) : bu, rfqPicks()); // with the dropdowns the admin's own categories add
-    const fields = {}; for (const [q, v] of Object.entries(b.fields && typeof b.fields === 'object' ? b.fields : {})) if (/^q-[a-z0-9-]{1,20}$/.test(q)) fields[q] = String(v ?? '').slice(0, 2000);
-    const r = Pricing.match(e.configs, b.sel, bu, e.pn);
-    // each adder says whether its rule puts it on this RFQ automatically
-    const levels = priceLevels(), co = custKey(b.co), cust = co ? getCustomers().find(c => custKey(c.company) === co) : null, lv = cust && levels.find(l => l.id === cust.level);
-    const gt = String(fields['q-gt'] || '').trim().toUpperCase(); // the gas train picked on the RFQ decides; blank = the standard one, or the trains' rules
-    const sx = bu ? Schema.stdBoxes(bu, rfqPicks()) : [], stdOf = box => { const x = sx.find(y => y.box === box); return x ? x.cur ? (x.opts.find(o => o[0] === x.cur) || [])[1] || '' : x.base : ''; }, wv = t => /^with(?!out)/i.test(t) ? 'with' : /^without/i.test(t) ? 'without' : '';
-    const byId = new Map(readPF().items.map(i => [i.id, i])), kindOfA = a => { const it = byId.get(a.id); return !it ? '' : it.key ? /^(xv|gv):with$/.test(it.key) ? 'valve' : '' : it.cat === 'c-pump' ? 'pump' : ''; };
-    const S1 = Pricing.withStandards(e.adders, kindOfA, { pump: stdOf('q-pump'), valve: wv(stdOf('q-oval')) }, { pump: /^other/i.test(fields['q-pump'] || '') ? 'Other (see notes)' : r.sel.pump, valve: r.sel.xv });
-    const sell = c => Schema.trade(c, e.margin), cfg = c => c && { id: c.id, name: c.name, unknown: c.unknown, price: sell(c.price) }; // picked field by field, so nothing else about a price can slip out
-    return send(res, 200, { match: cfg(r.match), alts: (r.alts || []).map(cfg), candidates: (r.candidates || []).map(cfg), tie: r.tie, total: r.total, noMargin: e.configs.length > 0 && typeof e.margin !== 'number',
-      whichControl: r.sel.ctl === 'with' && !r.sel.ctln && !!bu && Pricing.controlsOf(bu).length > 0,
-      included: S1.included, cantLess: S1.cantLess, otherPump: S1.other, // the standard pump and valve are in the burner's own cost
-      adders: S1.adders.slice().sort((x, y) => x.gt && y.gt && bu && bu.gasTrainStd ? (y.gt === bu.gasTrainStd) - (x.gt === bu.gasTrainStd) : 0)
-        .map(a => ({ id: a.id, name: a.name, ...(a.part ? { part: a.part } : {}), ...(a.cat ? { cat: a.cat } : {}), ...(a.gt ? { gt: a.gt } : {}), price: a.lessCost ? (x => x === null ? null : Math.round((x - sell(a.lessCost)) * 100) / 100)(sell(a.price)) : sell(a.price), ...(a.gt && bu && a.gt === bu.gasTrainStd ? { std: true } : {}), ...(a.picked ? { auto: true, why: 'Picked on the RFQ. Priced as the difference from the standard one, which is in the burner’s price' } : a.gt && gt ? { auto: a.gt.toUpperCase() === gt, why: 'Gas train picked on the RFQ' } : { auto: Pricing.ruleHolds(a.rule, r.sel, fields, bx), why: Pricing.describeRule(a.rule, bx) }) })),
-      gtBox: !!gt,
-      levels, level: lv ? lv.id : '', customer: cust ? cust.company : '' });
+  if (p === '/api/pricing/match' && m === 'POST') { // the price for an RFQ's choices. Only trade prices leave here
+    const { priv, ...out } = priceFor((await readBody(req, 16 * 1024)) || {}, 'now'); return send(res, 200, out);
+  }
+  if (p === '/api/pricing/specials' && m === 'PUT') { // { was, rows }: the Customer Pricing page
+    const b = (await readBody(req, 1024 * 1024)) || {}, old = getSpecials(), pf = readPF(); if (JSON.stringify(b.was) !== JSON.stringify(old)) return send(res, 409, { error: 'Someone else changed customer pricing since you opened this page. Reload to see their changes.' });
+    const names = new Map(); for (const r of allRfqs()) { const c = String(r.fields['q-co'] || '').trim(); if (c) names.set(custKey(c), c); } for (const c of getCustomers()) names.set(custKey(c.company), c.company);
+    const r = Sell.cleanSpecials(b.rows, old, { burners: getBurners(), prices: pf.now, next: pf.next && pf.next.prices, known: c => names.get(custKey(c)) || '', key: custKey, who: me.name }); if (r.error) return send(res, 422, r);
+    if (JSON.stringify(r.list) !== JSON.stringify(old)) { const had = new Map(old.map(x => [x.id, JSON.stringify(x)])), ids = new Set(r.list.map(x => x.id)), cos = [...new Set([...r.list.filter(x => had.get(x.id) !== JSON.stringify(x)), ...old.filter(x => !ids.has(x.id))].map(x => x.co))]; saveSpecials(r.list); act(`Changed special pricing${cos.length ? ' for ' + cos.slice(0, 4).join(', ') + (cos.length > 4 ? ` and ${cos.length - 4} more` : '') : ''}`); }
+    return send(res, 200, priceView(readPF()));
+  }
+  if (p === '/api/pricing/test' && m === 'POST') { // the Price Tester (admins): the same answer an RFQ gets, with the costs behind it
+    const b = (await readBody(req, 16 * 1024)) || {}, which = whichList(b.list), o = priceFor(b, which), { e, r, adders } = o.priv, k = String(b.k || '').toLowerCase(), net = a => a.price == null ? null : Math.round((a.price - (a.lessCost || 0)) * 100) / 100, raw = new Map(adders.map(a => [a.id, a]));
+    const all = [r.match, ...r.alts, ...r.candidates].filter(Boolean), base = (b.cfg && all.find(c => c.id === b.cfg)) || (r.match && !r.alts.length ? r.match : null), std = o.adders.find(a => a.std), on = o.adders.filter(a => a.auto);
+    if (std && !o.gtBox && !on.some(a => a.gt)) on.push(std); // the burner's standard gas train goes on by itself
+    const out = { configs: [...new Map(all.map(c => [c.id, { id: c.id, name: c.name }])).values()], cfg: base ? base.id : '', noMargin: o.noMargin, total: o.total, included: o.included, missing: on.filter(a => a.price === null).map(a => a.name), customer: o.customer, levels: o.levels, margin: e.margin };
+    if (!base || base.price == null || o.noMargin) return send(res, 200, out);
+    const rows = [{ kind: 'config', name: base.name, cost: base.price, price: Schema.trade(base.price, e.margin) }, ...on.filter(a => a.price !== null).map(a => ({ kind: 'adder', name: (a.part ? a.part + ' – ' : '') + a.name, why: a.why || (a.std ? 'The burner’s standard gas train' : ''), cost: net(raw.get(a.id)), price: a.price }))];
+    const cost = Math.round(rows.reduce((t, x) => t + x.cost, 0) * 100) / 100, qty = Schema.qtyOf((b.fields || {})['q-qty']), own = o.levels.find(l => l.id === o.level) || null, sp = Schema.pickSpecial(o.specials, k, base.id), Q = qtyBreaks();
+    const calc = (lv, spc, n) => { const q = spc ? null : Schema.qtyBreak(Q, k, n), items = spc && spc.type === 'price' ? rows.map(x => x.kind === 'config' ? { ...x, price: spc.value } : x) : rows, l = { items, ...(spc && spc.type === 'pct' ? { level: 'Special', pct: spc.value } : lv && lv.pct ? { level: lv.name, pct: lv.pct } : {}), ...(spc && spc.type === 'price' ? { on: 'adders' } : {}), ...(q ? { qpct: q.pct, qmin: q.min } : {}) }, t = Schema.quoteMath(l); return { ...t, cuts: Schema.quoteCuts({ ...l, ...t }) }; };
+    const pick = b.level === undefined || b.level === '*' ? null : String(b.level), lv = pick === null ? own : o.levels.find(l => l.id === pick) || null, use = pick === null ? sp : null, t = calc(lv, use, qty), steps = [1, ...Q.at.filter((_, i) => Q.all[i] != null || (Q.by[k] || [])[i] != null)];
+    return send(res, 200, { ...out, rows, cost, qty, ...t, level: lv ? lv.id : '', special: use ? { type: use.type, value: use.value, until: use.until } : null,
+      steps, grid: [{ name: 'Trade price', lv: null }, ...o.levels.map(l => ({ name: l.name, lv: l })), ...(sp ? [{ name: o.customer || b.co, sp }] : [])].map(g => ({ name: g.name + (g.sp ? ' (special)' : ''), on: use ? !!g.sp : !g.sp && (g.lv ? g.lv.id : '') === (lv ? lv.id : ''), prices: steps.map(n => calc(g.sp ? own : g.lv, g.sp || null, n).total) })) });
+  }
+  if (p === '/api/pricing/sheet' && m === 'GET') return send(res, 200, sheetOf(url.searchParams));
+  if (p === '/api/pricing/sheet.html' && m === 'GET') return send(res, 200, sheetHtml(sheetOf(url.searchParams)), 'text/html; charset=utf-8');
+  if (p === '/api/pricing/sheet.pdf' && m === 'GET') {
+    const s = sheetOf(url.searchParams); if (!s.burners.length) return send(res, 422, { error: 'Nothing to put on that price sheet' });
+    let pdf; try { pdf = await renderPDF({ url: `http://127.0.0.1:${PORT}/api/pricing/sheet.html?${url.searchParams}`, readyExpr: "document.readyState === 'complete' && document.fonts.status === 'loaded'", cookie: { name: 'bm_s', value: makeToken(me.name, me.ver || 0, 120e3) } }); } catch (e) { console.error('Price sheet PDF:', e.message); return send(res, 500, { error: 'The PDF couldn’t be made: ' + e.message }); }
+    act(`Made a price sheet (${s.who})`); return send(res, 200, pdf, 'application/pdf', { 'Content-Disposition': `attachment; filename="${s.file}.pdf"` });
+  }
+  if (p === '/api/pricing/sheet.xlsx' && m === 'GET') {
+    const s = sheetOf(url.searchParams); if (!s.burners.length) return send(res, 422, { error: 'Nothing to put on that price sheet' });
+    const cols = [{ header: 'Burner', width: 22 }, { header: 'Configuration', width: 30 }, { header: 'Voltage', width: 30 }, ...(s.modes ? [{ header: 'Firing mode', width: 18 }] : []), ...(s.opts ? [{ header: 'Option', width: 46 }] : []), ...s.heads.map(h => ({ header: h, width: 13, type: 'usd' }))].map((c, i, l) => ({ ...c, group: i < l.length - s.heads.length ? s.title : 'Price each' }));
+    const rows = s.burners.flatMap(b => [...b.rows.map(r => [b.brand + ' ' + b.burner, r.name, r.volts.join(', '), ...(s.modes ? [r.mode] : []), ...(s.opts ? [''] : []), ...r.prices]), ...b.opts.map(o => [b.brand + ' ' + b.burner, o.part, '', ...(s.modes ? [''] : []), o.name, ...o.prices])]);
+    act(`Made a price sheet (${s.who})`); return send(res, 200, XLSX.buildGrid({ sheet: 'Price sheet', title: `${s.title}. ${s.dated}. ${s.foot}`, cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', { 'Content-Disposition': `attachment; filename="${s.file}.xlsx"` });
   }
   if (p.startsWith('/api/manuals') && me.role !== 'admin') return send(res, 403, { error: 'Admins only' }); // kept for admins only
   if (p === '/api/manuals' && m === 'GET') { const o = MANUALS.load(); return send(res, 200, { ...o, running: MANUALS.status(), coverage: MANUALS.coverage(getBurners()) }); }
@@ -1732,7 +1891,7 @@ async function api(req, res, url) {
   // ----- admin-only: settings -----
   if (p === '/api/settings') {
     if (me.role !== 'admin') return send(res, 403, { error: 'Admins only' });
-    const info = () => { const c = Mail.config(), s = getSettings(); return { rfqTo: s.rfqTo || '', envRfqTo: RFQ_TO_ENV, effective: rfqTo(),
+    const info = () => { const c = Mail.config(), s = getSettings(); return { rfqTo: s.rfqTo || '', labTo: s.labTo || '', labUsers: users.filter(u => u.role === 'lab').map(u => u.email || u.full || u.name), envRfqTo: RFQ_TO_ENV, effective: rfqTo(),
       mail: Mail.configured(), smtpHost: c.host, smtpFrom: c.from, followUpDays: followUpDays(), stepDownWarn: stepDownWarn(),
       quoteDays: quoteDays(), quoteTerms: quoteTerms(), priceLevels: priceLevels(),
       lastBackup: s.lastBackup || null, backups: listBackups().slice(0, 5), backupKeep: BACKUP_KEEP, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }; };
@@ -1745,6 +1904,7 @@ async function api(req, res, url) {
         if (list.length > 10) return send(res, 422, { error: 'Up to 10 addresses' });
         s.rfqTo = list.join(', ');
       }
+      if (b.labTo !== undefined) { const list = Mail.splitList(b.labTo); if (!list.every(Mail.isEmail)) return send(res, 422, { error: 'Send lab requests to: enter valid email addresses, separated by commas' }); if (list.length > 10) return send(res, 422, { error: 'Up to 10 addresses' }); s.labTo = list.join(', '); }
       if (b.followUpDays !== undefined) {
         const d = Number(b.followUpDays);
         if (!Number.isInteger(d) || d < 0 || d > 90) return send(res, 422, { error: 'Follow-up days must be a whole number from 0 (off) to 90' });

@@ -296,6 +296,24 @@
     const dc = /^\d+ VDC/.exec(v); if (dc) return volt === dc[0]; if (/VDC/.test(volt)) return false; if (volt === '24 VAC') return true;
     if (xf || /^120/.test(v)) return /120/.test(volt); return /3(P|Φ)/.test(v) || /240/.test(volt); // three phase: parts run off one phase or a transformer, so either
   }
-  const S = { PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  // ---------- what a quote adds up to ----------
+  // lines: { items: [{ kind, price }], pct, on, qpct }. pct = the tier's or special % off (on: 'adders' = off the cost adders only, when the burner has a
+  // special price), then qpct = the quantity break off what's left. All per burner
+  function quoteMath(l) {
+    const r = n => Math.round(n * 100) / 100, sum = a => r(a.reduce((t, x) => t + x.price, 0)), subtotal = sum(l.items), base = l.on === 'adders' ? sum(l.items.filter(x => x.kind === 'adder')) : subtotal;
+    const discount = l.pct ? Math.round(base * l.pct) / 100 : 0, after = r(subtotal - discount), qdiscount = l.qpct ? Math.round(after * l.qpct) / 100 : 0;
+    return { subtotal, discount, qdiscount, total: r(after - qdiscount) };
+  }
+  // the discount lines of a quote, in words: [[label, amount off]]
+  const quoteCuts = l => [...(l.pct && l.discount ? [[`${l.level || 'Discount'} pricing${l.on === 'adders' ? ' on options' : ''} (${l.pct}% off)`, l.discount]] : []), ...(l.qpct ? [[`Quantity price, ${l.qmin} or more (${l.qpct}% off)`, l.qdiscount]] : [])];
+  // the quantity typed on an RFQ ("25", "25 pcs", "1,000"); 1 when there isn't one
+  const qtyOf = t => { const m = /\d[\d,]*/.exec(String(t == null ? '' : t)), n = m ? parseInt(m[0].replace(/,/g, ''), 10) : 1; return n >= 1 && n <= 1e6 ? n : 1; };
+  // quantity breaks (lib/sell.js): the one that applies to a burner at a quantity, { min, pct } or null
+  function qtyBreak(q, k, n) { let hit = null; const own = (q && q.by && q.by[k]) || []; ((q && q.at) || []).forEach((min, i) => { const v = own[i] == null ? q.all[i] : own[i]; if (n >= min && v != null) hit = { min, pct: v }; });
+    /* a blank one = the same as the quantity before it */ return hit && hit.pct ? hit : null; }
+  // the special price that applies: for this very configuration, else for the burner, else for every burner
+  const pickSpecial = (l, k, cfg) => (l || []).find(x => x.k === k && x.cfg && x.cfg === cfg) || (l || []).find(x => x.k === k && !x.cfg) || (l || []).find(x => !x.k) || null;
+  const keyOf = b => (b.brand + '|' + b.name).toLowerCase();
+  const S = { quoteMath, quoteCuts, qtyOf, qtyBreak, pickSpecial, keyOf, PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);
