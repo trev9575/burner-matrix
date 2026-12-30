@@ -1434,6 +1434,13 @@ function pvSync(load){if(!RFQ||!RFQ.raw)return;const v=(($('q-v')||{}).value||''
       s.replaceChildren(...all.filter(o=>o.value===c||fits(o.value)));s.value=c}
     const c=s.value||off[id],any=[...volt].length&&(s._all||[...s.options]).some(o=>o.value&&!/^(no control|other \(see notes\))$/i.test(o.value)&&fits(o.value));
     boxWarn(s,'pv-'+id,c&&!fits(c)?`${c} ${does} at ${volt.get(c)}, but ${RFQ.xfmr?'the burner’s parts get 120 VAC from the step-down transformer':'this RFQ is for '+v}.${RFQ.ro?'':any?' Pick one from the list: only the ones that fit are shown.':` No ${word} on the list fits, so pick Other and say what’s needed in the notes.`}`:'')}}
+// above 3 GPH an oil burner needs its external valve (unless that's turned off for the burner): With is picked and Without isn't offered. Below it again,
+// what was there before comes back. load = a saved RFQ just opened: its answer stays, with the triangle when it isn't With
+function xvSync(load){const s=$('q-oval');if(!s||s.tagName!=='SELECT'||!RFQ||!RFQ.raw)return;const B=BurnerSchema,need=B.valveNeeded(RFQ.raw,($('q-rate')||{}).value),yes=v=>/^with(?!out)/i.test(v),all=s._all||(s._all=[...s.options]),w=s.parentElement,lb=w.querySelector('label'),std=all.find(o=>yes(o.value)),why=`An external valve is required above ${B.VALVE_GPH} GPH`;
+  if(!RFQ.ro){let v=s.value;if(need){if(!load&&!yes(v)&&std){if(RFQ.xvWas===undefined)RFQ.xvWas=v;v=std.value}}else if(RFQ.xvWas!==undefined){if(yes(v))v=RFQ.xvWas;delete RFQ.xvWas}s.replaceChildren(...all.filter(o=>!need||!o.value||yes(o.value)||o.value===v));s.value=v;
+    if(need){REQ['q-oval']=fcLabel('q-oval','External valve');w.classList.add('rq');if(!lb.querySelector('.rqm')){const m=document.createElement('span');m.className='rqm';m.setAttribute('aria-hidden','true');m.textContent=' *';lb.insertBefore(m,lb.querySelector('.infob'))}}else if(!REQ0['q-oval']){delete REQ['q-oval'];w.classList.remove('rq');const m=lb.querySelector('.rqm');if(m)m.remove()}}
+  s.title=need?why:'';boxWarn(s,'xvwarn',need&&!yes(s.value)?why+'.'+(RFQ.ro?'':' Pick With external valve.'):'')}
+$('sheet').addEventListener('change',e=>{if(e.target.id==='q-rate')xvSync();else if(e.target.id==='q-oval'){if(RFQ)delete RFQ.xvWas;xvSync(1)}});
 $('sheet').addEventListener('change',e=>{if(e.target.id==='q-rate'||e.target.id==='q-m')gtSync('job');else if(e.target.id==='q-gt')gtSync()});
 $('sheet').addEventListener('click',e=>{if(e.target.closest('.gtwarn'))e.preventDefault()});
 const gtBox=meta=>{const b=RFQ.raw||{},l=b.gasTrains||[],std=l.includes(b.gasTrainStd)?b.gasTrainStd:'',f=meta.fields;if(RFQ.ro&&f&&!f['q-gt'])return '';
@@ -1551,7 +1558,7 @@ const GLOSS={
   pump:['Pump type','The oil pump (fuel unit) on the burner. <b>1</b>: single-stage, no solenoid valve. <b>C</b>: CleanCut, with a solenoid valve that cuts the oil off sharply at start and stop. <b>2</b>: two-stage, no solenoid valve. <b>3</b>: two-stage with a solenoid valve. Two-stage pumps pull harder, for two-pipe systems, long runs or a tank below the burner. <b>4</b>: two-step, for low-high firing.'],
   gtrain:['Gas train','The set of valves, regulator and safety switches that feeds gas to the burner. <b>(std)</b> is this burner’s standard one. Pipe size, voltage and the firing rates it works at are shown where we have them; only trains that suit the required input and firing mode are listed. If you’re not sure, leave it on the standard one and give the gas supply pressure.'],
   gvalve:['Gas valve','Whether the gas valve is included with the burner. This burner can come with or without one.'],
-  xvalve:['External valve','Whether a separate oil solenoid valve is fitted in the nozzle line, outside the pump, to open and shut the oil cleanly.'],
+  xvalve:['External valve','Whether a separate oil solenoid valve is fitted in the nozzle line, outside the pump, to open and shut the oil cleanly. Required above 3 GPH on most burners.'],
   ctl:['Control','Whether the burner ships <b>with</b> its primary control (or burner management control) fitted, or <b>without</b> one because the appliance supplies its own. '],
   ins:['Insertion depth','How far the end of the air tube must reach into the appliance, as the appliance maker specifies. Usually measured from the face of the burner mounting plate. Too short or too long can cause poor combustion, so ask for the maker’s figure.'],
   mount:['Mounting','<b>Adjustable flange</b>: slides along the air tube and is tightened on site, so the insertion can be set on the job. <b>Welded flange</b>: fixed at the factory at a set insertion, for a known appliance.'],
@@ -1657,7 +1664,7 @@ function openRFQ(x,meta){if(!meta.id&&meta.raw){const o=BurnerSchema.splitRFQ({b
     if(el.tagName==='SELECT'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   // fields filled from the matrix filters are fixed; change the filter in the matrix to change them
   if(meta.pre)for(const[k,v]of Object.entries(meta.pre)){const el=$(k);if(el&&v&&/^q-/.test(k)){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}
-  otInit();xfInit();gtdSync(true);ttdSync();gtSync(!meta.id&&!meta.raw&&'new');pvSync(!!(meta.id||meta.raw));
+  otInit();xfInit();gtdSync(true);ttdSync();gtSync(!meta.id&&!meta.raw&&'new');pvSync(!!(meta.id||meta.raw));xvSync(!!meta.id);
   const locks=meta.locks||LOCKABLE.filter(id=>!(meta.pre&&meta.pre[id])&&$(id)&&$(id).value.trim());RFQ.locks=locks;
   locks.forEach(id=>{const el=$(id);if(el&&el.value.trim()){if(el.tagName==='SELECT')el.disabled=true;else el.readOnly=true;el.dataset.lock='1';el.title='Set by your selections on the matrix page. Change the filter there to change this.'}});
   infoRFQ();

@@ -1302,6 +1302,7 @@ async function api(req, res, url) {
       const REQ = { 'q-co': 'Company', 'q-ct': 'Contact', 'q-ph': 'Phone', 'q-v': 'Voltage', 'q-m': 'Firing mode', 'q-mount': 'Mounting' };
       if (r.burner.fuel === 'gas' && /modulat/i.test(r.fields['q-m'] || '')) REQ['q-gtd'] = 'Gas Train Direction';
       if (r.burner.fuel === 'gas' && !(r.sends || []).length && !((r.burner.rfqForm || {}).hide || []).includes('q-gt') && ((r.burner.gasTrains || []).length || !Schema.gasValve(r.burner))) REQ['q-gt'] = 'Gas Train'; // (RFQs emailed before this was asked can still be sent again)
+      if (Schema.valveNeeded(r.burner, r.fields['q-rate']) && !(r.sends || []).length && !/^with(?!out)/i.test(r.fields['q-oval'] || '')) return send(res, 422, { error: `An external valve is required above ${Schema.VALVE_GPH} GPH. Set External valve to With before emailing.` });
       const miss = Object.keys(REQ).filter(k => !String(r.fields[k] || '').trim());
       if (miss.length) { const n = miss.map(k => REQ[k]); return send(res, 422, { error: `Fill in ${n.length < 2 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]} before emailing.` }); }
       const b = await readBody(req, 8192);

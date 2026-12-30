@@ -462,6 +462,7 @@ To throw away the live list and start again from the repo copy, stop the contain
 | `overfire` | Optional. Max overfire (combustion chamber) pressure the burner handles, inches WC |
 | `airTubes` | Optional. Air tube lengths you can order, in inches (decimals OK), e.g. `["6", "7.5", "9"]`. Picked in admin from a dropdown of every length used on any burner, or added there. The RFQ's Air Tube Length becomes a dropdown of these plus “Other (see notes)” |
 | `airTubeStd` | Optional. The standard length, one of `airTubes`. Marked “(std)” and preselected on the RFQ |
+| `valveRule` | Optional. `false` = an RFQ above 3 GPH doesn't need an external valve on this burner (admin checkbox *External valve required above 3 GPH*, on by default for every oil burner). Above 3 GPH the RFQ sets External valve to With, doesn't offer Without, and can't be emailed without it |
 | `stepDown` | Optional. `true` = show the step-down transformer warning for this burner (admin checkbox *Step-down transformer warning*) |
 | `hz50` | Optional. `["120 VAC"]` when its 120 VAC supply also comes in 50 Hz (it must be in `power`). Older saves with `true` are converted at start-up |
 | `approvals` | Optional. Any of `"UL Listed"`, `"UL Recognized"`, `"CSA"`, `"Mass Code Approved"`; `[]` = none of them; left out = not entered yet |

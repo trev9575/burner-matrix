@@ -29,7 +29,7 @@
     if (o.fields) for (const k of ['q-v', 'q-pwr']) if (k in o.fields) o.fields[k] = tx(o.fields[k]);
     if (o.xfmr) o.xfmr = tx(o.xfmr); if (o.sel && Array.isArray(o.sel.hz50)) o.sel.hz50 = o.sel.hz50.filter(v => v !== '240'); return o;
   }
-  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'motorHp', 'stepDown', 'gasTrain', 'gasTrains', 'gasTrainStd', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
+  const OPTIONAL = ['powerText', 'airTube', 'powerStd', 'biofuel', 'propane', 'discontinued', 'image', 'flameLength', 'flameWidth', 'minChamber', 'turndown', 'overfire', 'motorHp', 'stepDown', 'valveRule', 'gasTrain', 'gasTrains', 'gasTrainStd', 'phaseOut', 'phaseOutBy', 'phaseOutNote', 'airTubes', 'airTubeStd', 'hz50', 'approvals', 'variants', 'rfqForm'];
   // The RFQ sheet's built-in boxes, by section. Each burner's rfqForm can hide them, rename them, give a text box a dropdown
   // of choices (fixed: false) and add new boxes of its own. sec: customer / application / config; dd = already a dropdown.
   // Fixed ones get their choices from the burner or the matrix, so only their label can change; Company can't be hidden.
@@ -151,6 +151,7 @@
     if ('airTubes' in b && !(Array.isArray(b.airTubes) && b.airTubes.length > 0 && b.airTubes.length <= 20 && b.airTubes.every(t => str(t) && t.length <= 30) && new Set(b.airTubes.map(t => t.toLowerCase())).size === b.airTubes.length))
       e.push('airTubes: a list of the air tube lengths you can order (e.g. ["6", "9", "13"]), each listed once, or leave it out');
     if ('airTubeStd' in b && !(Array.isArray(b.airTubes) && b.airTubes.includes(b.airTubeStd))) e.push('airTubeStd: must be one of the available air tube lengths (or leave it out)');
+    if ('valveRule' in b && b.valveRule !== false) e.push('valveRule: use false to turn it off, or remove the field');
     if ('stepDown' in b && b.stepDown !== true) e.push('stepDown: use true, or remove the field');
     // gas burners: which side the gas train can come from (left is standard); left out = either side
     if ('gasTrain' in b && !(b.fuel === 'gas' && Array.isArray(b.gasTrain) && b.gasTrain.length && subset(b.gasTrain, ['left', 'right']) && new Set(b.gasTrain).size === b.gasTrain.length)) e.push(b.fuel === 'gas' ? 'gasTrain: tick left, right or both' : 'gasTrain: gas burners only');
@@ -314,6 +315,12 @@
   // the special price that applies: for this very configuration, else for the burner, else for every burner
   const pickSpecial = (l, k, cfg) => (l || []).find(x => x.k === k && x.cfg && x.cfg === cfg) || (l || []).find(x => x.k === k && !x.cfg) || (l || []).find(x => !x.k) || null;
   const keyOf = b => (b.brand + '|' + b.name).toLowerCase();
-  const S = { quoteMath, quoteCuts, qtyOf, qtyBreak, pickSpecial, keyOf, PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  // an oil burner firing above this many GPH needs an external valve, unless the rule is turned off for it (valveRule: false)
+  const VALVE_GPH = 3, NEEDS_WITH = /^with(?!out)/i;
+  // the firing rate typed on an oil RFQ, in GPH ("3.5 GPH", "490 MBH", a bare number is GPH); null when there isn't one
+  function rateGPH(t) { t = String(t == null ? '' : t).replace(/,/g, '').trim(); const m = /(\d*\.?\d+)\s*(GPH|MBH|BTU\/?h(?:r)?|kW|Boiler\s*HP|BHP)/i.exec(t) || /(\d*\.?\d+)/.exec(t); if (!m) return null; const v = parseFloat(m[1]), u = (m[2] || 'gph').toLowerCase().replace(/\s/g, '');
+    return u === 'gph' ? v : (u === 'mbh' ? v : u === 'kw' ? v * 3.41214 : u.startsWith('btu') ? v / 1000 : v * 33.4754) / 140; }
+  const valveNeeded = (b, rate) => !!b && b.fuel === 'oil' && b.valveRule !== false && !((b.rfqForm || {}).hide || []).includes('q-oval') && rateGPH(rate) > VALVE_GPH + 1e-6;
+  const S = { VALVE_GPH, rateGPH, valveNeeded, quoteMath, quoteCuts, qtyOf, qtyBreak, pickSpecial, keyOf, PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);
