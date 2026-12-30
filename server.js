@@ -196,7 +196,7 @@ const bump = k => { const a = attempts.get(k), now = Date.now(); if (!a || now -
 const failed = (ip, name) => { bump('u|' + ip + '|' + name); bump('ip|' + ip); if (attempts.size > 5000) for (const [k, a] of attempts) if (Date.now() - a.t > 15 * 60e3) attempts.delete(k); };
 
 // ---------- helpers ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.md': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 // text gets gzipped when the browser accepts it (pages, JSON, scripts shrink to about a quarter)
 const ZTYPE = /^(text\/|application\/(json|javascript|manifest\+json)|image\/svg)/;
@@ -887,6 +887,10 @@ async function api(req, res, url) {
       if (!canEditLab(me, r) && !isLab(me)) return send(res, 409, { error: 'The lab has started on this request. Send them a message instead.' }); if (!name.includes('.') || !LAB_TYPES[ext]) return send(res, 422, { error: 'That kind of file can’t be attached. Use a PDF, picture, Office file, drawing or .zip.' }); if (!buf.length) return send(res, 422, { error: 'That file is empty' }); if (buf.length > 15 * 1024 * 1024) return send(res, 413, { error: 'Each file must be 15 MB or smaller' });
       r = getLab(r.id); if ((r.files || []).length >= 20) return send(res, 422, { error: '20 files is the most for one request' }); const id = crypto.randomBytes(5).toString('hex'), file = `${r.id}-${id}.${ext}`; fs.writeFileSync(path.join(F.lab, 'files', file), buf); (r.files = r.files || []).push({ id, file, name, size: buf.length, by: me.name, byFull: me.full || me.name, at: now }); saveLab(r); return send(res, 200, labView(r, me)); }
     if (what === 'files' && lm[3]) { const x = (r.files || []).find(y => y.id === lm[3]); if (!x) return send(res, 404, { error: 'No such file' }); const f = path.join(F.lab, 'files', path.basename(x.file));
+      if (m === 'GET' && url.searchParams.get('table') && fs.existsSync(f)) { // a spreadsheet as rows, to look at in the page
+        if (!/\.(xlsx|csv)$/i.test(x.name)) return send(res, 422, { error: 'Only .xlsx and .csv files can be shown here' }); const buf = fs.readFileSync(f);
+        try { if (/xlsx$/i.test(x.name)) return send(res, 200, { sheets: XRead.readBook(buf) }); const rows = XRead.readCsv(buf.toString('utf8')); return send(res, 200, { sheets: [{ name: '', rows: rows.slice(0, 2000).map(r => r.slice(0, 100)), total: rows.length }] }); }
+        catch (e) { return send(res, 422, { error: 'This spreadsheet couldn’t be read. Download it to open it in Excel.' }); } }
       if (m === 'GET') return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), LAB_TYPES[x.name.split('.').pop().toLowerCase()] || 'application/octet-stream', { 'Content-Disposition': `${url.searchParams.get('view') && /\.(pdf|png|jpe?g|gif|webp)$/i.test(x.name) ? 'inline' : 'attachment'}; filename="${x.name}"`, 'X-Content-Type-Options': 'nosniff' }) : send(res, 404, { error: 'That file is missing from the server' });
       if (m === 'DELETE') { if (me.role !== 'admin' && (x.by !== me.name || (!canEditLab(me, r) && !isLab(me)))) return send(res, 403, { error: 'Only the person who added it can remove it' }); r.files = r.files.filter(y => y !== x); fs.rmSync(f, { force: true }); saveLab(r); return send(res, 200, labView(r, me)); } }
     return send(res, 405, { error: 'Not allowed' });
