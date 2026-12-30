@@ -26,7 +26,7 @@
 
   function html(r, o = {}) {
     const f = r.f || {}, ed = !!o.edit, req = ids => ed && NEED.some(n => n[1].includes(ids)) ? '<i class="rq" title="Needed before it goes to the lab">*</i>' : '';
-    const I = (id, x = '') => ed ? `<input type="${T[id] === 'date' ? 'date' : 'text'}" data-l="${id}" value="${e(f[id])}" maxlength="200" autocomplete="off" aria-label="${e(x || id)}"${id === 'co' ? ' list="labcos"' : /^a\db$/.test(id) ? ' list="labbs"' : ''}>` : `<span class="v">${e(T[id] === 'date' ? day(f[id]) : f[id])}</span>`;
+    const I = (id, x = '') => ed ? `<input type="${T[id] === 'date' ? 'date' : 'text'}" data-l="${id}" value="${e(f[id])}" maxlength="200" autocomplete="${/Firefox\//.test(navigator.userAgent) ? 'photo' : 'off'}" aria-label="${e(x || id)}"${id === 'co' ? ' list="labcos"' : /^a\db$/.test(id) ? ' list="labbs"' : ''}>` : `<span class="v">${e(T[id] === 'date' ? day(f[id]) : f[id])}</span>`;
     const A = (id, rows, x) => ed ? `<textarea data-l="${id}" rows="${rows}" maxlength="1500" aria-label="${e(x)}">${e(f[id])}</textarea>` : `<span class="v ln" style="min-height:${rows * 1.65}em"><span class="rl" aria-hidden="true">${'<b></b>'.repeat(30)}</span>${e(f[id])}</span>`;
     const C = (id, label, n) => `<label class="ck">${ed ? `<input type="checkbox" data-l="${id}"${f[id] ? ' checked' : ''}${label ? '' : ` aria-label="${e(n)}"`}>` : `<span class="bx${f[id] ? ' on' : ''}"></span>`}${label ? `<span>${label}</span>` : ''}</label>`;
     const DR = (round, l, v) => !!f.cyl === round ? R(l, v) : ed ? `<tr hidden>${R(l, v).slice(4)}` : ''; // chamber sizes: the ones for its shape

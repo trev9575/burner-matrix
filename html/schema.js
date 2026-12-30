@@ -48,14 +48,17 @@
     { id: 'q-ins', label: 'Insertion Depth', sec: 'config' }, { id: 'q-ctlw', label: 'Control', sec: 'config', dd: true },
     { id: 'q-pump', label: 'Pump type (oil burners)', sec: 'config', dd: true }, { id: 'q-oval', label: 'External valve (oil burners), gas valve (CG4)', sec: 'config', dd: true },
     { id: 'q-gt', label: 'Gas Train (gas burners)', sec: 'config', fixed: true },
-    { id: 'q-ctl', label: 'Controls / Panel', sec: 'config', gone: true }, // no longer on RFQs; older ones may have it filled in { id: 'q-opt', label: 'Other Options', sec: 'config' },
+    { id: 'q-ctl', label: 'Controls / Panel', sec: 'config', gone: true }, // no longer on RFQs; older ones may have it filled in
+    { id: 'q-opt', label: 'Other Options', sec: 'config' }, { id: 'q-addo', label: 'Other / Details (Add-Ons)', sec: 'addons' },
   ];
   // the choices in these boxes always come from Pricing → Cost Adders, never from one burner's RFQ form
   const CAT_BOXES = ['q-ctlw', 'q-pump', 'q-oval'];
   function dropLists(b) { const f = b && b.rfqForm, x = f && f.boxes; if (!x || typeof x !== 'object') return false; let n = 0;
     for (const id of CAT_BOXES) if (x[id] && typeof x[id] === 'object' && 'options' in x[id]) { n++; delete x[id].options; if (!Object.keys(x[id]).length) delete x[id]; }
     if (n) { if (!Object.keys(x).length) delete f.boxes; if (!Object.keys(f).length) delete b.rfqForm; } return n > 0; }
-  const RFQ_SECS = ['customer', 'application', 'config', 'extra'];
+  const RFQ_SECS = ['customer', 'application', 'config', 'addons', 'extra'];
+  // a dropdown box with multi: several choices can be ticked; its value is all of them joined with "; "
+  const multiVals = v => String(v ?? '').split(/;\s*/).map(x => x.trim()).filter(Boolean);
   const RFQ_TYPES = ['text', 'number', 'dropdown', 'long', 'table'];
   function checkForm(r) {
     const e = [], ok = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= n;
@@ -78,13 +81,13 @@
       else { const seen = new Set();
         r.extra.forEach((x, i) => { const n = x && ok(x.label, 60) ? x.label : `new box ${i + 1}`;
           if (!x || typeof x !== 'object') return e.push(`rfqForm: ${n} must be an object`);
-          for (const k of Object.keys(x)) if (!['id', 'label', 'sec', 'type', 'options', 'other', 'req', 'wide', 'hint', 'table'].includes(k)) e.push(`rfqForm: ${n}: unknown setting "${k}"`);
+          for (const k of Object.keys(x)) if (!['id', 'label', 'sec', 'type', 'options', 'other', 'req', 'wide', 'hint', 'table', 'multi'].includes(k)) e.push(`rfqForm: ${n}: unknown setting "${k}"`);
           if (!(typeof x.id === 'string' && /^q-x[a-z0-9]{3,12}$/.test(x.id)) || seen.has(x.id)) e.push(`rfqForm: ${n}: bad or repeated id`); seen.add(x.id);
           if (!ok(x.label, 60)) e.push(`rfqForm: new box ${i + 1} needs a label (up to 60 characters)`);
           if (!RFQ_SECS.includes(x.sec)) e.push(`rfqForm: ${n}: section must be one of ${RFQ_SECS.join(', ')}`);
           if (!RFQ_TYPES.includes(x.type)) e.push(`rfqForm: ${n}: type must be one of ${RFQ_TYPES.join(', ')}`);
           if (x.type === 'dropdown' ? !opts(x.options) : 'options' in x) e.push(x.type === 'dropdown' ? `rfqForm: ${n}: a dropdown needs 1–60 different choices` : `rfqForm: ${n}: only dropdowns have choices`);
-          for (const k of ['other', 'req', 'wide']) if (k in x && x[k] !== true) e.push(`rfqForm: ${n}: ${k} must be true or left out`);
+          for (const k of ['other', 'req', 'wide', 'multi']) if (k in x && x[k] !== true) e.push(`rfqForm: ${n}: ${k} must be true or left out`);
           // option table: the rep ticks features (the columns); only parts (rows) that have every ticked feature stay possible
           if (x.type === 'table') {
             const t = x.table, cols = t && t.cols, rows = t && t.rows;
@@ -251,7 +254,7 @@
   }
 
   // the dropdowns an admin's own cost adder categories add to a burner's RFQ. rp = the choices sent by the server (lib/catalog.js forRFQ)
-  const pickBoxes = (b, rp) => ((rp && rp.cats) || []).filter(c => c.kind === 'pick').map(c => ({ id: c.box, label: c.name, sec: 'config', type: 'dropdown', options: [...c.items.filter(i => usedOn(i, b)).map(i => i.name).slice(0, 59), 'None'] })).filter(x => x.options.length > 1);
+  const pickBoxes = (b, rp) => ((rp && rp.cats) || []).filter(c => c.kind === 'pick').map(c => ({ id: c.box, label: c.name, sec: c.addon ? 'addons' : 'config', type: 'dropdown', ...(c.multi ? { multi: true, ...(c.addon ? {} : { other: true }) } : {}), options: [...c.items.filter(i => usedOn(i, b)).map(i => i.name).slice(0, 59), ...(c.multi ? [] : ['None'])] })).filter(x => x.options.length > (x.multi ? 0 : 1));
   // the burner with those dropdowns on its RFQ form
   function withPicks(b, rp) { const add = pickBoxes(b, rp), f = b.rfqForm || {}, has = new Set((f.extra || []).map(x => x.id)); return add.length ? { ...b, rfqForm: { ...f, extra: [...add.filter(x => !has.has(x.id)), ...(f.extra || [])] } } : b; }
   // a step-down transformer always needs a panel. The burner's panel box: an option table, or else a dropdown called Panel
@@ -275,7 +278,7 @@
   function stdBoxes(b, rp) {
     const f = b.rfqForm || {}, hide = new Set(f.hide || []), own = ((rp && rp.defs) || {})[(b.brand + '|' + b.name).toLowerCase()] || {}, out = [];
     const add = (id, box, name, opts, base) => { if (!hide.has(box) && opts.length) out.push({ id, box, name, opts, base: base || '', cur: opts.some(o => o[0] === own[id]) ? own[id] : '' }); };
-    for (const c of (rp && rp.cats) || []) { if (c.kind === 'pump' && b.fuel !== 'oil') continue;
+    for (const c of (rp && rp.cats) || []) { if (c.multi || c.kind === 'pump' && b.fuel !== 'oil') continue; // (nothing is ticked beforehand in a box that takes several)
       const list = c.kind !== 'pick' && f.boxes && f.boxes[c.box] && f.boxes[c.box].options, none = c.kind === 'ctln' ? 'No control' : c.kind === 'pick' ? 'None' : '', on = c.items.filter(i => usedOn(i, b)); let opts;
       if (list) opts = list.filter(o => o !== OTHER_CHOICE).map(o => { const it = c.items.find(i => i.name === o); return [it ? it.id : o === none ? 'none' : '=' + o, o]; });
       else opts = on.length ? [...on.map(i => [i.id, i.name]), ...(none ? [['none', none]] : [])] : c.kind === 'ctln' ? ['With control', 'Without control'].map(o => ['=' + o, o]) : [];
@@ -320,6 +323,6 @@
   function rateGPH(t) { t = String(t == null ? '' : t).replace(/,/g, '').trim(); const m = /(\d*\.?\d+)\s*(GPH|MBH|BTU\/?h(?:r)?|kW|Boiler\s*HP|BHP)/i.exec(t) || /(\d*\.?\d+)/.exec(t); if (!m) return null; const v = parseFloat(m[1]), u = (m[2] || 'gph').toLowerCase().replace(/\s/g, '');
     return u === 'gph' ? v : (u === 'mbh' ? v : u === 'kw' ? v * 3.41214 : u.startsWith('btu') ? v / 1000 : v * 33.4754) / 140; }
   const valveNeeded = (b, rate) => !!b && b.fuel === 'oil' && b.valveRule !== false && !((b.rfqForm || {}).hide || []).includes('q-oval') && rateGPH(rate) > VALVE_GPH + 1e-6;
-  const S = { VALVE_GPH, rateGPH, valveNeeded, quoteMath, quoteCuts, qtyOf, qtyBreak, pickSpecial, keyOf, PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
+  const S = { multiVals, VALVE_GPH, rateGPH, valveNeeded, quoteMath, quoteCuts, qtyOf, qtyBreak, pickSpecial, keyOf, PART_VOLTS, NOVOLT, partVoltOK, VOLD3, V208, VOLD, V240, V220, splitVolt, splitRFQ, CAT_BOXES, dropLists, trade, panelTable, panelBox, panelDef, withPanel, dropPanel, pickBoxes, withPicks, stdBoxes, pickDefaults, PN_MODELS, pnModel, cleanModel, pnSet, gasValve, xvWord, PN_MODE, cfgModes, partNo, describe, autoName, optAdders, usedOn, POWER, MODES, APPS, APPROVALS, UL_CLASSES, HZ50, DIMS_TEXT, REQUIRED, OPTIONAL, RFQ_BOXES, RFQ_SECS, RFQ_TYPES, check, checkAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.BurnerSchema = S;
 })(this);

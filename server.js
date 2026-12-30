@@ -35,6 +35,17 @@ const getSettings = () => readJSON(F.settings, {});
 const rfqTo = () => { const s = getSettings(); return typeof s.rfqTo === 'string' && s.rfqTo.trim() ? s.rfqTo : RFQ_TO_ENV; };
 // quotes: how long a quote stays good, the terms printed on the quote PDF, and customer price tiers (% off the trade price)
 const quoteDays = () => { const d = getSettings().quoteDays; return Number.isInteger(d) && d >= 0 && d <= 365 ? d : 30; }; // 0 = quotes don't expire
+// ---------- quote numbers ----------
+// A new quote gets the number after the last one given: Q-2041 -> Q-2042, 26-0117 -> 26-0118, starting at Q-1001. Typing another number (say Q-5000)
+// carries on from there. A number is what comes before the digits at its end, and those digits; one with a revision after it (Q-2041-R2) isn't counted from
+const splitQno = v => { const x = /^(\S{0,16}?)(\d{1,12})$/.exec(String(v || '').trim()); return x && !(/\d/.test(x[1]) && x[2].length < 3) ? { pre: x[1], n: Number(x[2]), len: x[2].length } : null; };
+const quoteNos = r => [...(r.quoteLog || []).map(q => ({ no: q.no, at: q.at })), ...(r.quote ? [{ no: r.quote.no, at: r.quote.at }] : [])].filter(x => x.no);
+function nextQuoteNo() {
+  const all = allRfqs().flatMap(quoteNos).map(x => ({ ...splitQno(x.no), at: String(x.at || '') })).filter(x => x.len), kept = splitQno(getSettings().lastQuoteNo); // kept: so a deleted RFQ's number isn't given again
+  const last = kept || all.sort((a, b) => b.at.localeCompare(a.at))[0]; if (!last) return 'Q-1001';
+  const n = Math.max(last.n, ...all.filter(x => x.pre.toLowerCase() === last.pre.toLowerCase()).map(x => x.n)) + 1; return last.pre + String(n).padStart(last.len, '0');
+}
+function keepQuoteNo(no) { const x = splitQno(no), s = getSettings(), o = splitQno(s.lastQuoteNo); if (!x || (o && o.pre.toLowerCase() === x.pre.toLowerCase() && o.n >= x.n)) return; s.lastQuoteNo = no; writeJSON(F.settings, s); }
 const quoteTerms = () => String(getSettings().quoteTerms || '');
 const priceLevels = () => { const l = getSettings().priceLevels; return Array.isArray(l) ? l.filter(x => x && x.id && x.name && typeof x.pct === 'number') : []; };
 // quantity breaks and customer special pricing (lib/sell.js)
@@ -552,7 +563,7 @@ const rfqSummary = (r, me) => ({ id: r.id, no: r.no, date: r.date, by: r.by, byF
   quote: quoteInfo(r.quote), comments: (r.comments || []).length, unread: unreadFor(r, me), ...turnaround(r),
   app: r.fields['q-app'] || '', archived: !!r.archived, claim: r.claim && !r.quote ? { by: r.claim.by, byFull: r.claim.byFull, at: r.claim.at } : null,
   // everything the RFQ search box looks through besides the columns shown
-  find: [r.fields['q-app'], r.fields['q-addr'], r.fields['q-em'], r.fields['q-ph'], r.fields['q-po'], r.fields['q-notes'], r.fields['q-opt'], r.quote && r.quote.no].filter(Boolean).join(' ').slice(0, 1500),
+  find: [r.fields['q-app'], r.fields['q-addr'], r.fields['q-em'], r.fields['q-ph'], r.fields['q-po'], r.fields['q-notes'], r.fields['q-opt'], r.fields['q-addo'], extraBoxes(r), r.quote && r.quote.no].filter(Boolean).join(' ').slice(0, 1500),
   // the rep hasn't opened or acted on it since it was quoted (marking it Won or Lost settles it)
   newQuote: !!(me && r.quote && r.by === me.name && r.status !== 'won' && r.status !== 'lost' && r.quote.at > ((r.seen || {})[me.name] || '')),
   ...followUp(r) });
@@ -572,7 +583,7 @@ const cleanFields = f => {
 };
 // the burner's own RFQ boxes (Admin → Burners → RFQ form) that were filled in, as "Label: value; ..."
 const extraBoxes = r => { const x = r.burner && r.burner.rfqForm && Array.isArray(r.burner.rfqForm.extra) ? r.burner.rfqForm.extra : [];
-  return x.map(e => [e.label, String((r.fields || {})[e.id] || '').trim()]).filter(([, v]) => v).map(([l, v]) => `${l}: ${v}`).join('; '); };
+  return x.map(e => [e.label, String((r.fields || {})[e.id] || '').trim()]).filter(([, v]) => v).map(([l, v]) => `${l}: ${v.replace(/;\s*/g, ', ')}`).join('; '); };
 const rfqText = r => {
   const f = r.fields, b = r.burner, L = [];
   L.push(`Burner Request for Quotation ${r.no}`, '');
@@ -629,7 +640,7 @@ ${terms ? `<div class="terms">${e(terms)}</div>` : ''}
 </body></html>`;
 }
 const rfqPdf = (r, me) => renderPDF({
-  url: `http://127.0.0.1:${PORT}/?rfq=${r.id}&pdf=1`,
+  url: `http://127.0.0.1:${PORT}/?rfq=${r.id}&pdf=1`, onePage: true,
   cookie: { name: 'bm_s', value: makeToken(me.name, me.ver || 0, 120e3) },
 });
 const pdfName = r => `RFQ-${r.no}.pdf`.replace(/[^A-Za-z0-9._-]/g, '');
@@ -946,7 +957,7 @@ async function api(req, res, url) {
       ['Follow-up due', 13], ['Days idle', 9, 'number'], ['Emailed on', 11, 'date'], ['Emailed to', 28],
       ['Company', 28], ['Contact', 20], ['Phone', 15], ['Email', 26], ['Project / job', 28], ['Site address', 34], ['Quantity', 9], ['Required by', 13], ['Customer ref / PO', 16],
       ['Burner brand', 12], ['Burner model', 16], ['Fuel', 6], ['Appliance make / model', 24], ['Appliance type', 20], ['Required input', 20], ['Fuel type', 18], ['Power on site', 18],
-      ['Voltage', 16], ['Firing mode', 12], ['Gas train', 14], ['Gas train direction', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Pump type', 18], ['External valve', 18], ['Controls / panel', 20], ['Other options', 20], ['Burner-specific boxes', 30], ['Notes', 40],
+      ['Voltage', 16], ['Firing mode', 12], ['Gas train', 14], ['Gas train direction', 12], ['Mounting', 16], ['Air tube length', 14], ['Insertion depth', 14], ['Control', 14], ['Pump type', 18], ['External valve', 18], ['Controls / panel', 20], ['Other options', 20], ['Burner-specific boxes', 30], ['Other add-ons', 24], ['Notes', 40],
       ['Quote #', 14], ['Quoted by', 18], ['Quoted on', 11, 'date'], ['Comments', 10, 'number'],
     ].map(([header, width, type]) => ({ header, width, type }));
     const rows = all.map(r => { const s = rfqSummary(r), last = (r.sends || []).slice(-1)[0];
@@ -955,7 +966,7 @@ async function api(req, res, url) {
         s.followUp ? 'Yes' : '', st === 'sent' || st === 'quoted' ? s.idleDays : '', last ? last.at : '', last ? last.to.join(', ') : '',
         F_(r, 'q-co'), F_(r, 'q-ct'), F_(r, 'q-ph'), F_(r, 'q-em'), F_(r, 'q-job'), F_(r, 'q-addr'), F_(r, 'q-qty'), F_(r, 'q-need'), F_(r, 'q-po'),
         r.burner.brand, r.burner.name, r.burner.fuel, F_(r, 'q-app'), F_(r, 'q-type'), F_(r, 'q-rate'), F_(r, 'q-fuel'), F_(r, 'q-pwr'),
-        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-gt'), F_(r, 'q-gtd'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-pump'), F_(r, 'q-oval'), F_(r, 'q-ctl'), F_(r, 'q-opt'), extraBoxes(r), F_(r, 'q-notes'),
+        F_(r, 'q-v'), F_(r, 'q-m'), F_(r, 'q-gt'), F_(r, 'q-gtd'), F_(r, 'q-mount'), F_(r, 'q-tube'), F_(r, 'q-ins'), F_(r, 'q-ctlw'), F_(r, 'q-pump'), F_(r, 'q-oval'), F_(r, 'q-ctl'), F_(r, 'q-opt'), extraBoxes(r), F_(r, 'q-addo'), F_(r, 'q-notes'),
         r.quote ? r.quote.no || '' : '', r.quote ? r.quote.byFull || r.quote.by : '', r.quote ? r.quote.at : '', (r.comments || []).length]; });
     const name = `RFQs-${new Date().toISOString().slice(0, 10)}.xlsx`;
     return send(res, 200, XLSX.build({ sheet: 'RFQs', cols, rows }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1108,6 +1119,7 @@ async function api(req, res, url) {
     if (out.length) act(`${{ lost: 'Marked lost (' + b.lostReason + ')', followup: 'Marked followed up', archive: 'Archived', unarchive: 'Unarchived' }[b.action]}: ${out.map(x => x.no).join(', ')}`);
     return send(res, 200, { changed: out, skipped });
   }
+  if (p === '/api/quote-next' && m === 'GET') return ['admin', 'editor', 'quoter'].includes(me.role) ? send(res, 200, { no: nextQuoteNo() }) : send(res, 403, { error: 'Only people who quote can see this' });
   if (p === '/api/quote-templates') { // saved price + note for common quotes (quoters and admins)
     if (!canQuote(me)) return send(res, 403, { error: 'Only quoters and admins use quote templates' });
     if (m === 'GET') return send(res, 200, getTpl());
@@ -1205,7 +1217,7 @@ async function api(req, res, url) {
         delete r.quote; writeJSON(rfqFile(r.id), r); act(`Removed the quote on ${r.no}`); return send(res, 200, rfqSummary(r, me));
       }
       const b = (await readBody(req, 16 * 1024 * 1024)) || {}, now = new Date().toISOString(); reloadRfq(r); delete r.claim; act(`Quoted ${r.no}`);
-      const qno = String(b.no || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40), note = String(b.note || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 1000);
+      let qno = String(b.no || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40), note = String(b.note || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 1000);
       let value = null;
       if (b.value !== undefined && b.value !== null && String(b.value).trim() !== '') {
         value = Number(String(b.value).replace(/[$,\s]/g, ''));
@@ -1227,6 +1239,9 @@ async function api(req, res, url) {
       } else if (b.keepFile && r.quote && r.quote.file) { file = r.quote.file; fname = r.quote.fname; }
       if (b.makePdf && value === null) return send(res, 422, { error: 'Enter the price to make the quote PDF.' });
       if (!b.makePdf && !file && value === null && !qno) return send(res, 422, { error: 'Add the quote PDF, a quote number or the price.' });
+      // the number that was filled in was taken while the form was open: use the next one
+      if (b.autoNo && qno && allRfqs().some(x => x.id !== r.id && quoteNos(x).some(q => q.no.toLowerCase() === qno.toLowerCase()))) qno = nextQuoteNo();
+      if (qno && !(r.quote && r.quote.no === qno)) keepQuoteNo(qno);
       const prev = r.quote && r.quote.file ? path.join(F.quotes, path.basename(r.quote.file)) : null; // current file, after reload
       if (prev && (!file || path.basename(prev) !== file)) fs.rmSync(prev, { force: true });
       r.quote = { no: qno, value, ...(qty > 1 ? { qty } : {}), note, file, fname, by: me.name, byFull: me.full || me.name, at: now, ...(validUntil ? { validUntil } : {}), ...(lines ? { lines } : {}) };

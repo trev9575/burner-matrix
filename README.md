@@ -193,7 +193,7 @@ everyone's. Requests are in `lab/` in the data folder (included in backups).
 enforces it.
 
 **Quotes from the office.** Under every saved RFQ there's a **Quote** panel. Quoters and admins click *Add quote*
-and enter the quote number, price and the quote PDF (up to 10 MB), plus an optional note; the RFQ moves to **Quoted**
+and enter the price (the quote number fills in by itself: the one after the last quote's, starting at Q-1001; type another number to carry on from there) and the quote PDF (up to 10 MB), plus an optional note; the RFQ moves to **Quoted**
 with that value, and (if email is set up) the rep gets an email with the PDF attached. The rep sees the price, note and
 a *Download quote PDF* button. Until the rep opens it, a green number on their **RFQs** tab counts their newly quoted RFQs (it also pops a
 message if a quote lands while the app is open); the rows are tinted green with a *New quote* tag and a *New quotes* filter. Quote PDFs are stored in `quotes/` in the data folder (included in backups).
@@ -250,7 +250,7 @@ it (e.g. UL Listed + 240 VAC shows the burner only if its UL Listed variant is 2
 
 **RFQ form per burner.** In Admin → Burners, each burner has an *RFQ form* section. Untick a built-in box to leave it off that
 burner's RFQ (hidden required boxes stop being required), or rename it. The choices in
-Control, Pump type and External / Gas valve come only from Pricing → Cost Adders. *+ Add a box* adds a brand-new box: label, section (Customer & job, Application, Configuration requested, or a new
+Control, Pump type and External / Gas valve come only from Pricing → Cost Adders. *+ Add a box* adds a brand-new box: label, section (Customer & job, Application, Configuration requested, Add-Ons, or a new
 section at the end with its own title), type (text, number, dropdown, long text), dropdown choices (optionally with "Other"),
 a hint, required, and full width; reorder with the arrows. Copy a form from another burner, or go *Back to standard*. The form is
 saved inside the burner (so it's in History / Undo), and each RFQ keeps the form it was made with. New boxes are included in
@@ -280,7 +280,9 @@ the Pricing pages themselves (costs, margins, tiers) stay with admins.
 - *Cost Adders*: the one list of everything else, in categories you name and order. Each part has a part number, description, one standard
   cost, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, *Add parts from Excel* (picking the full item list there goes to *Import item costs*), or
   search. Control and Pump Type are the RFQ's choices in those boxes. A category of your own can *Ask on the RFQ*: new RFQs get a dropdown
-  with its name, and the part picked goes on the quote by itself. The star sets a category's default on new RFQs (the first starred part the
+  with its name, and the part picked goes on the quote by itself. It can be *Pick one*, *Pick several* (a list to tick, plus *Other*), or *Add-Ons section*
+  (tick boxes in the RFQ's own Add-Ons section, with an *Other / Details* box under them). *Head Shield* (pick several) and *Add-Ons* are there to start with;
+  change or delete them like any other. Neither is required on the RFQ. The star sets a category's default on new RFQs (the first starred part the
   burner offers). Built-in options (valve, air tube, firing mode on oil burners) and gas trains (Gas Trains tab) are listed for pricing only.
   Built-in options and parts alike can be a burner's **standard**: Admin → Burners → *Standard Options* is one table of every burner's standard
   control, pump type, external (or gas) valve and any category asked on the RFQ. New RFQs start on them, marked (std); the rep can change
