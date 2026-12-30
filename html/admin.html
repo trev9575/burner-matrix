@@ -753,7 +753,7 @@ document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');i
 $('bsubs').onclick=$('ssubs').onclick=e=>{const b=e.target.closest('button');if(b&&b.getAttribute('aria-selected')!=='true')tab(b.dataset.t)};
 
 /* ---------- pricing (admins) ---------- */
-// each burner gets "configurations": a set of its own settings (power, Hz, firing mode, UL class, control, air tube; blank = any) with a flat price,
+// each burner gets "configurations": a set of its own settings (power, Hz, firing mode, control, air tube; blank = any) with a flat price,
 // plus "cost adders": extras put on top of whichever configuration is picked. When a quote is added to an RFQ, the RFQ's choices are
 // matched to the configurations and the price is filled in for the admin; the adders show as tick boxes that add to it.
 let PR={},PCUR=null,PROWS=[],PADD=[],PDIRTY=false,PSAVING=false,PSUB='configs',PDEF={},PADD0=''; // PSUB: which page is open: configs, options (Cost Adders) or adders (Cost Adder Rules). PDEF: this burner's own defaults
@@ -767,7 +767,7 @@ const pBoxes=()=>{const b0=PCUR&&pBurner(),b=b0&&BurnerSchema.withPicks(b0.stepD
   return x.map(e=>({f:e.id,label:e.label,type:PBT[e.type]||'text',own:true,opts:e.type==='dropdown'?[...e.options,...(e.other?['Other (see notes)']:[])]:[],parts:e.table?e.table.rows.map(r=>r.part):[],cols:e.table?e.table.cols:[]}))};
 const pFields=()=>{const b=PCUR&&pBurner(),hide=new Set((b&&b.rfqForm&&b.rfqForm.hide)||[]);return[...(PRF&&PRF.fields||[]).filter(d=>(d.f!=='ctltxt'||PADD.some(a=>a.rule&&a.rule.conds.some(c=>c.f==='ctltxt')))&&(!d.q||!hide.has(d.q))&&!(d.f==='ctln'&&!(b&&pCtls(b).length))&&!((d.f==='pump'||d.f==='xv'&&!BurnerSchema.gasValve(b))&&b&&b.fuel!=='oil')).map(d=>d.f==='xv'&&BurnerSchema.gasValve(b)?{...d,label:'Gas valve'}:d),...pBoxes()]};
 const pRF=f=>pFields().find(x=>x.f===f)||(PRF&&PRF.fields||[]).find(x=>x.f===f);
-// the choices a rule can pick for a field: this burner's own for power / Hz / mode / UL class
+// the choices a rule can pick for a field: this burner's own for power / Hz / mode
 const pROpts=(d,ch,op)=>{if(d.type==='table')return op==='inc'||op==='exc'?d.cols:d.parts;if(d.burner)return ch[d.f]||[];
   const b=PCUR&&pBurner(),ov=d.q&&b&&b.rfqForm&&b.rfqForm.boxes&&b.rfqForm.boxes[d.q];return ov&&ov.options?ov.options:(d.opts||[])}; // a burner's own dropdown choices for a standard box win
 const pRVal=(d,v)=>d.src==='sel'?pVal(d.f,v):v;
@@ -827,7 +827,7 @@ const oLoad=()=>{const v=pClone(pCat());OPT={cats:v.cats,items:v.items.map(x=>({
 const oDirty=on=>{OPD=on;const b=$('opsave');if(b){b.textContent=on?'Save (unsaved changes)':'Save';$('oprev').disabled=!on}};
 const PWIDE=['margins','cust','test','sheet'];
 const oAsk=()=>{if(CPD){if(!confirm('Discard your unsaved changes to Customer Pricing?'))return false;CPD=false;CP=null}if(MGD){if(!confirm('Discard your unsaved changes to Margins & Tiers?'))return false;MGD=false;MG=null}if(!OPD)return true;if(!confirm('Discard your unsaved changes to Cost Adders?'))return false;oDirty(false);return true};
-const BUILTC=['c-xv','c-gv','c-tube','c-mode','c-ul'],oAsks=c=>c.kind==='ctln'||c.kind==='pump'||!!c.ask,oGt=x=>!!x.key&&x.key.startsWith('gt:'),oIn=id=>OPT.items.filter(x=>x.cat===id),oC=id=>OPT.cats.find(c=>c.id===id)||{id:'',name:''},oX=id=>OPT.items.find(x=>x.id===id);
+const BUILTC=['c-xv','c-gv','c-tube','c-mode'],oAsks=c=>c.kind==='ctln'||c.kind==='pump'||!!c.ask,oGt=x=>!!x.key&&x.key.startsWith('gt:'),oIn=id=>OPT.items.filter(x=>x.cat===id),oC=id=>OPT.cats.find(c=>c.id===id)||{id:'',name:''},oX=id=>OPT.items.find(x=>x.id===id);
 const oVolts=c=>c.kind==='ctln'||c.kind==='pump'; // these have a voltage column
 const oNone=c=>c.kind==='ctln'?'No control':c.kind==='pump'?'':'None'; // the "nothing" choice the RFQ adds by itself
 const UW={all:'All burners',oil:'Oil burners',gas:'Gas burners'};
@@ -1241,7 +1241,7 @@ async function ptDraw(){if(!PRF)try{PRF=await call('GET','/api/pricing/fields')}
 function ptForm(b){const F=(l,h)=>`<label><span>${esc(l)}</span>${h}</label>`,S1=(id,l,o,v,bl='')=>F(l,`<select data-pt="${esc(id)}">${bl!==null?`<option value="">${esc(bl||'Not picked')}</option>`:''}${o.map(x=>{const[a,t]=Array.isArray(x)?x:[x,x];return`<option value="${esc(a)}"${a===v?' selected':''}>${esc(t)}</option>`}).join('')}</select>`),I=(id,l,v,ph='')=>F(l,`<input type="text" data-pt="${esc(id)}" value="${esc(v||'')}" placeholder="${esc(ph)}" autocomplete="off">`);
   let h=S1('k','Burner',mgSort(list).map(x=>[keyOf(x),x.brand+' '+x.name]),PT.k,'Pick a burner');if(!b)return h;const s=PT.sel,f=PT.f,hz=Array.isArray(b.hz50)&&b.hz50.includes(s.power),bx=BurnerSchema.stdBoxes(b,PRALL.picks),seen=new Set(['q-tube','q-qty','q-co','q-gt',...bx.map(x=>x.box)]);
   if((b.power||[]).length>1)h+=S1('s:power','Voltage',b.power,s.power);if(hz)h+=S1('s:hz','Frequency',[['60','60 Hz'],['50','50 Hz']],s.hz||'60',null);
-  if((b.modes||[]).length>1)h+=S1('s:mode','Firing mode',b.modes.map(m=>[m,PMODEL[m]||m]),s.mode);if((b.variants||[]).length>1)h+=S1('s:ul','UL class',b.variants.map(v=>v.ul),s.ul);
+  if((b.modes||[]).length>1)h+=S1('s:mode','Firing mode',b.modes.map(m=>[m,PMODEL[m]||m]),s.mode);
   for(const x of bx)h+=S1('f:'+x.box,x.name,x.opts.map(o=>o[1]),f[x.box]);if((b.gasTrains||[]).length)h+=S1('f:q-gt','Gas train',[...b.gasTrains.map(c=>[c,c+(c===b.gasTrainStd?' (std)':'')]),'No gas train'],f['q-gt'],b.gasTrainStd?'Standard':'');
   if(!((b.rfqForm&&b.rfqForm.hide)||[]).includes('q-tube'))h+=I('f:q-tube','Air tube length',f['q-tube'],'inches');
   // any other RFQ box this burner's cost adder rules look at

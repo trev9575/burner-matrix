@@ -2088,6 +2088,8 @@ function migrateLists() {
   if (std.length) { const pf = readPF(); for (const [k, c, v] of std) { if (v) (pf.defs[k] = pf.defs[k] || {})[c] = v; else if (pf.defs[k]) delete pf.defs[k][c]; } savePF(pf, 'system', 'Standard options follow the choices in Cost Adders'); }
   for (const t of log) logAct('system', t);
 }
+function migrateUL() { if (/"ul:|"f":"ul"|"c-ul"/.test(JSON.stringify(readJSON(F.pricing, null) || ''))) savePF(readPF(), 'system', 'UL class is no longer a cost adder'); }
+try { migrateUL(); } catch (e) { console.error('Taking UL class out of the cost adders failed:', e.message); }
 try { migrateVoltPrices(); } catch (e) { console.error('Splitting 208-240 VAC 1P in the prices failed:', e.message); }
 try { migrateLists(); } catch (e) { console.error('Moving the burners’ own choices to Cost Adders failed:', e); }
 

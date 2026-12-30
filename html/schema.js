@@ -233,8 +233,8 @@
   }
 
   // ---------- cost adders ----------
-  // the built-in options a burner's RFQ offers besides its voltage, controls and pumps: external / gas valve, long air tube, firing mode
-  // and UL class. named: this burner's RFQ offers controls by name, so "With Control" isn't one of its choices
+  // the built-in options a burner's RFQ offers besides its voltage, controls and pumps: external / gas valve, long air tube and firing mode.
+  // named: this burner's RFQ offers controls by name, so "With Control" isn't one of its choices
   const MODEW = { 'on/off': 'On/Off', 'on/off-lfs': 'On/Off With LFS', 'low-high-low': 'Lo-Hi-Lo', 'modulating': 'Modulating' };
   function optAdders(b, named) {
     const hide = new Set((b.rfqForm && b.rfqForm.hide) || []), out = [], add = (box, key, name) => { if (!hide.has(box)) out.push({ key, name }); };
@@ -242,7 +242,6 @@
     if (b.fuel === 'oil') add('q-oval', 'xv:with', 'With External Valve'); else if (gasValve(b)) add('q-oval', 'gv:with', 'With Gas Valve');
     const len = Array.isArray(b.airTubes) ? b.airTubes.map(parseFloat).filter(n => n > 0) : []; if (!len.length || len.some(n => n > 9)) add('q-tube', 'tube:long', 'Air Tube Over 9″');
     if (!cfgModes(b).length && (b.modes || []).length > 1) for (const m of b.modes) add('q-m', 'mode:' + m, MODEW[m] || m);
-    if (Array.isArray(b.variants) && b.variants.length > 1) for (const v of b.variants) add('', 'ul:' + v.ul, v.ul);
     return out;
   }
   // is a part used on this burner? used: 'all' | 'oil' | 'gas' | [burner keys]; not / also: burners taken off / added on top

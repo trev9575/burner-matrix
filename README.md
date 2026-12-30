@@ -281,7 +281,7 @@ the Pricing pages themselves (costs, margins, tiers) stay with admins.
   cost, a note and the burners it's *Used on* (all, oil, gas or picked ones, with exceptions). Paste rows from Excel, *Add parts from Excel* (picking the full item list there goes to *Import item costs*), or
   search. Control and Pump Type are the RFQ's choices in those boxes. A category of your own can *Ask on the RFQ*: new RFQs get a dropdown
   with its name, and the part picked goes on the quote by itself. The star sets a category's default on new RFQs (the first starred part the
-  burner offers). Built-in options (valve, air tube, firing mode on oil burners, UL class) and gas trains (Gas Trains tab) are listed for pricing only.
+  burner offers). Built-in options (valve, air tube, firing mode on oil burners) and gas trains (Gas Trains tab) are listed for pricing only.
   Built-in options and parts alike can be a burner's **standard**: Admin → Burners → *Standard Options* is one table of every burner's standard
   control, pump type, external (or gas) valve and any category asked on the RFQ. New RFQs start on them, marked (std); the rep can change
   them. The burner's cost is taken to include its standard pump and valve: they add nothing, and when another is picked only the difference
