@@ -20,6 +20,7 @@ const Costs = require('./lib/costs');
 const Sell = require('./lib/sell.js');
 const XRead = require('./lib/xlsxread.js');
 const Competitors = require('./lib/competitors.js');
+const Parts = require('./lib/parts.js');
 
 const PORT = +process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || '/data';
@@ -94,6 +95,8 @@ const F = {
   lab: path.join(DATA, 'lab'), // application lab requests, one file each; what's attached to them is in lab/files
   specials: path.join(DATA, 'customer-prices.json'), // customer special pricing, see lib/sell.js
   activity: path.join(DATA, 'activity.jsonl'),
+  parts: path.join(DATA, 'parts.json'), // the lab's burner parts library, see lib/parts.js
+  partImgs: path.join(DATA, 'part-images'),
 };
 
 // ---------- storage ----------
@@ -102,6 +105,7 @@ const PHIST = path.join(DATA, 'pricing-history'); fs.mkdirSync(PHIST, { recursiv
 fs.mkdirSync(F.quotes, { recursive: true });
 fs.mkdirSync(path.join(F.lab, 'files'), { recursive: true });
 fs.mkdirSync(F.photos, { recursive: true });
+fs.mkdirSync(F.partImgs, { recursive: true });
 fs.mkdirSync(F.rfqs, { recursive: true });
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const writeJSON = (f, v, pretty) => {
@@ -363,7 +367,7 @@ function runBackup(why) {
   fs.mkdirSync(tmp, { recursive: true });
   for (const e of fs.readdirSync(DATA)) { // everything except the backups folder itself (and half-written .tmp files)
     if (e === 'backups' || e.endsWith('.tmp')) continue;
-    if (e === 'photos' || e === 'quotes' || e === 'manuals') { // these files are never changed in place, so hard-link them instead of copying 14 times
+    if (e === 'photos' || e === 'quotes' || e === 'manuals' || e === 'part-images') { // these files are never changed in place, so hard-link them instead of copying 14 times
       fs.mkdirSync(path.join(tmp, e), { recursive: true });
       for (const f of fs.readdirSync(path.join(DATA, e))) {
         const src = path.join(DATA, e, f), dst = path.join(tmp, e, f);
@@ -817,6 +821,7 @@ const labFile = id => path.join(F.lab, id + '.json');
 const getLab = id => { const r = readJSON(labFile(id), null); return r && r.id ? r : null; };
 const allLab = () => fs.readdirSync(F.lab).filter(f => /^[a-f0-9]{12}\.json$/.test(f)).map(f => readJSON(path.join(F.lab, f), null)).filter(r => r && r.id);
 const saveLab = r => { r.updated = new Date().toISOString(); writeJSON(labFile(r.id), r); };
+const getParts = () => Parts.load(readJSON(F.parts, null));
 const isLab = u => u.role === 'lab' || u.role === 'admin'; // works the requests: status, project number
 const canSeeLab = (u, r) => r.by === u.name || u.role === 'admin' || (u.role !== 'rep' && r.status !== 'draft');
 const canEditLab = (u, r) => u.role === 'admin' || (r.by === u.name && ['draft', 'submitted', 'info'].includes(r.status)); // locked once the lab has started on it
@@ -864,7 +869,31 @@ async function api(req, res, url) {
   if (!me) return send(res, 401, { error: 'Not signed in' });
 
   // Lab Personnel: the matrix, customers (contact details only) and lab requests; nothing about RFQs, quotes, jobs or prices
-  if (me.role === 'lab' && !p.startsWith('/api/lab') && !(m === 'GET' && ['/api/burners', '/api/xref', '/api/ranges', '/api/gastrains', '/api/gastrains/options', '/api/specs/search', '/api/burners/sheet.pdf', '/api/customers', '/api/push/key'].includes(p)) && !(m === 'POST' && (p.startsWith('/api/push/') || ['/api/profile', '/api/password', '/api/specs/miss', '/api/xref/miss'].includes(p)))) return send(res, 403, { error: 'Your account can see the burner matrix, customers and lab requests' });
+  if (me.role === 'lab' && !p.startsWith('/api/lab') && !/^\/api\/parts(\/|$)/.test(p) && !(m === 'GET' && ['/api/burners', '/api/xref', '/api/ranges', '/api/gastrains', '/api/gastrains/options', '/api/specs/search', '/api/burners/sheet.pdf', '/api/customers', '/api/push/key'].includes(p)) && !(m === 'POST' && (p.startsWith('/api/push/') || ['/api/profile', '/api/password', '/api/specs/miss', '/api/xref/miss'].includes(p)))) return send(res, 403, { error: 'Your account can see the burner matrix, customers and lab requests' });
+  // ----- burner parts library (lab.burnerselection.com, or /parts) -----
+  if (/^\/api\/parts(\/|$)/.test(p)) {
+    if (!isLab(me)) return send(res, 403, { error: 'The parts library is for Lab Personnel and admins' });
+    const db = getParts(), who = () => ({ by: me.name, byFull: me.full || me.name, updated: new Date().toISOString() }), label = x => x.pn || x.desc.split('\n')[0].slice(0, 60), catName = c => (db.cats.find(x => x.id === c) || {}).name || '';
+    if (p === '/api/parts' && m === 'GET') return send(res, 200, db);
+    const im = /^\/api\/parts\/img\/([a-f0-9]{16}(?:_s)?\.(?:jpg|png|webp))$/.exec(p);
+    if (im && m === 'GET') return sendFile(res, path.join(F.partImgs, im[1]), 'private, max-age=31536000, immutable');
+    if (p === '/api/parts/images' && m === 'POST') { // a photo and its small copy (the page makes both); it goes on a part when that is saved
+      const b = await readBody(req, 14 * 1024 * 1024), big = Buffer.from(String(b.data || ''), 'base64'), sm = Buffer.from(String(b.small || ''), 'base64'), ext = sniff(big);
+      if (!ext) return send(res, 422, { error: 'That isn’t a picture that can be used. Use a JPG, PNG or WebP.' }); if (sm.length && !sniff(sm)) return send(res, 422, { error: 'That picture couldn’t be read' });
+      const file = crypto.randomBytes(8).toString('hex') + ext; fs.writeFileSync(path.join(F.partImgs, file), big); fs.writeFileSync(path.join(F.partImgs, Parts.small(file)), sm.length ? sm : big); return send(res, 201, { file });
+    }
+    if (p === '/api/parts/cats' && m === 'PUT') { const b = await readBody(req, 128 * 1024), fresh = getParts(), r = Parts.cleanCats(b.cats, b.known, fresh); if (r.error) return send(res, 422, r); fresh.cats = r.cats; writeJSON(F.parts, fresh); act('Changed the part categories'); return send(res, 200, fresh); }
+    const pm = p === '/api/parts' ? ['', ''] : /^\/api\/parts\/([a-f0-9]{10})$/.exec(p); if (!pm) return send(res, 404, { error: 'Not found' });
+    if ((m === 'POST' && !pm[1]) || (m === 'PUT' && pm[1])) {
+      const b = await readBody(req, 128 * 1024), d2 = getParts(), old = pm[1] ? d2.parts.find(x => x.id === pm[1]) : null; if (pm[1] && !old) return send(res, 404, { error: 'That part was deleted by someone else' });
+      if (old && b.updated !== old.updated) return send(res, 409, { error: 'Someone else changed this part since you opened it. Close it and open it again to see their changes.' });
+      const r = Parts.clean(b, d2, old, getBurners().map(keyOf), f => fs.existsSync(path.join(F.partImgs, f))); if (r.error) return send(res, 422, r);
+      const part = { id: old ? old.id : Parts.id(), ...r.part, at: old ? old.at : new Date().toISOString(), ...who() }; if (old) d2.parts[d2.parts.indexOf(old)] = part; else d2.parts.push(part);
+      writeJSON(F.parts, d2); act(`${old ? 'Edited' : 'Added'} part ${label(part)} (${catName(part.cat)})`); return send(res, old ? 200 : 201, part);
+    }
+    if (m === 'DELETE' && pm[1]) { const x = db.parts.find(y => y.id === pm[1]); if (!x) return send(res, 200, { ok: true }); db.parts = db.parts.filter(y => y !== x); writeJSON(F.parts, db); act(`Deleted part ${label(x)} (${catName(x.cat)})`); return send(res, 200, { ok: true }); }
+    return send(res, 405, { error: 'Not allowed' });
+  }
   // ----- application lab requests -----
   if (p === '/api/lab' && m === 'GET') return send(res, 200, allLab().filter(r => canSeeLab(me, r)).map(r => labSum(r, me)).sort((a, b) => String(b.sentAt || b.at).localeCompare(String(a.sentAt || a.at))));
   if (p === '/api/lab' && m === 'POST') { // a new draft
@@ -1555,6 +1584,7 @@ async function api(req, res, url) {
       const xs = getXref(), ok = String(original).toLowerCase(), nk = keyOf(burner); let ch = false;
       for (const x of xs) if (x.to.includes(ok)) { x.to = [...new Set(x.to.map(k => k === ok ? nk : k))]; ch = true; }
       if (ch) writeJSON(F.xref, xs, true);
+      { const db = getParts(); if (Parts.renameBurner(db, ok, nk)) writeJSON(F.parts, db); } // the lab's parts
       const rs = getRanges(); let rc = false; // and firing ranges
       for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
       if (rc) writeJSON(F.ranges, rs, true);
@@ -1984,6 +2014,8 @@ const server = http.createServer(async (req, res) => {
     let p; try { p = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
     if (p.startsWith('/api/')) { await api(req, res, url); if (req.act && res.statusCode < 400) logAct(req.act.by, req.act.t, req.act.h); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
+    // lab.<anything> is the parts library: the same container, port and accounts, told apart by the address it was opened with
+    const labSite = /^lab\./i.test(String(req.headers.host || ''));
     // public bits: the sign-in page and what it needs
     if (p === '/login' || p === '/login/') return sendPage(res, path.join(HTML, 'login.html'));
     if (p === '/sw.js') return send(res, 200, SW_JS, 'text/javascript; charset=utf-8');
@@ -1992,15 +2024,17 @@ const server = http.createServer(async (req, res) => {
     if (!(p === '/favicon.svg' || p.startsWith('/logos/'))) {
       const me = readSession(req);
       if (!me) {
-        if (p === '/' || p === '/index.html' || p === '/admin' || p === '/admin/')
-          return send(res, 302, '', 'text/plain', { Location: '/login' + (p.startsWith('/admin') ? '?next=admin' : '') });
+        if (p === '/' || p === '/index.html' || p === '/admin' || p === '/admin/' || p === '/parts')
+          return send(res, 302, '', 'text/plain', { Location: '/login' + (labSite ? '' : p.startsWith('/admin') ? '?next=admin' : p === '/parts' ? '?next=parts' : '') });
         return send(res, 401, 'Sign in required', 'text/plain');
       }
+      if (labSite && /^\/(index\.html|admin\/?)$/.test(p)) return send(res, 302, '', 'text/plain', { Location: '/' });
       if (!canEditData(me) && p.startsWith('/admin')) return send(res, 302, '', 'text/plain', { Location: '/' });
     }
     if (p === '/burners.json') return sendFile(res, F.burners);
     if (p === '/admin/') return send(res, 302, '', 'text/plain', { Location: '/admin' }); // relative photo paths need /admin
     if (p === '/admin') return sendPage(res, path.join(HTML, 'admin.html'));
+    if (p === '/parts' || (labSite && p === '/')) return sendPage(res, path.join(HTML, 'parts.html'));
     if (p === '/' || p === '/index.html') return sendPage(res, path.join(HTML, 'index.html'));
     if (p.startsWith('/photos/')) { // uploaded photos first, then the ones shipped in the image
       const name = path.basename(p);
@@ -2117,6 +2151,7 @@ server.listen(PORT, () => {
     setTimeout(() => { if (manualsDue()) checkManuals('system').catch(e => console.warn('Manual check failed:', e.message)); }, 5 * 60e3).unref();
     setInterval(() => { if (manualsDue()) checkManuals('system').catch(e => console.warn('Manual check failed:', e.message)); }, 6 * 3600e3).unref();
   }
+  const tidyParts = () => { try { Parts.sweep(F.partImgs, getParts()); } catch (e) { console.warn('Part photo tidy-up:', e.message); } }; tidyParts(); setInterval(tidyParts, 864e5).unref();
   scheduleBackup();
   // missed the last 1:00 a.m. run (server was off)? take one shortly after start
   const lb = getSettings().lastBackup; if (!lb || Date.now() - Date.parse(lb.at) > 26 * 3600e3)

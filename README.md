@@ -419,6 +419,24 @@ RFQ numbers are `YYMMDD-NNMODEL`, where NN counts RFQs made that day across ever
 Optional: `COOKIE_SECURE=true` if you only open it over https, `TRUST_PROXY=true` behind Nginx Proxy
 Manager / SWAG / a Cloudflare tunnel, `SESSION_HOURS` (default 12).
 
+## Burner Parts Library (lab.burnerselection.com)
+
+A separate page for the lab: static plates, air bands, shutters, air guides and any other category you add, each part with photos,
+a part number, a description and the burners it fits. Pick a burner under *Fits Burner* to see every part that goes on it, by category.
+Only **Lab Personnel** and **admins** can open it; they sign in with their Burner Matrix account.
+
+It runs in this same container, on the same port. The server shows the parts library to any address that starts with `lab.` and the matrix
+to every other address, so the only setup is to point the new address at the container:
+
+- **Cloudflare Tunnel:** add a public hostname, subdomain `lab`, domain `burnerselection.com`, with the same service (`http://SERVER:8088`) as the main one.
+- **Nginx Proxy Manager / SWAG:** add a DNS record for `lab` and a proxy host for `lab.burnerselection.com` to the same IP and port, with its own SSL
+  certificate. The proxy has to pass on the address that was typed (the `Host` header); both do by default.
+
+Until then, or on the local network, it's at `/parts` on the main address (also in the account menu as *Parts library*). Each address keeps its own sign-in.
+
+Parts are in `/data/parts.json` and their photos in `/data/part-images/`; both are in the nightly backup. Renaming a burner in the matrix
+renames it on its parts too. (`lib/parts.js`, `html/parts.html`)
+
 ## 3. Editing burners
 
 Use `/admin`. Saves go live immediately; there is no rebuild. Every save is logged under

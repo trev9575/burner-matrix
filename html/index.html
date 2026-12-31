@@ -699,7 +699,7 @@ h1,h2,h3,h4,h5,legend,th,.ott th,.kv .k,.kv label,.psub,.rail label,dialog label
   <span class="sp"></span>
   <div class="ext"><a href="https://www.beckettcorp.com" target="_blank" rel="noopener">beckettcorp.com</a><a href="https://waynecombustion.com/products" target="_blank" rel="noopener">waynecombustion.com</a></div>
   <details class="um" id="um" hidden><summary aria-label="Account menu"><span class="av" id="av"></span><span class="nm" id="whoami"></span><span class="car" aria-hidden="true"></span></summary>
-    <div class="menu"><div class="who" id="whomenu"></div><button type="button" id="instb" hidden>Install app</button><button type="button" id="pushb" hidden>Phone notifications</button><button type="button" id="profb">My profile</button><button type="button" id="darkb">Dark mode</button><button type="button" class="out" id="outb">Sign out</button></div></details>
+    <div class="menu"><div class="who" id="whomenu"></div><button type="button" id="instb" hidden>Install app</button><button type="button" id="pushb" hidden>Phone notifications</button><button type="button" id="partsb" hidden>Parts library</button><button type="button" id="profb">My profile</button><button type="button" id="darkb">Dark mode</button><button type="button" class="out" id="outb">Sign out</button></div></details>
 </nav>
 <div class="brand" role="banner" id="home" title="Back to the burner matrix" tabindex="0">
   <img src="logos/beckett.png" alt="Beckett" onerror="this.outerHTML='<span class=bk>Beckett</span>'">
@@ -2636,7 +2636,7 @@ $('seex').onclick=()=>$('seed').close();$('seed').addEventListener('close',()=>{
 /* ---------- Load data ---------- */
 function showMe(){if(!ME)return;{const lab=ME.role==='lab';document.documentElement.classList.toggle('role-lab',lab);$('rfqsb').hidden=$('wonb').hidden=lab;$('cadd').hidden=lab}$('rfqsb').innerHTML=ME.role==='rep'?'<span class="lg">My </span>RFQs':'RFQs';$('acct').hidden=false;$('um').hidden=false;
   const nm=ME.full||ME.name,ini=(ME.full?ME.full.split(/\s+/).map(w=>w[0]).join(''):ME.name.replace(/@.*/,'').slice(0,2)).slice(0,2).toUpperCase();
-  $('navadm').hidden=ME.role!=='editor'&&ME.role!=='admin';$('av').textContent=ini;$('whoami').textContent=nm;$('whomenu').innerHTML=`<b>${esc(nm)}</b><small>${esc(ME.email||ME.name)} · ${{rep:'Rep',lab:'Lab Personnel',quoter:'Quoter',editor:'Editor',admin:'Admin'}[ME.role]||ME.role}</small>`;const a=$('adminl');if(a)a.hidden=ME.role==='rep'||ME.role==='lab';pushLabel()}
+  $('partsb').hidden=ME.role!=='lab'&&ME.role!=='admin';$('navadm').hidden=ME.role!=='editor'&&ME.role!=='admin';$('av').textContent=ini;$('whoami').textContent=nm;$('whomenu').innerHTML=`<b>${esc(nm)}</b><small>${esc(ME.email||ME.name)} · ${{rep:'Rep',lab:'Lab Personnel',quoter:'Quoter',editor:'Editor',admin:'Admin'}[ME.role]||ME.role}</small>`;const a=$('adminl');if(a)a.hidden=ME.role==='rep'||ME.role==='lab';pushLabel()}
 const ME_P=fetch('api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j){ME=j;showMe();if(RFQ)rfqStatus();if(!PDFMODE){refreshFollow();netState()}}}).catch(()=>{});
 // ?rfq=<id> opens a saved RFQ; &pdf=1 is the server's PDF renderer
 const RFQ_Q=new URLSearchParams(location.search).get('rfq'),LAB_Q=new URLSearchParams(location.search).get('lab'); // ?lab=<id> opens a lab request
@@ -2678,6 +2678,7 @@ new MutationObserver(setNav).observe($('wonv'),{attributes:true,attributeFilter:
 new MutationObserver(setNav).observe($('listv'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(setNav).observe($('rfqv'),{attributes:true,attributeFilter:['hidden']});
 $('navm').onclick=()=>goHome();
 $('navadm').onclick=async()=>{if(!$('rfqv').hidden&&RFQ&&RFQ.dirty&&ME){try{await saveRFQ(true)}catch(e){toast('Could not save: '+e.message);return}}location.href='admin'};
+$('partsb').onclick=()=>location.href='parts';
 $('profb').onclick=()=>{$('um').open=false;$('pf-full').value=ME.full||'';$('pf-phone').value=ME.phone||'';$('pf-email').value=ME.email||'';
   $('pf-cur').value='';$('pf-new').value='';$('pf-pw').open=false;$('pf-err').hidden=true;$('prof').showModal()};
 $('pf-x').onclick=()=>$('prof').close();

@@ -79,7 +79,8 @@ h1,h2,h3,label:not(:has(input[type=checkbox])){text-transform:capitalize}
 <script>
 {
 const $=id=>document.getElementById(id);
-const next=new URLSearchParams(location.search).get('next')==='admin'?'/admin':'/';
+const lab=/^lab\./i.test(location.hostname),nx=new URLSearchParams(location.search).get('next'),next=lab?'/':nx==='admin'?'/admin':nx==='parts'?'/parts':'/';
+if(lab||nx==='parts'){document.querySelector('.eb').textContent='Application lab';document.querySelector('h1').textContent='Burner Parts Library';document.title='Sign in · Burner Parts Library';document.querySelector('form p').textContent='Sign in with your Burner Matrix account.'}
 // the installed app keeps people signed in by default; on a browser it's their choice
 $('k').checked=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 fetch('/api/me',{credentials:'same-origin'}).then(r=>{if(r.ok)location.replace(next)}).catch(()=>{});
@@ -87,7 +88,7 @@ $('f').onsubmit=async e=>{e.preventDefault();$('e').hidden=true;$('b').disabled=
   try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-BM':'1'},body:JSON.stringify({name:$('u').value,password:$('p').value,remember:$('k').checked})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'Sign-in failed');
-    location.replace(j.role==='rep'?'/':next)}
+    location.replace(j.role==='rep'&&next==='/admin'?'/':next)}
   catch(err){$('e').textContent=err.message;$('e').hidden=false;$('p').value='';$('p').focus()}
   finally{$('b').disabled=false}};
 }
