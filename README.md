@@ -428,6 +428,8 @@ parts library and nothing else, so the matrix, customers and lab requests still 
 type their password. Admins add and remove lab accounts there with *Lab accounts* (or in Admin → Users). A Lab Personnel account can be made without a password if that person only uses the parts library. Anyone who can reach the
 address and knows a lab username can change the library: to limit that, put the address behind Cloudflare Access or keep it on the local network.
 
+*Nozzle flow* works out a nozzle's actual flow at the pump pressure: stamped GPH × √(PSI ÷ 100).
+
 It runs in this same container, on the same port. The server shows the parts library to any address that starts with `lab.` and the matrix
 to every other address, so the only setup is to point the new address at the container:
 
