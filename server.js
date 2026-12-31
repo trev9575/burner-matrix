@@ -907,7 +907,7 @@ async function api(req, res, url) {
     if ((m === 'POST' && !pm[1]) || (m === 'PUT' && pm[1])) {
       const b = await readBody(req, 128 * 1024), d2 = getParts(), old = pm[1] ? d2.parts.find(x => x.id === pm[1]) : null; if (pm[1] && !old) return send(res, 404, { error: 'That part was deleted by someone else' });
       if (old && b.updated !== old.updated) return send(res, 409, { error: 'Someone else changed this part since you opened it. Close it and open it again to see their changes.' });
-      const r = Parts.clean(b, d2, old, getBurners().map(keyOf), f => fs.existsSync(path.join(F.partImgs, f))); if (r.error) return send(res, 422, r);
+      const fuel = new Map(getBurners().map(x => [keyOf(x), x.fuel])), r = Parts.clean(b, d2, old, [...fuel.keys()], f => fs.existsSync(path.join(F.partImgs, f)), k => fuel.get(k)); if (r.error) return send(res, 422, r);
       const part = { id: old ? old.id : Parts.id(), ...r.part, at: old ? old.at : new Date().toISOString(), ...who() }; if (old) d2.parts[d2.parts.indexOf(old)] = part; else d2.parts.push(part);
       writeJSON(F.parts, d2); act(`${old ? 'Edited' : 'Added'} part ${label(part)} (${catName(part.cat)})`); return send(res, old ? 200 : 201, part);
     }

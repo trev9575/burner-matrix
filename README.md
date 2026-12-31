@@ -429,8 +429,8 @@ type their password. Admins add and remove lab accounts there with *Lab accounts
 address and knows a lab username can change the library: to limit that, put the address behind Cloudflare Access or keep it on the local network.
 
 *Air Tube Combinations* lists the ATC codes of each burner and the parts that make them up (BA = F6 head + 3384 static plate), one part per category, picked from
-the parts labeled for that burner. Heads have a **UL approved range** (min and max; tick *UL range* on a category to give its parts one). A combination uses its head's
-range unless it's given its own. Oil burners are in GPH, gas in MBH. A part that's in a combination can't be deleted.
+the parts labeled for that burner. Heads have a **UL approved range** (min and max; tick *UL range* on a category to give its parts one): one for all burners, and a different one
+for any burner where it isn't the same (F12: 1.25–2.25 on the SF, 1.10–2.00 on the AFG). A combination uses its head's range on that burner unless it's given its own. Oil burners are in GPH, gas in MBH. A part that's in a combination can't be deleted.
 
 *Nozzle flow* works out a nozzle's actual flow at the pump pressure: stamped GPH × √(PSI ÷ 100).
 
