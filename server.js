@@ -180,8 +180,11 @@ const validName = n => /^[a-z0-9._-]{2,32}$/.test(n) || (n.length <= 100 && Mail
 
 // ---------- sessions (signed cookie) ----------
 const sign = s => crypto.createHmac('sha256', SECRET).update(s).digest('base64url');
-const makeToken = (name, ver, ms = SESSION_HOURS * 3600e3) => {
-  const body = Buffer.from(JSON.stringify({ n: name, v: ver, e: Date.now() + ms })).toString('base64url');
+const isLabSite = req => /^lab\./i.test(String(req.headers.host || ''));
+// Lab Personnel sign in to the parts library on lab.… with just a username. That sign-in (s: 'parts') opens the parts library and nothing else
+const PARTS_ONLY = (req, p) => /^\/api\/parts(\/|$)/.test(p) || p === '/api/me' || (p === '/api/burners' && req.method === 'GET') || p === '/parts' || (p === '/' && isLabSite(req));
+const makeToken = (name, ver, ms = SESSION_HOURS * 3600e3, scope) => {
+  const body = Buffer.from(JSON.stringify({ n: name, v: ver, e: Date.now() + ms, ...(scope ? { s: scope } : {}) })).toString('base64url');
   return body + '.' + sign(body);
 };
 const readSession = req => {
@@ -195,6 +198,7 @@ const readSession = req => {
   if (!p || p.e < Date.now()) return null;
   const u = users.find(x => x.name === p.n);
   if (!u || (u.ver || 0) !== p.v) return null; // password change / removal logs out
+  if (p.s) { if (p.s !== 'parts' || u.role !== 'lab' || !PARTS_ONLY(req, new URL(req.url, 'http://x').pathname)) return null; req.partsOnly = true; }
   return u;
 };
 const cookie = (val, maxAge) =>
@@ -855,16 +859,21 @@ async function api(req, res, url) {
     const { name = '', password = '', remember = false } = await readBody(req, 4096), nm = String(name).trim().toLowerCase().slice(0, 120);
     if (limited(ip, nm)) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
     const u = users.find(x => x.name === nm);
+    const life0 = remember ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600; // seconds
+    if (isLabSite(req) && !password) { // the parts library: a Lab Personnel username is enough. Everyone else gets the same answer, whether the username exists or not
+      if (u && u.role === 'lab') return send(res, 200, { name: u.name, role: u.role }, undefined, { 'Set-Cookie': cookie(makeToken(u.name, u.ver || 0, life0 * 1000, 'parts'), life0) });
+      failed(ip, nm); return send(res, 401, { error: 'That isn’t a Lab Personnel username. Check the spelling, or enter your password if you’re an admin.', needPassword: true });
+    }
     if (!u || !checkPw(String(password), u.hash)) { failed(ip, nm); return send(res, 401, { error: 'Wrong username or password' }); }
     attempts.delete('u|' + ip + '|' + nm);
-    const life = remember ? REMEMBER_DAYS * 86400 : SESSION_HOURS * 3600; // seconds
-    return send(res, 200, { name: u.name, role: u.role }, undefined, { 'Set-Cookie': cookie(makeToken(u.name, u.ver || 0, life * 1000), life) });
+    return send(res, 200, { name: u.name, role: u.role }, undefined, { 'Set-Cookie': cookie(makeToken(u.name, u.ver || 0, life0 * 1000), life0) });
   }
   if (p === '/api/logout' && m === 'POST') return send(res, 200, { ok: true }, undefined, { 'Set-Cookie': cookie('', 0) });
 
   const me = readSession(req);
   const act = (t, h) => { if (me) req.act = { by: me.name, t, h }; }; // recorded in the activity log once the change succeeds
   const meInfo = u => ({ ...pub(u), setup: true, mail: Mail.configured(), rfqTo: rfqTo(), followUpDays: followUpDays(), stepDownWarn: stepDownWarn(), picks: rfqPicks(), gts: Object.fromEntries(getGasTrains().map(t => [t.code, { t: [t.pipe && t.pipe + ' in', ...(t.volts || [])].filter(Boolean).join(', '), ...(t.min != null ? { min: t.min } : {}), ...(t.max != null ? { max: t.max } : {}), ...((t.modes || []).length ? { m: t.modes } : {}) }]).filter(x => Object.keys(x[1]).length > 1 || x[1].t)), lostReasons: LOST_REASONS, quoteDays: quoteDays() });
+  if (p === '/api/me' && me && req.partsOnly) return send(res, 200, { name: me.name, role: me.role, full: me.full || '' });
   if (p === '/api/me') return me ? send(res, 200, meInfo(me)) : send(res, 401, { error: 'Not signed in', setup: users.length > 0 });
   if (!me) return send(res, 401, { error: 'Not signed in' });
 
@@ -1984,8 +1993,9 @@ async function api(req, res, url) {
     if (m === 'POST') {
       if (!validName(name)) return send(res, 422, { error: 'Username: an email address, or 2–32 letters, numbers, dot, dash or underscore' });
       if (users.some(u => u.name === name)) return send(res, 422, { error: 'That username exists' });
-      if (String(b.password || '').length < 8) return send(res, 422, { error: 'Password must be at least 8 characters' });
-      const nu = { name, role: normRole(b.role), hash: hashPw(String(b.password)), created: new Date().toISOString() }; contact(nu, b); if (!nu.email && Mail.isEmail(name)) nu.email = name; users.push(nu);
+      const noPw = !b.password && b.role === 'lab'; // only uses the parts library; can't sign in to the matrix until an admin sets a password
+      if (!noPw && String(b.password || '').length < 8) return send(res, 422, { error: 'Password must be at least 8 characters' });
+      const nu = { name, role: normRole(b.role), hash: noPw ? '' : hashPw(String(b.password)), created: new Date().toISOString() }; contact(nu, b); if (!nu.email && Mail.isEmail(name)) nu.email = name; users.push(nu);
       saveUsers(); act(`Added user ${name} (${nu.role})`); return send(res, 200, { ok: true });
     }
     const u = users.find(x => x.name === name);
@@ -2015,7 +2025,8 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/')) { await api(req, res, url); if (req.act && res.statusCode < 400) logAct(req.act.by, req.act.t, req.act.h); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
     // lab.<anything> is the parts library: the same container, port and accounts, told apart by the address it was opened with
-    const labSite = /^lab\./i.test(String(req.headers.host || ''));
+    const labSite = isLabSite(req);
+    if (labSite && /^\/(index\.html|admin\/?)$/.test(p)) return send(res, 302, '', 'text/plain', { Location: '/' });
     // public bits: the sign-in page and what it needs
     if (p === '/login' || p === '/login/') return sendPage(res, path.join(HTML, 'login.html'));
     if (p === '/sw.js') return send(res, 200, SW_JS, 'text/javascript; charset=utf-8');
@@ -2028,7 +2039,6 @@ const server = http.createServer(async (req, res) => {
           return send(res, 302, '', 'text/plain', { Location: '/login' + (labSite ? '' : p.startsWith('/admin') ? '?next=admin' : p === '/parts' ? '?next=parts' : '') });
         return send(res, 401, 'Sign in required', 'text/plain');
       }
-      if (labSite && /^\/(index\.html|admin\/?)$/.test(p)) return send(res, 302, '', 'text/plain', { Location: '/' });
       if (!canEditData(me) && p.startsWith('/admin')) return send(res, 302, '', 'text/plain', { Location: '/' });
     }
     if (p === '/burners.json') return sendFile(res, F.burners);

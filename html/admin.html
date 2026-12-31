@@ -2197,6 +2197,7 @@ $('ulist').addEventListener('click',async e=>{const tr=e.target.closest('tr');if
   if(e.target.closest('.us')){const p=tr.querySelector('.up').value;try{await call('PATCH','/api/users',{name:n,password:p});toast(`Password set for ${n}. They'll need to sign in again.`);tr.querySelector('.up').value=''}catch(err){showMsg($('umsg'),'err',esc(err.message))}}
   if(e.target.closest('.ux')){const b=e.target.closest('.ux');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click to confirm';setTimeout(()=>{delete b.dataset.armed;b.textContent='Remove'},4000);return}
     try{await call('DELETE','/api/users',{name:n});toast(`${n} removed`);loadUsers()}catch(err){showMsg($('umsg'),'err',esc(err.message))}}});
+$('uf').elements.role.onchange=e=>{$('uf').elements.password.placeholder=e.target.value==='lab'?'Optional: only for the matrix':'8+ characters'};$('uf').onreset=()=>{$('uf').elements.password.placeholder='8+ characters'};
 $('uf').onsubmit=async e=>{e.preventDefault();const U=e.target.elements;
   try{await call('POST','/api/users',{name:U.name.value,password:U.password.value,role:U.role.value,full:U.full.value,phone:U.phone.value,email:U.email.value});toast(`${U.name.value} added`);e.target.reset();$('umsg').hidden=true;loadUsers()}
   catch(err){showMsg($('umsg'),'err',esc(err.message))}};
