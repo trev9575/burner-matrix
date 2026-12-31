@@ -425,7 +425,7 @@ A separate page for the lab: static plates, air bands, shutters, air guides and 
 a part number, a description and the burners it fits. Pick a burner under *Fits Burner* to see every part that goes on it, by category.
 Only **Lab Personnel** and **admins** can open it. On `lab.burnerselection.com`, Lab Personnel sign in with **just their username**; that sign-in opens the
 parts library and nothing else, so the matrix, customers and lab requests still need the password (as does `/parts` on the main address). Admins
-type their password. A Lab Personnel account can be made without a password if that person only uses the parts library. Anyone who can reach the
+type their password. Admins add and remove lab accounts there with *Lab accounts* (or in Admin → Users). A Lab Personnel account can be made without a password if that person only uses the parts library. Anyone who can reach the
 address and knows a lab username can change the library: to limit that, put the address behind Cloudflare Access or keep it on the local network.
 
 It runs in this same container, on the same port. The server shows the parts library to any address that starts with `lab.` and the matrix
