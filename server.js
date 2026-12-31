@@ -892,6 +892,17 @@ async function api(req, res, url) {
       const file = crypto.randomBytes(8).toString('hex') + ext; fs.writeFileSync(path.join(F.partImgs, file), big); fs.writeFileSync(path.join(F.partImgs, Parts.small(file)), sm.length ? sm : big); return send(res, 201, { file });
     }
     if (p === '/api/parts/cats' && m === 'PUT') { const b = await readBody(req, 128 * 1024), fresh = getParts(), r = Parts.cleanCats(b.cats, b.known, fresh); if (r.error) return send(res, 422, r); fresh.cats = r.cats; writeJSON(F.parts, fresh); act('Changed the part categories'); return send(res, 200, fresh); }
+    const am = /^\/api\/parts\/atc(?:\/([a-f0-9]{10}))?$/.exec(p); // air tube combinations
+    if (am) {
+      const old = am[1] ? db.atcs.find(x => x.id === am[1]) : null, nm = a => `${a.code} (${a.burner.split('|').pop().toUpperCase()})`;
+      if (m === 'DELETE' && am[1]) { if (old) { db.atcs = db.atcs.filter(x => x !== old); writeJSON(F.parts, db); act(`Deleted air tube combination ${nm(old)}`); } return send(res, 200, { ok: true }); }
+      if (!((m === 'POST' && !am[1]) || (m === 'PUT' && am[1]))) return send(res, 405, { error: 'Not allowed' });
+      const b = await readBody(req, 32 * 1024), d2 = getParts(), cur = am[1] ? d2.atcs.find(x => x.id === am[1]) : null; if (am[1] && !cur) return send(res, 404, { error: 'That combination was deleted by someone else' });
+      if (cur && b.updated !== cur.updated) return send(res, 409, { error: 'Someone else changed this combination since you opened it. Close it and open it again to see their changes.' });
+      const fuel = new Map(getBurners().map(x => [keyOf(x), x.fuel])), r = Parts.cleanAtc(b, d2, cur, k => fuel.get(k)); if (r.error) return send(res, 422, r);
+      const atc = { id: cur ? cur.id : Parts.id(), ...r.atc, ...who() }; if (cur) d2.atcs[d2.atcs.indexOf(cur)] = atc; else d2.atcs.push(atc);
+      writeJSON(F.parts, d2); act(`${cur ? 'Edited' : 'Added'} air tube combination ${nm(atc)}`); return send(res, cur ? 200 : 201, atc);
+    }
     const pm = p === '/api/parts' ? ['', ''] : /^\/api\/parts\/([a-f0-9]{10})$/.exec(p); if (!pm) return send(res, 404, { error: 'Not found' });
     if ((m === 'POST' && !pm[1]) || (m === 'PUT' && pm[1])) {
       const b = await readBody(req, 128 * 1024), d2 = getParts(), old = pm[1] ? d2.parts.find(x => x.id === pm[1]) : null; if (pm[1] && !old) return send(res, 404, { error: 'That part was deleted by someone else' });
@@ -900,7 +911,7 @@ async function api(req, res, url) {
       const part = { id: old ? old.id : Parts.id(), ...r.part, at: old ? old.at : new Date().toISOString(), ...who() }; if (old) d2.parts[d2.parts.indexOf(old)] = part; else d2.parts.push(part);
       writeJSON(F.parts, d2); act(`${old ? 'Edited' : 'Added'} part ${label(part)} (${catName(part.cat)})`); return send(res, old ? 200 : 201, part);
     }
-    if (m === 'DELETE' && pm[1]) { const x = db.parts.find(y => y.id === pm[1]); if (!x) return send(res, 200, { ok: true }); db.parts = db.parts.filter(y => y !== x); writeJSON(F.parts, db); act(`Deleted part ${label(x)} (${catName(x.cat)})`); return send(res, 200, { ok: true }); }
+    if (m === 'DELETE' && pm[1]) { const x = db.parts.find(y => y.id === pm[1]); if (!x) return send(res, 200, { ok: true }); const use = Parts.usedIn(db, x.id); if (use.length) return send(res, 409, { error: `It’s in air tube combination${use.length > 1 ? 's' : ''} ${use.map(a => a.code).join(', ')}. Take it out of ${use.length > 1 ? 'those' : 'that'} first.` }); db.parts = db.parts.filter(y => y !== x); writeJSON(F.parts, db); act(`Deleted part ${label(x)} (${catName(x.cat)})`); return send(res, 200, { ok: true }); }
     return send(res, 405, { error: 'Not allowed' });
   }
   // ----- application lab requests -----

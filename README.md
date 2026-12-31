@@ -428,6 +428,10 @@ parts library and nothing else, so the matrix, customers and lab requests still 
 type their password. Admins add and remove lab accounts there with *Lab accounts* (or in Admin → Users). A Lab Personnel account can be made without a password if that person only uses the parts library. Anyone who can reach the
 address and knows a lab username can change the library: to limit that, put the address behind Cloudflare Access or keep it on the local network.
 
+*Air Tube Combinations* lists the ATC codes of each burner and the parts that make them up (BA = F6 head + 3384 static plate), one part per category, picked from
+the parts labeled for that burner. Heads have a **UL approved range** (min and max; tick *UL range* on a category to give its parts one). A combination uses its head's
+range unless it's given its own. Oil burners are in GPH, gas in MBH. A part that's in a combination can't be deleted.
+
 *Nozzle flow* works out a nozzle's actual flow at the pump pressure: stamped GPH × √(PSI ÷ 100).
 
 It runs in this same container, on the same port. The server shows the parts library to any address that starts with `lab.` and the matrix
