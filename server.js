@@ -101,6 +101,7 @@ const F = {
   parts: path.join(DATA, 'parts.json'), // the lab's burner parts library, see lib/parts.js
   partImgs: path.join(DATA, 'part-images'),
   partHist: path.join(DATA, 'parts-history.jsonl'), // every change to the parts library, so it can be undone
+  labRules: path.join(DATA, 'lab-rules.json'), // what each column of the test log takes (admins), see lib/labtests.js
   labJobs: path.join(DATA, 'lab-jobs.json'), // schedule, test plans and appliances, see lib/labjobs.js
   labTests: path.join(DATA, 'lab-tests.json'), // the lab's test log, see lib/labtests.js
 };
@@ -837,6 +838,7 @@ function saveParts(db, me, file, undone) { // file: the spreadsheet it came from
   const ch = Parts.changes(getParts(), db), batch = ch.length > 1 ? Parts.id() : ''; writeJSON(F.parts, db);
   if (ch.length) fs.appendFileSync(F.partHist, ch.map(c => JSON.stringify({ id: Parts.id(), at: new Date().toISOString(), by: me.name, byFull: me.full || me.name, ...c, ...(batch ? { batch } : {}), ...(file ? { file } : {}), ...(undone ? { undone: true } : {}) })).join('\n') + '\n');
 }
+const getLabRules = () => { const o = readJSON(F.labRules, null); return o && o.rules && typeof o.rules === 'object' ? o : { rules: {} }; };
 const getJobs = () => { const o = readJSON(F.labJobs, null); return o && o.jobs && typeof o.jobs === 'object' ? o.jobs : {}; };
 const getTests = () => { const o = readJSON(F.labTests, null); return o && Array.isArray(o.tests) ? o.tests : []; };
 const isLab = u => u.role === 'lab' || u.role === 'admin'; // works the requests: status, project number
@@ -926,6 +928,9 @@ async function api(req, res, url) {
     if (jm && m === 'PUT') { const r = getLab(jm[1]); if (!r || r.status === 'draft') return send(res, 404, { error: 'That lab request was deleted' }); const b = await readBody(req, 128 * 1024), jobs = getJobs(), old = jobs[r.id] || null;
       if (old && b.updated !== old.updated) return send(res, 409, { error: 'Someone else changed this since you opened it. Close it and open it again to see their changes.' });
       const d2 = getParts(), q = LabJobs.clean(b, old, i => d2.atcs.find(x => x.id === i)); if (q.error) return send(res, 422, q); jobs[r.id] = { ...q.job, ...who() }; writeJSON(F.labJobs, { jobs }); act(`Updated the lab schedule for ${r.no}`); return send(res, 200, jobs[r.id]); }
+    if (p === '/api/parts/rules' && m === 'GET') return send(res, 200, getLabRules());
+    if (p === '/api/parts/rules' && m === 'PUT') { if (me.role !== 'admin') return send(res, 403, { error: 'Only an admin can change the cell rules' }); const b = await readBody(req, 512 * 1024), cur = getLabRules(); if (b.updated !== cur.updated) return send(res, 409, { error: 'Another admin changed the rules since you opened them. Close this and open it again.' });
+      const q = LabTests.cleanRules(b.rules); if (q.error) return send(res, 422, q); const o = { rules: q.rules, ...who() }; writeJSON(F.labRules, o); act('Changed the cell rules of the test log'); return send(res, 200, o); }
     if (p === '/api/parts/people' && m === 'GET') return send(res, 200, users.filter(u => u.role === 'lab' || u.role === 'admin').map(u => u.full || u.name));
     // lab requests a test can be for. The customer is only named to someone who signed in with a password
     if (p === '/api/parts/requests' && m === 'GET') return send(res, 200, (J => allLab().filter(r => r.status !== 'draft' && (r.status !== 'cancelled' || (J[r.id] && J[r.id].apps.length))).sort((a, b) => String(b.sentAt || b.at).localeCompare(String(a.sentAt || a.at))).map(r => ({ id: r.id, no: r.no, status: LAB_ST[r.status], open: r.status !== 'done' && r.status !== 'cancelled', need: r.f.need || '', disp: r.f['dis-ret'] ? 'return' : r.f['dis-scr'] ? 'scrap' : '', job: J[r.id] || null, ...(req.partsOnly ? {} : { co: r.f.co || '' }), rows: labRows(r), fuel: r.f['fuel-2'] ? '#2 Fuel Oil' : r.f['fuel-b100'] ? 'B100 Fuel Oil' : r.f['fuel-other'] || '' })))(getJobs()));
@@ -944,7 +949,7 @@ async function api(req, res, url) {
         const b = await readBody(req, 128 * 1024), l = getTests(), d2 = getParts(), old = tm[1] ? l.find(x => x.id === tm[1]) : null; if (tm[1] && !old) return send(res, 404, { error: 'That test was deleted by someone else' });
         if (old && old.signed) return send(res, 409, { error: 'This test is signed off, so it can’t be changed. Add a note to it instead.' });
         if (old && b.updated !== old.updated) return send(res, 409, { error: 'Someone else changed this test since you opened it. Close it and open it again to see their changes.' });
-        const fuel = new Map(getBurners().map(x => [keyOf(x), x.fuel])), r = LabTests.clean(b, old, { fuelOf: k => fuel.get(k), atc: i => d2.atcs.find(x => x.id === i), part: i => d2.parts.find(x => x.id === i), cat: i => (d2.cats.find(x => x.id === i) || {}).name || '', req: i => /^[a-f0-9]{12}$/.test(i) ? getLab(i) : null, hasImg: f => Parts.IMG.test(f) && fs.existsSync(path.join(F.partImgs, f)) });
+        const fuel = new Map(getBurners().map(x => [keyOf(x), x.fuel])), r = LabTests.clean(b, old, { fuelOf: k => fuel.get(k), atc: i => d2.atcs.find(x => x.id === i), part: i => d2.parts.find(x => x.id === i), cat: i => (d2.cats.find(x => x.id === i) || {}).name || '', req: i => /^[a-f0-9]{12}$/.test(i) ? getLab(i) : null, hasImg: f => Parts.IMG.test(f) && fs.existsSync(path.join(F.partImgs, f)), rules: getLabRules().rules, lib: (k, bk) => k === 'atc' ? d2.atcs.filter(x => x.burner === bk).map(x => x.code) : users.filter(u => u.role === 'lab' || u.role === 'admin').map(u => u.full || u.name) });
         if (r.error) return send(res, 422, r); const t = { id: old ? old.id : Parts.id(), ...r.test, ...(old && old.adds ? { adds: old.adds } : {}), at: old ? old.at : new Date().toISOString(), ...who() }; if (old) l[l.indexOf(old)] = t; else l.push(t);
         writeJSON(F.labTests, { tests: l }); if (!old || old.by !== me.name || Date.now() - new Date(old.updated) > 30 * 60e3) /* the sheet saves as it's typed: one line in the activity log, not one per cell */ act(`${old ? 'Edited a' : 'Logged a'} lab test of ${nm(t)}${!old && t.result ? ': ' + t.result : ''}`); return send(res, old ? 200 : 201, t);
       }
