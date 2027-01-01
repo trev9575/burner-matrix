@@ -443,6 +443,22 @@ photos. A test remembers the parts that were in the ATC that day, even if the AT
 rate and fuel; the request shows its tests to the lab and admins, with *Log a test*. Customer names only show to people who signed in with a password. *Test again* starts the
 next test with the same setup. Tests are in `/data/lab-tests.json` (`lib/labtests.js`).
 
+*Range chart* on the Air Tube Combinations tab shows each ATC's range as a bar, one chart per burner, with the gaps in the burner's firing range and a line at the desired firing rate.
+
+While a test is being logged:
+- Readings outside the limits turn red: CO has to be below 50 ppm, smoke no more than #1 (0 at full air), and the factory air setting 10.5–12.5% CO₂. They are flagged, not blocked (`LIM` in `html/parts.html`).
+- The *operating window* runs from the full air CO₂ to the trace of smoke CO₂, with smoke and CO charted against it. The suggested factory air setting is the middle of the part of it inside 10.5–12.5%.
+- The test is saved on that device as it's typed, and offered again at the top of the page until it's saved or discarded. It isn't on other devices until it's saved.
+- *Timer* counts down a warm-up or runs on/off cycles, and says when to take the next reading. *Large buttons* is for a tablet, with its own number pad.
+
+*Compare* puts 2 to 4 tests side by side. *Sign off* locks a test: nobody can change it, only add notes. Only admins can delete a test.
+
+**Schedule** lists the open lab requests by due date, technician, test stand or status. Opening one sets those, the ATCs to test (*Log test* on each, checked off as tests are logged) and its appliances.
+**Appliances** lists what's in the lab, what hasn't arrived and what has left, with the location and whether it's returned or scrapped. Both are in `/data/lab-jobs.json` (`lib/labjobs.js`).
+
+**History** lists every change to the parts, ranges, ATCs and categories, with who made it, and puts any of them back (a whole Excel import counts as one). It's in
+`/data/parts-history.jsonl`. An undo that would break something, like an ATC whose part is gone, is refused and says why.
+
 **Missing Info** lists heads with no UL range, ATCs with empty categories (*Set the rest to None* fills them) or no range, and parts with no burner, part number or photo.
 
 **Import from Excel** downloads the whole library as a spreadsheet (a Parts sheet and an ATCs sheet) and reads it back in. It shows what would change first. Blank cells
