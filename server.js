@@ -21,6 +21,8 @@ const Sell = require('./lib/sell.js');
 const XRead = require('./lib/xlsxread.js');
 const Competitors = require('./lib/competitors.js');
 const Parts = require('./lib/parts.js');
+const PartsXl = require('./lib/partsxl.js');
+const LabTests = require('./lib/labtests.js');
 
 const PORT = +process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || '/data';
@@ -97,6 +99,7 @@ const F = {
   activity: path.join(DATA, 'activity.jsonl'),
   parts: path.join(DATA, 'parts.json'), // the lab's burner parts library, see lib/parts.js
   partImgs: path.join(DATA, 'part-images'),
+  labTests: path.join(DATA, 'lab-tests.json'), // the lab's test log, see lib/labtests.js
 };
 
 // ---------- storage ----------
@@ -826,6 +829,7 @@ const getLab = id => { const r = readJSON(labFile(id), null); return r && r.id ?
 const allLab = () => fs.readdirSync(F.lab).filter(f => /^[a-f0-9]{12}\.json$/.test(f)).map(f => readJSON(path.join(F.lab, f), null)).filter(r => r && r.id);
 const saveLab = r => { r.updated = new Date().toISOString(); writeJSON(labFile(r.id), r); };
 const getParts = () => Parts.load(readJSON(F.parts, null));
+const getTests = () => { const o = readJSON(F.labTests, null); return o && Array.isArray(o.tests) ? o.tests : []; };
 const isLab = u => u.role === 'lab' || u.role === 'admin'; // works the requests: status, project number
 const canSeeLab = (u, r) => r.by === u.name || u.role === 'admin' || (u.role !== 'rep' && r.status !== 'draft');
 const canEditLab = (u, r) => u.role === 'admin' || (r.by === u.name && ['draft', 'submitted', 'info'].includes(r.status)); // locked once the lab has started on it
@@ -892,6 +896,33 @@ async function api(req, res, url) {
       const file = crypto.randomBytes(8).toString('hex') + ext; fs.writeFileSync(path.join(F.partImgs, file), big); fs.writeFileSync(path.join(F.partImgs, Parts.small(file)), sm.length ? sm : big); return send(res, 201, { file });
     }
     if (p === '/api/parts/cats' && m === 'PUT') { const b = await readBody(req, 128 * 1024), fresh = getParts(), r = Parts.cleanCats(b.cats, b.known, fresh); if (r.error) return send(res, 422, r); fresh.cats = r.cats; writeJSON(F.parts, fresh); act('Changed the part categories'); return send(res, 200, fresh); }
+    const bList = () => getBurners().map(x => ({ key: keyOf(x), name: x.name, brand: x.brand, fuel: x.fuel })), XL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', today = () => new Date().toISOString().slice(0, 10);
+    if (p === '/api/parts/export' && m === 'GET') return send(res, 200, XLSX.buildBook(PartsXl.sheets(db, bList())), XL, { 'Content-Disposition': `attachment; filename="burner-parts-library-${today()}.xlsx"` });
+    if (p === '/api/parts/import' && m === 'POST') { // without apply it only says what would change
+      const b = await readBody(req, 21 * 1024 * 1024), buf = Buffer.from(String(b.data || ''), 'base64'); let book; if (!buf.length) return send(res, 422, { error: 'That file is empty' });
+      try { book = /\.csv$/i.test(String(b.name || '')) ? [{ name: 'File', rows: XRead.readCsv(buf.toString('utf8')) }] : XRead.readSheets(buf); } catch (e) { return send(res, 422, { error: 'That file couldn’t be read. Save it as an Excel workbook (.xlsx) and try again.' }); }
+      const { db: d2, touched, ...r } = PartsXl.plan(book, getParts(), bList()); if (r.error) return send(res, 422, r);
+      if (b.apply && touched.size) { for (const x of [...d2.parts, ...d2.atcs]) if (touched.has(x.id)) { if (!x.at && !x.code) x.at = new Date().toISOString(); Object.assign(x, who()); }
+        writeJSON(F.parts, d2); act(`Imported the parts library from ${String(b.name || 'Excel').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 60)}: ${r.parts.add.length} parts and ${r.atcs.add.length} ATCs added, ${r.parts.change.length + r.atcs.change.length} changed`); }
+      return send(res, 200, { ...r, applied: !!b.apply });
+    }
+    // lab requests a test can be for. The customer is only named to someone who signed in with a password
+    if (p === '/api/parts/requests' && m === 'GET') return send(res, 200, allLab().filter(r => r.status !== 'draft' && r.status !== 'cancelled').sort((a, b) => String(b.sentAt || b.at).localeCompare(String(a.sentAt || a.at))).map(r => ({ id: r.id, no: r.no, status: LAB_ST[r.status], open: r.status !== 'done', ...(req.partsOnly ? {} : { co: r.f.co || '' }), rows: labRows(r), fuel: r.f['fuel-2'] ? '#2 Fuel Oil' : r.f['fuel-b100'] ? 'B100 Fuel Oil' : r.f['fuel-other'] || '' })));
+    const tm = /^\/api\/parts\/tests(?:\/([a-f0-9]{10}|export))?$/.exec(p); // the test log
+    if (tm) {
+      const all = getTests(), nm = t => `${t.atc ? t.atc.code + ' on the ' : ''}${t.burner.split('|').pop().toUpperCase()}${t.req ? ` (${t.req.no})` : ''}`, newest = (a, b) => b.date.localeCompare(a.date) || String(b.at).localeCompare(String(a.at));
+      if (m === 'GET' && !tm[1]) return send(res, 200, all.sort(newest));
+      if (m === 'GET' && tm[1] === 'export') { const bn = new Map(bList().map(x => [x.key, x.name])); return send(res, 200, XLSX.buildBook([LabTests.sheet(all.sort(newest), k => bn.get(k) || k.split('|').pop().toUpperCase())]), XL, { 'Content-Disposition': `attachment; filename="lab-tests-${today()}.xlsx"` }); }
+      if (m === 'DELETE' && tm[1]) { const x = all.find(y => y.id === tm[1]); if (x) { writeJSON(F.labTests, { tests: all.filter(y => y !== x) }); act(`Deleted a lab test of ${nm(x)}`); } return send(res, 200, { ok: true }); }
+      if ((m === 'POST' && !tm[1]) || (m === 'PUT' && tm[1])) {
+        const b = await readBody(req, 128 * 1024), l = getTests(), d2 = getParts(), old = tm[1] ? l.find(x => x.id === tm[1]) : null; if (tm[1] && !old) return send(res, 404, { error: 'That test was deleted by someone else' });
+        if (old && b.updated !== old.updated) return send(res, 409, { error: 'Someone else changed this test since you opened it. Close it and open it again to see their changes.' });
+        const fuel = new Map(getBurners().map(x => [keyOf(x), x.fuel])), r = LabTests.clean(b, old, { fuelOf: k => fuel.get(k), atc: i => d2.atcs.find(x => x.id === i), part: i => d2.parts.find(x => x.id === i), cat: i => (d2.cats.find(x => x.id === i) || {}).name || '', req: i => /^[a-f0-9]{12}$/.test(i) ? getLab(i) : null, hasImg: f => Parts.IMG.test(f) && fs.existsSync(path.join(F.partImgs, f)) });
+        if (r.error) return send(res, 422, r); const t = { id: old ? old.id : Parts.id(), ...r.test, at: old ? old.at : new Date().toISOString(), ...who() }; if (old) l[l.indexOf(old)] = t; else l.push(t);
+        writeJSON(F.labTests, { tests: l }); act(`${old ? 'Edited a' : 'Logged a'} lab test of ${nm(t)}${!old && t.result ? ': ' + t.result : ''}`); return send(res, old ? 200 : 201, t);
+      }
+      return send(res, 405, { error: 'Not allowed' });
+    }
     const am = /^\/api\/parts\/atc(?:\/([a-f0-9]{10}))?$/.exec(p); // air tube combinations
     if (am) {
       const old = am[1] ? db.atcs.find(x => x.id === am[1]) : null, nm = a => `${a.code} (${a.burner.split('|').pop().toUpperCase()})`;
@@ -1604,7 +1635,7 @@ async function api(req, res, url) {
       const xs = getXref(), ok = String(original).toLowerCase(), nk = keyOf(burner); let ch = false;
       for (const x of xs) if (x.to.includes(ok)) { x.to = [...new Set(x.to.map(k => k === ok ? nk : k))]; ch = true; }
       if (ch) writeJSON(F.xref, xs, true);
-      { const db = getParts(); if (Parts.renameBurner(db, ok, nk)) writeJSON(F.parts, db); } // the lab's parts
+      { const db = getParts(); if (Parts.renameBurner(db, ok, nk)) writeJSON(F.parts, db); const ts = getTests(); let n = 0; for (const t of ts) if (t.burner === ok) { t.burner = nk; n++; } if (n) writeJSON(F.labTests, { tests: ts }); } // the lab's parts and tests
       const rs = getRanges(); let rc = false; // and firing ranges
       for (const r of rs) for (const x of r.burners) if (x.k === ok) { x.k = nk; rc = true; }
       if (rc) writeJSON(F.ranges, rs, true);
@@ -2172,7 +2203,7 @@ server.listen(PORT, () => {
     setTimeout(() => { if (manualsDue()) checkManuals('system').catch(e => console.warn('Manual check failed:', e.message)); }, 5 * 60e3).unref();
     setInterval(() => { if (manualsDue()) checkManuals('system').catch(e => console.warn('Manual check failed:', e.message)); }, 6 * 3600e3).unref();
   }
-  const tidyParts = () => { try { Parts.sweep(F.partImgs, getParts()); } catch (e) { console.warn('Part photo tidy-up:', e.message); } }; tidyParts(); setInterval(tidyParts, 864e5).unref();
+  const tidyParts = () => { try { Parts.sweep(F.partImgs, getParts(), getTests().flatMap(t => t.images || [])); } catch (e) { console.warn('Part photo tidy-up:', e.message); } }; tidyParts(); setInterval(tidyParts, 864e5).unref();
   scheduleBackup();
   // missed the last 1:00 a.m. run (server was off)? take one shortly after start
   const lb = getSettings().lastBackup; if (!lb || Date.now() - Date.parse(lb.at) > 26 * 3600e3)

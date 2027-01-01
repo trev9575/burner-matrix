@@ -433,7 +433,20 @@ the parts labeled for that burner. *None* says the ATC doesn't have that part (s
 for any burner where it isn't the same (F12: 1.25–2.25 on the SF, 1.10–2.00 on the AFG). A combination uses its head's range on that burner unless it's given its own. Oil burners are in GPH, gas in MBH. A part that's in a combination can't be deleted.
 To find ATCs to try, pick a burner and type the *Desired Firing Rate*: only the combinations whose range covers it are listed.
 
-*Nozzle flow* works out a nozzle's actual flow at the pump pressure: stamped GPH × √(PSI ÷ 100).
+*Copy* on an ATC starts a new one from it, for another code or another burner (parts that aren't labeled for that burner are left out, and it says which).
+
+*Nozzles* finds the nozzle sizes that come closest to a firing rate at the pump pressure, or works out what a nozzle flows: stamped GPH × √(PSI ÷ 100).
+The same suggestions show next to the ATCs to try and while logging a test.
+
+**Tests** is the test log: burner, ATC, nozzle and pressure, combustion readings (trace of smoke, factory air setting, full air, or your own rows), pass or fail, notes and
+photos. A test remembers the parts that were in the ATC that day, even if the ATC is changed later. It can be for a lab request, which fills in the appliance, burner, target
+rate and fuel; the request shows its tests to the lab and admins, with *Log a test*. Customer names only show to people who signed in with a password. *Test again* starts the
+next test with the same setup. Tests are in `/data/lab-tests.json` (`lib/labtests.js`).
+
+**Missing Info** lists heads with no UL range, ATCs with empty categories (*Set the rest to None* fills them) or no range, and parts with no burner, part number or photo.
+
+**Import from Excel** downloads the whole library as a spreadsheet (a Parts sheet and an ATCs sheet) and reads it back in. It shows what would change first. Blank cells
+never erase anything, rows left out aren't deleted, and rows with a problem are listed and skipped (`lib/partsxl.js`).
 
 It runs in this same container, on the same port. The server shows the parts library to any address that starts with `lab.` and the matrix
 to every other address, so the only setup is to point the new address at the container:
