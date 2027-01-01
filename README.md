@@ -438,20 +438,18 @@ To find ATCs to try, pick a burner and type the *Desired Firing Rate*: only the 
 *Nozzles* finds the nozzle sizes that come closest to a firing rate at the pump pressure, or works out what a nozzle flows: stamped GPH × √(PSI ÷ 100).
 The same suggestions show next to the ATCs to try and while logging a test.
 
-**Tests** is the test log: burner, ATC, nozzle and pressure, combustion readings (trace of smoke, factory air setting, full air, or your own rows), pass or fail, notes and
-photos. A test remembers the parts that were in the ATC that day, even if the ATC is changed later. It can be for a lab request, which fills in the appliance, burner, target
-rate and fuel; the request shows its tests to the lab and admins, with *Log a test*. Customer names only show to people who signed in with a password. *Test again* starts the
-next test with the same setup. Tests are in `/data/lab-tests.json` (`lib/labtests.js`).
-
 *Range chart* on the Air Tube Combinations tab shows each ATC's range as a bar, one chart per burner, with the gaps in the burner's firing range and a line at the desired firing rate.
 
-While a test is being logged:
-- Readings outside the limits turn red: CO has to be below 50 ppm, smoke no more than #1 (0 at full air), and the factory air setting 10.5–12.5% CO₂. They are flagged, not blocked (`LIM` in `html/parts.html`).
-- The *operating window* runs from the full air CO₂ to the trace of smoke CO₂, with smoke and CO charted against it. The suggested factory air setting is the middle of the part of it inside 10.5–12.5%.
-- The test is saved on that device as it's typed, and offered again at the top of the page until it's saved or discarded. It isn't on other devices until it's saved.
-- *Timer* counts down a warm-up or runs on/off cycles, and says when to take the next reading. *Large buttons* is for a tablet, with its own number pad.
+**Tests** is a spreadsheet on the page (`drawTests` and `SC`, the list of columns, in `html/parts.html`). Each reading is a row, and what's the same for the whole test (burner, ATC, nozzle, result, notes) is one tall cell.
+- Type in a cell, or in a blank row at the bottom to start a test. Arrows, Tab, Enter, F2, Delete, Shift to select, Ctrl+C / X / V / Z / Y / D work like Excel, and rows can be pasted to and from Excel. *Download Excel* has the same columns in the same order.
+- It saves as it's typed. A new row is saved once it has a burner and a reading, result or note; until then, and when the server can't be reached, it's kept on that device. Other people's changes show up within about 20 seconds, and two people can change different cells of the same test.
+- A cell that can't be right (a word for a pump pressure) turns red and that test isn't saved until it's fixed. Readings outside the limits are red too, but do save: CO has to be below 50 ppm, smoke no more than #1 (0 at full air), and the factory air setting 10.5–12.5% CO₂ (`LIM`).
+- Under the sheet, for the selected test: the *operating window* (from the full air CO₂ to the trace of smoke CO₂) with smoke and CO charted against it, the suggested factory air setting (the middle of the part inside 10.5–12.5%), nozzles for the target rate, photos, and *Sign off*.
+- *Sign off* locks a test: nobody can change it, only add notes. Only admins can delete a test. Tick 2 to 4 tests to *Compare* them.
+- *Open as a form* is the same test as a form, with *Large buttons* and a number pad for a tablet. Phones get the form when logging a test. *Timer* counts down a warm-up or runs on/off cycles.
 
-*Compare* puts 2 to 4 tests side by side. *Sign off* locks a test: nobody can change it, only add notes. Only admins can delete a test.
+A test remembers the parts that were in the ATC that day. Picking a lab request fills in the appliance, burner, target rate and fuel that are blank. Customer names only show to people who signed in with a password.
+Tests are in `/data/lab-tests.json` (`lib/labtests.js`).
 
 **Schedule** lists the open lab requests by due date, technician, test stand or status. Opening one sets those, the ATCs to test (*Log test* on each, checked off as tests are logged) and its appliances.
 **Appliances** lists what's in the lab, what hasn't arrived and what has left, with the location and whether it's returned or scrapped. Both are in `/data/lab-jobs.json` (`lib/labjobs.js`).

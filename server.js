@@ -946,7 +946,7 @@ async function api(req, res, url) {
         if (old && b.updated !== old.updated) return send(res, 409, { error: 'Someone else changed this test since you opened it. Close it and open it again to see their changes.' });
         const fuel = new Map(getBurners().map(x => [keyOf(x), x.fuel])), r = LabTests.clean(b, old, { fuelOf: k => fuel.get(k), atc: i => d2.atcs.find(x => x.id === i), part: i => d2.parts.find(x => x.id === i), cat: i => (d2.cats.find(x => x.id === i) || {}).name || '', req: i => /^[a-f0-9]{12}$/.test(i) ? getLab(i) : null, hasImg: f => Parts.IMG.test(f) && fs.existsSync(path.join(F.partImgs, f)) });
         if (r.error) return send(res, 422, r); const t = { id: old ? old.id : Parts.id(), ...r.test, ...(old && old.adds ? { adds: old.adds } : {}), at: old ? old.at : new Date().toISOString(), ...who() }; if (old) l[l.indexOf(old)] = t; else l.push(t);
-        writeJSON(F.labTests, { tests: l }); act(`${old ? 'Edited a' : 'Logged a'} lab test of ${nm(t)}${!old && t.result ? ': ' + t.result : ''}`); return send(res, old ? 200 : 201, t);
+        writeJSON(F.labTests, { tests: l }); if (!old || old.by !== me.name || Date.now() - new Date(old.updated) > 30 * 60e3) /* the sheet saves as it's typed: one line in the activity log, not one per cell */ act(`${old ? 'Edited a' : 'Logged a'} lab test of ${nm(t)}${!old && t.result ? ': ' + t.result : ''}`); return send(res, old ? 200 : 201, t);
       }
       return send(res, 405, { error: 'Not allowed' });
     }
